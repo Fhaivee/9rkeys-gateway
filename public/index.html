@@ -1,0 +1,423 @@
+<!doctype html><html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>9rkeys gateway</title>
+<style>
+/* neo-brutalist, dark-first. sharp corners, 2px borders, hard offset shadow (no blur). */
+:root{--bg:#0D1014;--surface:#14181E;--surface-2:#0F1216;--border:#3A4350;--fg:#F4F6F8;--muted:#9AA3B0;
+--acc1:#00C2FF;--acc2:#FFB400;--acc3:#FF4D5E;--ok:#3DDC97;--track:#0A0D11;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:48px;
+--sh-lg:4px 4px 0 0 var(--border);--sh-sm:3px 3px 0 0 var(--border)}
+@media (prefers-color-scheme:light){:root{--bg:#F2F4F7;--surface:#FFF;--surface-2:#F7F8FA;--border:#0A0C0F;
+--fg:#0A0C0F;--muted:#4A5260;--acc1:#0069C0;--acc2:#8A5200;--acc3:#C40017;--ok:#0B6B3A;--track:#E3E6EB}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:100%/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1160px;margin:0 auto;padding:var(--s6) var(--s4) var(--s8)}
+header.top{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:baseline;justify-content:space-between;margin-bottom:var(--s5)}
+h1{font-size:19px;line-height:1.2;margin:0;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+h1 small{font-weight:400;color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:none;display:block;margin-top:3px}
+h2{font-size:11px;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+margin:0 0 var(--s3);font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin-bottom:var(--s5)}
+.card{background:var(--surface);border:2px solid var(--border);padding:var(--s3) var(--s4);box-shadow:var(--sh-sm)}
+.card .lab{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.card .val{font-size:26px;line-height:1.05;font-weight:800;margin-top:var(--s1);font-variant-numeric:tabular-nums}
+.panel{background:var(--surface);border:2px solid var(--border);padding:var(--s4);margin-bottom:var(--s5);box-shadow:var(--sh-lg)}
+/* ── RISK block ── */
+.risk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--s3)}
+.risk-card{border:2px solid var(--border);background:var(--surface-2);padding:var(--s3);box-shadow:var(--sh-sm)}
+.risk-card.crit{border-color:var(--acc3)}
+.risk-card.warn{border-color:var(--acc2)}
+.risk-card .rc-h{display:flex;align-items:center;gap:var(--s2);justify-content:space-between;margin-bottom:var(--s1)}
+.risk-card .rc-name{font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;
+white-space:nowrap;min-width:0;flex:1 1 auto}
+.risk-card .rc-h .grade{flex:0 0 auto}
+.risk-card .rc-sub{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;margin:0 0 var(--s2)}
+.risk-card .rc-num{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.grade{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:800;letter-spacing:.09em;
+padding:1px 5px;border:1px solid currentColor;white-space:nowrap}
+.grade.crit{color:var(--acc3)}.grade.warn{color:var(--acc2)}.grade.ok{color:var(--ok)}.grade.off{color:var(--muted)}
+.grade svg{width:9px;height:9px;flex:none}
+/* ── table ── */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+font-weight:700;padding:var(--s2) var(--s3);border-bottom:2px solid var(--border)}
+th.r,td.r{text-align:right}
+td{padding:var(--s3);border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.num{font-variant-numeric:tabular-nums}
+.kk{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;color:var(--muted);
+overflow:hidden;text-overflow:ellipsis;max-width:190px;white-space:nowrap}
+.tag{font-size:10px;border:1px solid var(--border);color:var(--muted);padding:0 var(--s1);margin-left:3px;white-space:nowrap;
+font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.track{height:8px;background:var(--track);border:1px solid var(--border);overflow:hidden;width:100%;min-width:70px}
+.bar{height:100%;background:var(--acc1);transition:width .3s}
+.bar.warn{background:var(--acc2)}.bar.bad{background:var(--acc3)}
+button{font:inherit;font-size:12px;font-weight:700;padding:var(--s2) var(--s3);cursor:pointer;
+border:2px solid var(--border);background:var(--surface-2);color:var(--fg);box-shadow:var(--sh-sm);
+transition:transform .05s,box-shadow .05s}
+button:hover{transform:translate(1px,1px);box-shadow:2px 2px 0 0 var(--border)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 0 var(--border)}
+button.primary{background:var(--acc1);border-color:var(--border);color:#04121A}
+button.danger{color:var(--acc3);border-color:var(--acc3)}
+button.armed{background:var(--acc3);color:#fff;border-color:var(--border)}
+button:focus-visible{outline:3px solid var(--acc1);outline-offset:2px}
+.seg{display:inline-flex;border:2px solid var(--border);box-shadow:var(--sh-sm)}
+.seg button{border:0;box-shadow:none;transform:none!important;border-right:2px solid var(--border);padding:5px var(--s3);font-size:11px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--acc1);color:#04121A}
+.seg button:hover{box-shadow:none;transform:none}
+input,select{font:inherit;font-size:13px;padding:var(--s2);border:2px solid var(--border);
+background:var(--surface-2);color:var(--fg);width:100%}
+input:focus-visible,select:focus-visible{outline:3px solid var(--acc1);outline-offset:1px}
+label{display:block;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
+margin-bottom:var(--s1);font-weight:700}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s3);margin-bottom:var(--s3)}
+.creategrid{grid-template-columns:2fr 1fr 1fr 1fr 1fr auto}
+@media(max-width:860px){.creategrid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.creategrid{grid-template-columns:1fr}.creategrid button{width:100%}}
+.login{max-width:340px;margin:12vh auto;background:var(--surface);border:2px solid var(--border);
+padding:var(--s6);box-shadow:6px 6px 0 0 var(--border)}
+.login h1{font-size:16px;margin-bottom:var(--s5)}
+.login .row{grid-template-columns:1fr}
+.err{color:var(--acc3);font-size:12px;margin-top:var(--s2)}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.chips .tag{margin:0;font-size:9px;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.mut{color:var(--muted);font-size:11px}
+.hide{display:none}
+.chart{display:flex;align-items:flex-end;gap:3px;height:80px;margin-top:var(--s2)}
+.chart i{flex:1;background:var(--acc1);min-height:2px;display:block}
+.chart i.today{background:var(--fg)}
+.chart-x{display:flex;gap:3px;margin-top:var(--s1)}
+.chart-x span{flex:1;font-size:9px;color:var(--muted);text-align:center;overflow:hidden;
+white-space:nowrap;line-height:1.1}
+.modelpick{display:flex;flex-wrap:wrap;gap:6px;border:2px solid var(--border);background:var(--surface-2);
+padding:var(--s2);max-height:132px;overflow-y:auto}
+.modelpick label{display:flex;align-items:center;gap:6px;margin:0;font-size:11px;text-transform:none;
+letter-spacing:0;color:var(--fg);white-space:nowrap;cursor:pointer;border:1px solid var(--border);
+padding:2px 9px 2px 6px;font-weight:400}
+.modelpick label:has(input:checked){background:var(--acc1);color:#04121A;border-color:var(--border)}
+.modelpick input{width:auto;margin:0;border:0;accent-color:var(--acc1)}
+.code{font-family:ui-monospace,monospace;font-size:12px;background:var(--surface-2);border:2px solid var(--border);
+padding:var(--s2);overflow-x:auto;word-break:break-all}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}
+ button:hover,button:active{transform:none!important}}
+@media(prefers-contrast:more){:root{--border:#FFF;--muted:#D6DCE5}
+ button{outline:1px solid var(--border)}.track{outline:1px solid var(--border)}}
+/* ── ≤720px: table becomes stacked cards ── */
+@media(max-width:720px){
+ .wrap{padding:var(--s4) var(--s3) var(--s8)}
+ table.min{display:block}table.min thead{display:none}
+ table.min tr{display:block;border:2px solid var(--border);box-shadow:var(--sh-sm);margin-bottom:var(--s3);
+ padding:var(--s3);background:var(--surface-2)}
+ table.min td{display:flex;justify-content:space-between;gap:var(--s3);border:0;padding:2px 0;text-align:right}
+ table.min td:first-child{display:block;text-align:left;border-bottom:1px solid var(--border);
+ padding-bottom:var(--s2);margin-bottom:var(--s2)}
+ table.min td:last-child{display:flex;gap:var(--s2);margin-top:var(--s2)}
+ table.min td:last-child button{flex:1}
+ table.min td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:10px;font-weight:700;
+ text-transform:uppercase;letter-spacing:.08em;text-align:left;flex:0 0 auto}
+ table.min td[data-l=usage] .mut{white-space:nowrap}
+ table.min td[data-l=model]{max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ table.min td[data-l=key]{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .risk-grid{grid-template-columns:1fr}
+ .risk-card .rc-sub .burn{display:none}
+}
+</style></head><body>
+
+<div id=announcer class=sr-only role=status aria-live=polite></div>
+
+<!-- login -->
+<div id=login class=login>
+  <h1>9rkeys gateway</h1>
+  <div class=row><div><label for=luser>username</label><input id=luser autocomplete=username></div></div>
+  <div class=row><div><label for=lpass>password</label><input id=lpass type=password autocomplete=current-password></div></div>
+  <button class=primary style="width:100%" onclick="doLogin()">Sign in</button>
+  <div id=lerr class=err role=alert></div>
+</div>
+
+<!-- app -->
+<div id=app class=wrap hide>
+  <header class=top>
+    <h1>9rkeys gateway<small id=meta>…</small></h1>
+    <div style="display:flex;gap:var(--s2)"><button onclick="load()">Refresh</button>
+    <button onclick="logout()">Sign out</button></div>
+  </header>
+
+  <div class=cards id=cards></div>
+
+  <section class=panel aria-labelledby=risk-h>
+    <h2 id=risk-h>risk — closest to quota</h2>
+    <div class=risk-grid id=risk></div>
+  </section>
+
+  <div class=panel><h2>tokens per day · 14d</h2>
+    <div class=chart id=chart role=img aria-label="daily token usage, last 14 days"></div>
+    <div class=chart-x id=chartx aria-hidden=true></div></div>
+
+  <div class=panel>
+    <h2>api keys</h2>
+    <div class="row creategrid" style="align-items:end">
+      <div><label for=nName>name</label><input id=nName placeholder="e.g. fai-laptop"></div>
+      <div><label for=nQuota>quota tokens</label><input id=nQuota type=number placeholder="blank = unlimited"></div>
+      <div><label for=nPeriod>period</label><select id=nPeriod><option value=lifetime>lifetime</option>
+        <option value=daily>daily</option><option value=monthly>monthly</option></select></div>
+      <div><label for=nTps>tps</label><input id=nTps type=number placeholder="tokens/sec"></div>
+      <div><label for=nRpm>rpm</label><input id=nRpm type=number placeholder="req/min"></div>
+      <div><button class=primary onclick="mint()">Create key</button></div>
+    </div>
+    <div class=row style="grid-template-columns:1fr;align-items:end">
+      <div><span class=mut style="display:block;margin-bottom:var(--s1)">allowed models — empty = all the master key allows</span>
+        <div id=nModels class=modelpick></div></div>
+    </div>
+    <div id=newkey class="hide panel" style="margin:var(--s3) 0 0">
+      <h2>copy this key now — not stored, never shown again</h2>
+      <div class=code id=newkeyval></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--s3);flex-wrap:wrap;margin:var(--s4) 0 var(--s2)">
+      <h2 style="margin:0">keys <span class=mut id=keycount></span></h2>
+      <div class=seg role=group aria-label="sort keys">
+        <button onclick="setSort('risk')" data-sort=risk aria-pressed=true>By risk</button>
+        <button onclick="setSort('usage')" data-sort=usage aria-pressed=false>By usage</button>
+        <button onclick="setSort('name')" data-sort=name aria-pressed=false>By name</button>
+      </div>
+    </div>
+    <table class=min><thead><tr><th>key</th><th class=r>quota</th><th class=r>used</th>
+      <th>usage</th><th class=r>tps / rpm</th><th class=r>expires</th><th></th></tr></thead>
+      <tbody id=keys></tbody></table>
+  </div>
+
+  <div class=panel><h2>recent requests</h2>
+    <table class=min><thead><tr><th>time</th><th>key</th><th>model</th><th class=r>in</th>
+      <th class=r>out</th><th class=r>ms</th><th class=r>status</th></tr></thead>
+      <tbody id=logs></tbody></table>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const n=v=>v==null?'—':Number(v).toLocaleString();
+const tok=v=>{v=+v||0;const u=['','K','M','B'];let i=0;while(Math.abs(v)>=1000&&i<3){v/=1000;i++}
+  return (i?v.toFixed(1):Math.round(v))+u[i]};
+const announce=m=>{$('#announcer').textContent=m};
+
+let sortBy='risk', keysCache=[], armed=new Map();  // id -> timer id (outside render: survives refresh)
+
+async function api(path,opts={}){
+  const r=await fetch(path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});
+  if(r.status===401){showLogin();throw new Error('unauthorized')}
+  return r.json();
+}
+function showLogin(){$('#login').classList.remove('hide');$('#app').classList.add('hide')}
+function showApp(){$('#login').classList.add('hide');$('#app').classList.remove('hide')}
+
+async function doLogin(){
+  const r=await fetch('/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({user:$('#luser').value,pass:$('#lpass').value})});
+  if(r.ok){showApp();loadModels();load()}else{$('#lerr').textContent=(await r.json()).error||'login failed'}
+}
+async function logout(){await fetch('/admin/logout',{credentials:'same-origin'});showLogin()}
+
+// ── risk maths ───────────────────────────────────────────────────────────────
+// burn/day from lifetime average. age in days from created_at; floor at 1 day so a
+// brand-new key cannot divide by ~0 and report a fake ETA.
+function riskInfo(x){
+  const used=+x.used_tokens||0, quota=x.quota_tokens;
+  const ageMs=Date.now()-new Date(x.created_at).getTime();
+  const ageDays=Math.max(ageMs/864e5, 1);
+  const burn=used/ageDays;
+  const daysLeft = quota ? (quota-used)/Math.max(burn,1) : null;
+  const pct = x.pct==null?null:+x.pct;
+  let g='ok';
+  if(!x.active) g='off';
+  else if(!quota) g='ok';
+  else if(pct>=95 || (daysLeft!=null && daysLeft<=1)) g='crit';
+  else if(pct>=75 || (daysLeft!=null && daysLeft<=3)) g='warn';
+  return {used,quota,burn,daysLeft,pct,g};
+}
+const gradeLabel={crit:'CRITICAL',warn:'WARN',ok:'OK',off:'DISABLED'};
+// icon carries the grade without relying on colour
+const gradeIcon={crit:'<path d="M5 0 10 9H0z"/>',warn:'<path d="M5 0 10 9H0z"/>',
+  ok:'<path d="M1 5l3 3 5-6"/>',off:'<path d="M1 1h8v8H1z"/>'};
+function gradeTag(g){
+  return `<span class="grade ${g}"><svg viewBox="0 0 10 10" aria-hidden=true fill=${g==='ok'?'none':'currentColor'}
+   stroke=currentColor stroke-width=${g==='ok'||g==='off'?1.5:0}>${gradeIcon[g]}</svg>${gradeLabel[g]}</span>`;
+}
+// lower rank = more urgent. disabled always last.
+function riskRank(x){
+  const r=riskInfo(x);
+  if(!x.active) return 900;
+  if(!r.quota) return 500;
+  if(r.g==='crit') return r.pct>=99?10:20;
+  if(r.g==='warn') return 60;
+  return 100;
+}
+function sortKeys(list){
+  const c=[...list];
+  if(sortBy==='name') c.sort((a,b)=>(a.active===b.active?0:a.active?-1:1)||String(a.name).localeCompare(String(b.name)));
+  else if(sortBy==='usage') c.sort((a,b)=>(a.active===b.active?0:a.active?-1:1)||(+b.used_tokens||0)-(+a.used_tokens||0));
+  else c.sort((a,b)=>riskRank(a)-riskRank(b) || (riskInfo(b).pct??-1)-(riskInfo(a).pct??-1)
+      || String(a.name).localeCompare(String(b.name)));
+  return c;
+}
+function setSort(v){
+  sortBy=v;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sort===v)));
+  renderKeys(keysCache);
+  announce('Sorted by '+v);
+}
+
+// ── render ───────────────────────────────────────────────────────────────────
+function renderRisk(){
+  const risky=sortKeys(keysCache.filter(x=>x.active)).filter(x=>{
+    const r=riskInfo(x); return r.quota && (r.g==='crit'||r.g==='warn');
+  }).slice(0,3);
+  if(!risky.length){
+    $('#risk').innerHTML=`<p class=mut style="margin:0">no key is near its quota — nothing to act on.</p>`;
+    return;
+  }
+  $('#risk').innerHTML=risky.map(x=>{
+    const r=riskInfo(x);
+    const eta = r.daysLeft==null?'—'
+      : r.daysLeft<1?'under a day'
+      : `~${Math.round(r.daysLeft)} day${Math.round(r.daysLeft)===1?'':'s'} left`;
+    return `<article class="risk-card ${r.g}" aria-label="${esc(x.name)} — ${gradeLabel[r.g]} — ${r.pct}% used — ${eta}">
+      <div class=rc-h><span class=rc-name>${esc(x.name)}</span>${gradeTag(r.g)}</div>
+      <div class=rc-num>${r.pct}% <span class=mut style="font-size:11px;font-weight:400">used</span></div>
+      <p class=rc-sub>${eta}<span class=burn> · burn ${tok(Math.round(r.burn))}/day</span></p>
+      <button class="danger ${armed.has(x.id)?'armed':''}" onclick="armDisable('${x.id}')"
+        aria-pressed=${armed.has(x.id)}>${armed.has(x.id)?'Confirm disable':'Disable'}</button>
+    </article>`;
+  }).join('');
+}
+
+function renderKeys(list){
+  const rows=sortKeys(list);
+  $('#keycount').textContent=`· ${rows.length}`;
+  $('#keys').innerHTML=rows.map(x=>{
+    const r=riskInfo(x), cls=r.g==='crit'?'bad':r.g==='warn'?'warn':'';
+    const isArmed=armed.has(x.id);
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:6px;white-space:nowrap;flex-wrap:wrap">
+          <b>${esc(x.name)}</b><span class="tag ${x.active?'on':'off'}">${x.active?'active':'off'}</span>
+          ${gradeTag(r.g)}</div>
+        <div class=kk>${esc(x.prefix)}</div>${x.note?`<div class="mut">${esc(x.note)}</div>`:''}
+        <div class=chips>${x.allowed_models&&x.allowed_models.length
+          ? x.allowed_models.map(m=>`<span class="tag" title="${esc(m)}">${esc(m.replace(/^commandcode\//,''))}</span>`).join('')
+          : '<span class="tag">all models</span>'}</div></td>
+      <td class=r num data-l=quota>${x.quota_tokens?tok(x.quota_tokens)+' / '+x.quota_period:'unlimited'}</td>
+      <td class=r num data-l=used>${tok(x.used_tokens)}</td>
+      <td data-l=usage><div class=track role=img
+          aria-label="${r.pct==null?'no quota cap':r.pct+' percent of quota used'}">
+          <div class="bar ${cls}" style="width:${r.pct==null?0:Math.min(r.pct,100)}%"></div></div>
+        <div class=mut>${r.pct==null?'no cap':r.pct+'% used'}</div></td>
+      <td class=r num data-l="tps / rpm">${x.tps??'—'} / ${x.rpm??'—'}</td>
+      <td class=r num data-l=expires>${x.expires_at?esc(String(x.expires_at).slice(0,10)):'never'}</td>
+      <td class=r style="white-space:nowrap">
+        <button onclick="editKey('${x.id}')">Edit</button>
+        <button class="${x.active?'danger':'primary'} ${isArmed?'armed':''}" onclick="armDisable('${x.id}')"
+          aria-pressed=${isArmed}>${isArmed?'Confirm disable':(x.active?'Disable':'Enable')}</button>
+        <button class=danger onclick="del('${x.id}','${esc(x.name)}')">Delete</button></td>
+    </tr>`}).join('') || '<tr><td colspan=7 class=mut>no keys yet — create one above</td></tr>';
+}
+
+async function load(){
+  const o=await api('/admin/api/overview');
+  const k=await api('/admin/api/keys');
+  keysCache=k;
+  $('#meta').textContent=`${o.keys} keys · ${o.active} active · updated ${new Date().toLocaleTimeString()}`;
+  $('#cards').innerHTML=[
+    ['tokens today',tok(o.tokens_today)],['requests today',n(o.requests_today)],
+    ['errors today',n(o.errors_today)],['active keys',`${o.active} / ${o.keys}`]
+  ].map(([a,b])=>`<div class=card><div class=lab>${a}</div><div class=val>${b}</div></div>`).join('');
+
+  const mx=Math.max(...o.series.map(s=>s.tokens),1);
+  const today=new Date().toISOString().slice(0,10);
+  $('#chart').setAttribute('aria-label',
+    'daily token usage, last 14 days. highest '+n(mx)+' tokens. today '+n(o.tokens_today)+' tokens.');
+  $('#chart').innerHTML=o.series.map(s=>`<i class="${s.day===today?'today':''}"
+    style="height:${Math.max(2,s.tokens/mx*78)}px" title="${s.day}: ${n(s.tokens)} tokens, ${n(s.requests)} req"></i>`).join('')
+    || '<i style="height:2px"></i>';
+  // 14 labels do not fit on a 390px screen: thin them to every 3rd, always keeping the last.
+  const every = window.innerWidth < 560 ? 3 : 1;
+  $('#chartx').innerHTML=o.series.map((s,i)=>`<span>${(i%every===0||i===o.series.length-1)?s.day.slice(5):''}</span>`).join('');
+
+  renderRisk();
+  renderKeys(keysCache);
+
+  $('#logs').innerHTML=o.logs.map(l=>`<tr>
+      <td class=num data-l=time>${new Date(l.ts).toLocaleTimeString()}</td>
+      <td data-l=key>${esc(l.key_name||'—')}</td><td class=kk data-l=model>${esc(l.model||'—')}</td>
+      <td class=r num data-l=in>${n(l.input_tokens)}</td><td class=r num data-l=out>${n(l.output_tokens)}</td>
+      <td class=r num data-l=ms>${n(l.latency_ms)}</td>
+      <td class=r data-l=status><span class="tag ${l.status<400?'on':'off'}">${l.status}</span></td>
+    </tr>`).join('') || '<tr><td colspan=7 class=mut>no requests yet</td></tr>';
+}
+
+async function loadModels(){
+  const m=await api('/admin/api/meta');
+  const list=m.master_allowed||[];
+  $('#nModels').innerHTML=list.length
+    ? list.map(x=>`<label><input type=checkbox value="${esc(x)}">${esc(x.replace(/^commandcode\//,''))}</label>`).join('')
+    : '<span class="mut">no master ceiling configured — every model is selectable</span>';
+  return list;
+}
+const pickedModels=()=>[...document.querySelectorAll('#nModels input:checked')].map(i=>i.value);
+
+async function editKey(id){
+  const keys=await api('/admin/api/keys');
+  const k=keys.find(x=>x.id===id); if(!k)return;
+  const list=(await api('/admin/api/meta')).master_allowed||[];
+  const pick=prompt(`Allowed models for "${k.name}"\n\nComma-separated, or blank = all models the master key allows.\nAvailable:\n`+
+    (list.join("\n")||"(no ceiling configured)"), (k.allowed_models||[]).join(","));
+  if(pick===null)return;
+  await api('/admin/api/keys/'+id,{method:'PATCH',body:JSON.stringify({allowed_models:pick})});
+  announce('Allowed models updated for '+k.name); load();
+}
+
+async function mint(){
+  const body={name:$('#nName').value||'unnamed',
+    quota_tokens:$('#nQuota').value?+$('#nQuota').value:null,
+    quota_period:$('#nPeriod').value,
+    tps:$('#nTps').value?+$('#nTps').value:null,
+    rpm:$('#nRpm').value?+$('#nRpm').value:null,
+    allowed_models:pickedModels()};
+  const r=await api('/admin/api/keys',{method:'POST',body:JSON.stringify(body)});
+  if(r.key){$('#newkey').classList.remove('hide');$('#newkeyval').textContent=r.key;
+    $('#nName').value='';$('#nQuota').value='';$('#nTps').value='';$('#nRpm').value='';
+    document.querySelectorAll('#nModels input:checked').forEach(i=>i.checked=false);
+    announce('Key created: '+body.name); load()}
+}
+
+// ── two-step disable: click arms for 4s, second click commits ────────────────
+function armDisable(id){
+  const x=keysCache.find(k=>k.id===id); if(!x)return;
+  if(!x.active){ toggle(id,true); return }        // re-enabling needs no confirmation
+  if(!armed.has(id)){
+    armed.set(id, setTimeout(()=>{armed.delete(id);load()},4000));
+    renderKeys(keysCache); renderRisk();
+    announce('Press again within 4 seconds to disable '+x.name);
+    return;
+  }
+  clearTimeout(armed.get(id)); armed.delete(id);
+  toggle(id,false);
+}
+async function toggle(id,active){
+  await api('/admin/api/keys/'+id,{method:'PATCH',body:JSON.stringify({active})});
+  const x=keysCache.find(k=>k.id===id);
+  announce((active?'Enabled ':'Disabled ')+(x?x.name:'key'));
+  load();
+}
+async function del(id,name){
+  if(!confirm(`Delete key "${name}"? Its usage history stays, but the key stops working immediately.`))return;
+  await api('/admin/api/keys/'+id,{method:'DELETE'});
+  announce('Deleted '+name); load();
+}
+
+fetch('/admin/api/keys',{credentials:'same-origin'}).then(r=>{
+  if(r.ok){showApp();loadModels();load()}else showLogin()
+}).catch(showLogin);
+$('#lpass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+</script></body></html>

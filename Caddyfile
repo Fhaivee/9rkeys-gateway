@@ -1,0 +1,92 @@
+# 9rkeys-gateway — Caddy config
+#
+# SSE is the whole point, so three things are load-bearing:
+#   1. `flush_interval -1`        — flush after every write, no buffering
+#   2. NO `encode` on /v1/*       — gzip/zstd buffers the stream until it fills
+#   3. long read/write timeouts   — a slow generation is not a dead connection
+#
+# Without (2) the tokens arrive in one lump at the end. Measured: direct
+# upstream spreads 1.96 s across 81 chunks; with `encode` enabled the same
+# request through Caddy gave first-chunk 7.5 s and 0.0 s spread.
+#
+# Two front doors, same routes:
+#   - https://127.0.0.1:8443 / https://100.64.0.1:8443 : tailnet + local, Caddy
+#     mints IP-SAN certs from its internal CA (clients use -k).
+#   - http://:80                                        : the Cloudflare tunnel.
+#     cloudflared terminates TLS and forwards plain HTTP to localhost:80, so this
+#     listener must exist or Caddy has no site for the Host and answers NOTHING
+#     (log shows "NOP", 0 bytes — the browser renders a white page).
+#
+# Adding a domain therefore means adding it to the :80 site address. It is not a
+# whitelist: Caddy simply has no virtual host for an unlisted Host header.
+
+{
+	# NOTE: no `auto_https off` here. It disables certificate loading entirely,
+	# which silently kills `tls internal` below (TLS alert: internal error).
+	# A bare-port site has no hostname, so Caddy still won't attempt a public cert.
+	# Clients connecting to an IP literal send NO SNI (RFC 6066), so without a
+	# default_sni Caddy has no cert to present and the handshake dies with
+	# "tlsv1 alert internal error". This makes the IP cert the default.
+	default_sni 127.0.0.1
+	admin off
+}
+
+# The routes themselves, shared by both listeners so they can never drift apart.
+(9rkeys) {
+	# ── LLM endpoints: stream, never buffer, never compress ──
+	@llm path /v1/*
+	handle @llm {
+		reverse_proxy gateway:9100 {
+			flush_interval -1
+			stream_timeout 10m
+			stream_close_delay 0
+			transport http {
+				read_timeout 10m
+				write_timeout 10m
+				dial_timeout 5s
+			}
+			header_up X-Forwarded-For {remote_host}
+		}
+		# deliberately no `encode` here
+	}
+
+	# ── dashboard + admin API: compressible, static-ish ──
+	handle {
+		encode zstd gzip
+		reverse_proxy gateway:9100 {
+			flush_interval -1
+			transport http {
+				dial_timeout 5s
+			}
+		}
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+# ── tailnet / local HTTPS ────────────────────────────────────────────────────
+https://127.0.0.1:8443, https://gateway.example.com:8443 {
+	# Explicit IP site addresses: a bare `:8443` has no name to issue a cert for,
+	# so the handshake fails with "tlsv1 alert internal error". Listing the IPs
+	# makes Caddy mint IP-SAN certs from its internal CA.
+	tls internal
+	import 9rkeys
+}
+
+# ── plain HTTP fallback ──────────────────────────────────────────────────────
+# The Cloudflare tunnel actually arrives on the TLS listener above (it uses HTTPS
+# to :9443 with no SNI), so this is only for a tunnel configured with
+# `service: http://localhost:80`. Catch-all so any Host matches.
+http://:80 {
+	import 9rkeys
+}

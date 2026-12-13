@@ -1,0 +1,59 @@
+# 9rkeys-gateway
+#
+#   docker compose up -d
+#
+# The gateway reaches 9router on the host. Two options:
+#   - 9router runs on the host (default here): use the host-gateway mapping below
+#   - 9router runs in another compose: put both on the same network and set
+#     UPSTREAM_URL=http://9router:20128
+
+services:
+  gateway:
+    build: .
+    image: local/9rkeys-gateway:0.1.0
+    container_name: 9rkeys-gateway
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 9100
+      BIND: 0.0.0.0
+      # host.docker.internal resolves via the extra_hosts entry below
+      UPSTREAM_URL: ${UPSTREAM_URL:-http://host.docker.internal:20128}
+      DB_PATH: /app/data/gateway.db
+    volumes:
+      - ./data:/app/data
+      # mounted read-only so a UI edit applies on reload instead of needing a rebuild
+      - ./public:/app/public:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      # loopback only: nothing but Caddy should talk to the gateway directly
+      - "127.0.0.1:9100:9100"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: 9rkeys-caddy
+    restart: unless-stopped
+    depends_on:
+      - gateway
+    ports:
+      # Loopback only; place a private tunnel or reverse proxy in front if needed.
+      - "127.0.0.1:9443:8443"
+      # The Cloudflare tunnel forwards plain HTTP to :80 (see the :80 site block in
+      # the Caddyfile). Without this publish, Caddy has a listener nothing can reach
+      # and the browser gets 0 bytes -> white page.
+      - "127.0.0.1:80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
