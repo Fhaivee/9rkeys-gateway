@@ -98,19 +98,38 @@ function modelsForCycle(cycle) {
   return intersectModels(planModels(cycle), MASTER_SET);
 }
 
-async function fetchUpstreamModels() {
-  try {
-    const up = await fetch((process.env.UPSTREAM_URL || "http://127.0.0.1:20128").replace(/\/$/, "") + "/v1/models", {
-      headers: { authorization: `Bearer ${process.env.NINE_ROUTER_KEY || ""}` },
-      signal: AbortSignal.timeout(3_000),
-    });
-    if (!up.ok) return [];
-    const j = await up.json();
-    if (!Array.isArray(j?.data)) return [];
-    return [...new Set(j.data.map((m) => String(m?.id || "").trim()).filter(Boolean))].sort();
-  } catch {
-    return [];
+const UPSTREAM_MODELS_TIMEOUT_MS = Number(process.env.UPSTREAM_MODELS_TIMEOUT_MS || 15_000);
+const UPSTREAM_MODELS_CACHE_MS = Number(process.env.UPSTREAM_MODELS_CACHE_MS ?? 60_000);
+let upstreamModelsCache = { models: null, expiresAt: 0, inflight: null };
+
+async function fetchUpstreamModels({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && UPSTREAM_MODELS_CACHE_MS > 0 && upstreamModelsCache.models && now < upstreamModelsCache.expiresAt) {
+    return upstreamModelsCache.models;
   }
+  if (upstreamModelsCache.inflight) return upstreamModelsCache.inflight;
+  upstreamModelsCache.inflight = (async () => {
+    try {
+      const up = await fetch((process.env.UPSTREAM_URL || "http://127.0.0.1:20128").replace(/\/$/, "") + "/v1/models", {
+        headers: { authorization: `Bearer ${process.env.NINE_ROUTER_KEY || ""}` },
+        signal: AbortSignal.timeout(UPSTREAM_MODELS_TIMEOUT_MS),
+      });
+      if (!up.ok) return upstreamModelsCache.models || [];
+      const j = await up.json();
+      if (!Array.isArray(j?.data)) return upstreamModelsCache.models || [];
+      const list = [...new Set(j.data.map((m) => String(m?.id || "").trim()).filter(Boolean))].sort();
+      if (UPSTREAM_MODELS_CACHE_MS > 0) {
+        upstreamModelsCache.models = list;
+        upstreamModelsCache.expiresAt = Date.now() + UPSTREAM_MODELS_CACHE_MS;
+      }
+      return list;
+    } catch {
+      return upstreamModelsCache.models || [];
+    } finally {
+      upstreamModelsCache.inflight = null;
+    }
+  })();
+  return upstreamModelsCache.inflight;
 }
 
 const visibleAliasesFor = (allowedSetOrNull) =>
@@ -375,7 +394,7 @@ async function adminApi(req, res, url, session) {
 
   if (p === "/admin/api/session" && method === "GET") return json(res, 200, { ok: true, csrf: session.csrf });
   if (p === "/admin/api/meta") {
-    const upstream_models = await fetchUpstreamModels();
+    const upstream_models = await fetchUpstreamModels({ force: url.searchParams.get("refresh") === "1" });
     const selectable_models = MASTER_ALLOWED.size
       ? [...new Set([...MASTER_ALLOWED, ...upstream_models.filter((m) => MASTER_ALLOWED.has(m))])].sort()
       : upstream_models;
