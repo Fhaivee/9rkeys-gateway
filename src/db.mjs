@@ -462,6 +462,49 @@ export function takeOAuthTransaction(stateHash) {
 export const pruneOAuthTransactions = () =>
   q("DELETE FROM oauth_transactions WHERE expires_at < ?").run(new Date().toISOString()).changes || 0;
 
+// ── model aliases ───────────────────────────────────────────────────────────
+export const listModelAliases = () =>
+  q("SELECT alias, target, updated_at FROM model_aliases ORDER BY alias ASC").all();
+
+export const getModelAlias = (alias) =>
+  q("SELECT alias, target, updated_at FROM model_aliases WHERE alias=?").get(alias);
+
+export function upsertModelAlias(rawAlias, rawTarget) {
+  const alias = String(rawAlias || "").trim();
+  const target = String(rawTarget || "").trim();
+  if (!alias || alias.length > 200) {
+    throw Object.assign(new Error("alias must be 1..200 characters"), { status: 400 });
+  }
+  if (!target || target.length > 200) {
+    throw Object.assign(new Error("target model must be 1..200 characters"), { status: 400 });
+  }
+  if (alias === target) {
+    throw Object.assign(new Error("alias and target cannot be identical"), { status: 400 });
+  }
+  if (getModelAlias(target)) {
+    throw Object.assign(new Error(`target "${target}" is already an alias (chaining is not allowed)`), { status: 400 });
+  }
+  const pointingHere = q("SELECT alias FROM model_aliases WHERE target=? AND alias!=?").get(alias, alias);
+  if (pointingHere) {
+    throw Object.assign(new Error(`"${alias}" is already used as a target by alias "${pointingHere.alias}"`), { status: 400 });
+  }
+  const now = new Date().toISOString();
+  q(`INSERT INTO model_aliases(alias, target, updated_at) VALUES (?,?,?)
+     ON CONFLICT(alias) DO UPDATE SET target=excluded.target, updated_at=excluded.updated_at`)
+    .run(alias, target, now);
+  return getModelAlias(alias);
+}
+
+export const deleteModelAlias = (alias) =>
+  (q("DELETE FROM model_aliases WHERE alias=?").run(String(alias || "").trim()).changes || 0) > 0;
+
+export function resolveModelAlias(model) {
+  if (typeof model !== "string") return { requested: model, target: model, aliased: false };
+  const row = getModelAlias(model);
+  if (!row) return { requested: model, target: model, aliased: false };
+  return { requested: model, target: row.target, aliased: true };
+}
+
 // ── retention ───────────────────────────────────────────────────────────────
 export const pruneLog = (days = 90) => {
   const r = q(`DELETE FROM request_log WHERE ts < strftime('%Y-%m-%dT%H:%M:%fZ','now', ?)`).run(`-${days} days`);

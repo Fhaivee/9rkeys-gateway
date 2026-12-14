@@ -385,7 +385,8 @@ function setLogFilter(f,btn){
 function renderQuickstart(){
   const base=location.origin+'/v1';
   $('#baseurl').textContent=base;
-  const model=(me?.allowed_models&&me.allowed_models.length)?me.allowed_models[0]:'deepseek/deepseek-chat';
+  const aliasModel=(me?.aliases&&me.aliases.length)?me.aliases[0].alias:null;
+  const model=aliasModel||((me?.allowed_models&&me.allowed_models.length)?me.allowed_models[0]:'deepseek/deepseek-chat');
   const key=lastKey||'sk-gw-YOUR_KEY';
   if(snippetLang==='py'){
     $('#qscode').textContent=`from openai import OpenAI\n\nclient = OpenAI(base_url="${base}", api_key="${key}")\nresp = client.chat.completions.create(\n    model="${model}",\n    messages=[{"role": "user", "content": "Hello!"}],\n)\nprint(resp.choices[0].message.content)`;
@@ -492,13 +493,15 @@ async function load(btn){
     if(c){
       const pct=c.monthly_token_allowance?Math.min(100,Math.round(c.total_tokens/c.monthly_token_allowance*100)):0;
       const cls=pct>=95?'bad':pct>=75?'warn':'';
+      const aliasChips=(me.aliases&&me.aliases.length)?me.aliases.map(a=>`<span class="tag on" title="${esc(a.alias)} → ${esc(a.target)}">${esc(a.alias)}</span>`).join(''):'';
+      const modelChips=(me.allowed_models&&me.allowed_models.length)?me.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>all master models</span>';
       $('#planbody').innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
           <div><b style="font-size:15px">${esc(me.plan?.name||'plan')}</b> <span class=tag>v${esc(c.plan_version)}</span></div>
           <span class=mut>${tok(c.monthly_token_allowance)} / cycle · ${c.rpm??'unlimited'} RPM</span>
         </div>
         <div class=track role=img aria-label="${pct} percent used"><div class="bar ${cls}" style="width:${pct}%"></div></div>
         <p class=mut style="margin:6px 0 0">${pct}% used · ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))} (${esc(u.cycle_timezone)})</p>
-        <div class=chips>${(me.allowed_models&&me.allowed_models.length)?me.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>all master models</span>'}</div>`;
+        <div class=chips>${aliasChips}${modelChips}</div>`;
       $('#usagebody').innerHTML=`<p class=mut style="margin:0">All keys under your account share this single cycle allowance.</p>`;
     }else{
       $('#planbody').innerHTML='<p class=mut style="margin:0">No active plan yet. An administrator assigns a plan when approving your account.</p>';

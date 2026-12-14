@@ -148,6 +148,13 @@ CREATE TABLE IF NOT EXISTS oauth_transactions (
   expires_at     TEXT NOT NULL
 );
 
+-- ── model aliases (client alias -> upstream 9router model ID) ───────────────
+CREATE TABLE IF NOT EXISTS model_aliases (
+  alias      TEXT PRIMARY KEY,
+  target     TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 -- ── indexes that reference the v2 columns ───────────────────────────────────
 CREATE INDEX IF NOT EXISTS idx_keys_hash ON api_keys(key_hash);
 CREATE INDEX IF NOT EXISTS idx_users_status ON users(status, created_at DESC);

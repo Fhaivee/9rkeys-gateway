@@ -196,6 +196,8 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bot
 }
 .modelpick label:has(input:checked){background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
 .modelpick input{width:auto;margin:0;border:0;accent-color:var(--acc)}
+.presets{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.preset-btn{padding:2px 8px;font-size:10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--muted)}
 
 /* ── Tables, Keys & Charts ── */
 table{width:100%;border-collapse:collapse}
@@ -349,19 +351,48 @@ tr:last-child td{border-bottom:0}
     <div id=sec-plans data-sec=plans>
       <section class=panel aria-labelledby=plans-h>
         <div class=panel-head><h2 id=plans-h class=panel-title>Plans &amp; model limits</h2></div>
-        <div class=row style="align-items:end">
+        <div class=row style="align-items:start">
           <div><label for=pName>Plan name</label><input id=pName placeholder="starter" autocapitalize=none autocorrect=off></div>
-          <div><label for=pAllow>Monthly tokens</label><input id=pAllow type=number inputmode=numeric min=1 placeholder="1000000"></div>
+          <div>
+            <label for=pAllow>Monthly quota (M tokens) <span id=pAllowPrev class=mut></span></label>
+            <input id=pAllow type=number step=any inputmode=decimal min=0.001 placeholder="e.g. 1 = 1M" oninput="updateMPrev('#pAllow','#pAllowPrev')">
+            <div class=presets>
+              <button type=button class=preset-btn onclick="setM('#pAllow','#pAllowPrev',0.5)">0.5M</button>
+              <button type=button class=preset-btn onclick="setM('#pAllow','#pAllowPrev',1)">1M</button>
+              <button type=button class=preset-btn onclick="setM('#pAllow','#pAllowPrev',5)">5M</button>
+              <button type=button class=preset-btn onclick="setM('#pAllow','#pAllowPrev',10)">10M</button>
+              <button type=button class=preset-btn onclick="setM('#pAllow','#pAllowPrev',50)">50M</button>
+            </div>
+          </div>
           <div><label for=pRpm>RPM (account)</label><input id=pRpm type=number inputmode=numeric min=1 placeholder="60"></div>
-          <div><label for=pModels>Extra models (comma, optional)</label><input id=pModels placeholder="blank = checked or master ceiling" autocapitalize=none autocorrect=off></div>
-          <div><button class="primary btn-stable-lg" onclick="createPlan(this)">Create plan</button></div>
+          <div style="padding-top:20px"><button class="primary btn-stable-lg" onclick="createPlan(this)">Create plan</button></div>
         </div>
         <div class=row style="grid-template-columns:1fr;align-items:end">
-          <div><span class=mut id=pModelsLab style="display:block;margin-bottom:6px">Allowed models — leave unchecked for master ceiling</span>
-            <div id=pModelPick class=modelpick role=group aria-labelledby=pModelsLab></div></div>
+          <div>
+            <span class=mut id=pModelsLab style="display:block;margin-bottom:6px">Allowed models from 9router — leave unchecked for master ceiling</span>
+            <div id=pModelPick class=modelpick role=group aria-labelledby=pModelsLab></div>
+            <details style="margin-top:8px"><summary class=mut style="cursor:pointer">Or add unlisted model IDs manually (optional)</summary>
+              <input id=pModels style="margin-top:6px" placeholder="comma-separated, e.g. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off>
+            </details>
+          </div>
         </div>
         <table class=min><thead><tr><th>Plan</th><th class=r>Allowance</th><th class=r>RPM</th><th>Allowed models</th><th></th></tr></thead>
           <tbody id=plans></tbody></table>
+      </section>
+
+      <section class=panel aria-labelledby=alias-h>
+        <div class=panel-head>
+          <h2 id=alias-h class=panel-title>Model aliases <span class=mut id=aliascount></span></h2>
+          <span class=mut>Map a clean client model name to a 9router upstream model ID</span>
+        </div>
+        <div class=row style="align-items:end">
+          <div><label for=aName>Client model alias</label><input id=aName placeholder="e.g. deepseek-4.1-flash" autocapitalize=none autocorrect=off></div>
+          <div><label for=aTarget>Target 9router model</label><select id=aTarget onchange="toggleAliasCustom()"></select></div>
+          <div id=aCustomWrap class=hide><label for=aTargetCustom>Custom 9router model ID</label><input id=aTargetCustom placeholder="e.g. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off></div>
+          <div><button class="primary btn-stable-lg" onclick="saveAlias(this)">Save alias</button></div>
+        </div>
+        <table class=min><thead><tr><th>Client alias</th><th>Target 9router model</th><th>Updated</th><th></th></tr></thead>
+          <tbody id=aliases></tbody></table>
       </section>
     </div>
 
@@ -371,16 +402,25 @@ tr:last-child td{border-bottom:0}
           <h2 id=keys-h class=panel-title>API keys <span class=mut id=keycount></span></h2>
           <input id=qKeys class=search-in type=search placeholder="Filter key, owner, model…" oninput="renderKeys()" aria-label="Filter API keys">
         </div>
-        <div class="row creategrid" style="align-items:end">
+        <div class="row creategrid" style="align-items:start">
           <div><label for=nName>Legacy key name</label><input id=nName placeholder="e.g. fai-laptop" autocapitalize=none autocorrect=off></div>
-          <div><label for=nQuota>Quota tokens</label><input id=nQuota type=number inputmode=numeric min=1 placeholder="unlimited"></div>
+          <div>
+            <label for=nQuota>Quota (M tokens) <span id=nQuotaPrev class=mut></span></label>
+            <input id=nQuota type=number step=any inputmode=decimal min=0.001 placeholder="unlimited" oninput="updateMPrev('#nQuota','#nQuotaPrev')">
+            <div class=presets>
+              <button type=button class=preset-btn onclick="setM('#nQuota','#nQuotaPrev',0.5)">0.5M</button>
+              <button type=button class=preset-btn onclick="setM('#nQuota','#nQuotaPrev',1)">1M</button>
+              <button type=button class=preset-btn onclick="setM('#nQuota','#nQuotaPrev',5)">5M</button>
+              <button type=button class=preset-btn onclick="setM('#nQuota','#nQuotaPrev',10)">10M</button>
+            </div>
+          </div>
           <div><label for=nPeriod>Period</label><select id=nPeriod><option value=lifetime>lifetime</option><option value=daily>daily</option><option value=monthly>monthly</option></select></div>
           <div><label for=nTps>TPS</label><input id=nTps type=number inputmode=numeric min=1 placeholder="tok/sec"></div>
           <div><label for=nRpm>RPM</label><input id=nRpm type=number inputmode=numeric min=1 placeholder="req/min"></div>
-          <div><button class="primary btn-stable-lg" onclick="mintLegacy(this)">Create legacy key</button></div>
+          <div style="padding-top:20px"><button class="primary btn-stable-lg" onclick="mintLegacy(this)">Create legacy key</button></div>
         </div>
         <div class=row style="grid-template-columns:1fr;align-items:end">
-          <div><span class=mut id=nModelsLab style="display:block;margin-bottom:6px">Allowed models — leave unchecked for master ceiling</span>
+          <div><span class=mut id=nModelsLab style="display:block;margin-bottom:6px">Allowed models from 9router — leave unchecked for master ceiling</span>
             <div id=nModels class=modelpick role=group aria-labelledby=nModelsLab></div></div>
         </div>
         <div id=newkey class="hide reveal">
@@ -453,7 +493,28 @@ function hideToast(){
   t.setAttribute('aria-hidden','true');
 }
 
-let csrf='', models=[], usersCache=[], plansCache=[], keysCache=[], logsCache=[], logFilter='all', activeTab='all', armed=new Map();
+let csrf='', models=[], upstreamModels=[], aliasesCache=[], usersCache=[], plansCache=[], keysCache=[], logsCache=[], logFilter='all', activeTab='all', armed=new Map();
+
+const mToTokens = (raw, allowBlank = false) => {
+  const s = String(raw ?? '').trim();
+  if (!s) return allowBlank ? null : 0;
+  const v = Number(s);
+  if (!Number.isFinite(v) || v <= 0) return NaN;
+  return Math.round(v * 1_000_000);
+};
+const tokensToM = (t) => t == null ? '' : String(Number((Number(t) / 1_000_000).toFixed(6)));
+function updateMPrev(inputSel, prevSel) {
+  const el = $(inputSel), pv = $(prevSel);
+  if (!el || !pv) return;
+  const toks = mToTokens(el.value, true);
+  pv.textContent = (toks != null && !Number.isNaN(toks)) ? `(= ${n(toks)} tokens)` : '';
+}
+function setM(inputSel, prevSel, mVal) {
+  const el = $(inputSel);
+  if (!el) return;
+  el.value = String(mVal);
+  updateMPrev(inputSel, prevSel);
+}
 
 function setTab(tab,btn){
   activeTab=tab;
@@ -565,8 +626,11 @@ async function load(btn){
       const [o,m,ks,us,ps]=await Promise.all([
         api('/admin/api/overview'),api('/admin/api/meta'),api('/admin/api/keys'),api('/admin/api/users'),api('/admin/api/plans')
       ]);
-      models=m.master_allowed||[]; usersCache=us; plansCache=ps; keysCache=ks; logsCache=o.logs||[];
-      renderModels(); renderOverview(o); renderRisk(o.risk); renderPending(); renderUsers(); renderPlans(); renderKeys(); renderLogs(logsCache);
+      models=(m.selectable_models&&m.selectable_models.length)?m.selectable_models:(m.master_allowed||[]);
+      upstreamModels=m.upstream_models||[];
+      aliasesCache=m.aliases||[];
+      usersCache=us; plansCache=ps; keysCache=ks; logsCache=o.logs||[];
+      renderModels(); renderAliases(); renderOverview(o); renderRisk(o.risk); renderPending(); renderUsers(); renderPlans(); renderKeys(); renderLogs(logsCache);
       showApp();
       if(btn)announce('Dashboard refreshed','ok');
     }catch(e){if(e.message!=='unauthorized')announce(e.message,'err')}
@@ -574,13 +638,62 @@ async function load(btn){
 }
 
 function modelCheckboxes(selected=[],idPrefix='m'){
-  if(!models.length)return '<span class=mut>no master ceiling configured — specify models manually if needed</span>';
+  if(!models.length)return '<span class=mut>No upstream models detected (9router offline or empty) — expand manual input below if needed</span>';
   const sel=new Set(selected||[]);
   return models.map((x,i)=>`<label for="${idPrefix}-${i}"><input id="${idPrefix}-${i}" type=checkbox value="${esc(x)}" ${sel.has(x)?'checked':''}>${esc(x)}</label>`).join('');
 }
 function renderModels(){
   $('#nModels').innerHTML=modelCheckboxes([],'nm');
   $('#pModelPick').innerHTML=modelCheckboxes([],'pm');
+  const opts=[...new Set([...(upstreamModels||[]),...(models||[])])].sort();
+  const sel=$('#aTarget');
+  if(sel){
+    sel.innerHTML=(opts.length
+      ? opts.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')
+      : '') + '<option value="__custom__">Custom model ID…</option>';
+    toggleAliasCustom();
+  }
+}
+function toggleAliasCustom(){
+  const sel=$('#aTarget'), wrap=$('#aCustomWrap');
+  if(!sel||!wrap)return;
+  wrap.classList.toggle('hide', sel.value!=='__custom__');
+}
+function renderAliases(){
+  $('#aliascount').textContent=`· ${aliasesCache.length}`;
+  $('#aliases').innerHTML=aliasesCache.map(a=>`<tr>
+    <td class=mono><b>${esc(a.alias)}</b></td>
+    <td class=mono data-l="9router target">${esc(a.target)}</td>
+    <td class="num mut" data-l=Updated>${esc(dt(a.updated_at))}</td>
+    <td style="text-align:right;white-space:nowrap">
+      <button class="danger sm" aria-label="Delete alias ${esc(a.alias)}" onclick="delAlias('${esc(a.alias)}',this)">Delete</button>
+    </td>
+  </tr>`).join('')||'<tr><td colspan=4 class=mut>No custom aliases yet — e.g. map <code>deepseek-4.1-flash</code> → <code>commandcode/deepseek/deepseek-v4.1-flash</code>.</td></tr>';
+}
+async function saveAlias(btn){
+  const alias=$('#aName').value.trim();
+  const target=$('#aTarget').value==='__custom__'?$('#aTargetCustom').value.trim():$('#aTarget').value;
+  if(!alias||!target){announce('Alias name and target 9router model are required','err');return}
+  await withBusy(btn,'Saving…',async()=>{
+    try{
+      await api('/admin/api/aliases',{method:'POST',body:JSON.stringify({alias,target})});
+      $('#aName').value='';if($('#aTargetCustom'))$('#aTargetCustom').value='';
+      announce(`Alias saved: ${alias} → ${target}`,'ok');await load();
+    }catch(e){announce(e.message,'err')}
+  });
+}
+function delAlias(alias,btn){
+  openModal({
+    title:'Delete model alias',
+    triggerEl:btn,
+    confirmLabel:'Delete alias',
+    confirmClass:'danger',
+    bodyHtml:`<p style="margin:0">Remove alias <b>${esc(alias)}</b>? Clients using that alias name will need to use the real model ID.</p>`,
+    onConfirm:async()=>{
+      try{await api('/admin/api/aliases/'+encodeURIComponent(alias),{method:'DELETE'});closeModal();announce('Deleted alias '+alias,'ok');await load()}
+      catch(e){announce(e.message,'err')}
+    }
+  });
 }
 const pickedModels=(sel='#nModels')=>[...document.querySelectorAll(sel+' input:checked')].map(i=>i.value);
 
@@ -773,12 +886,14 @@ async function createPlan(btn){
   const checked=pickedModels('#pModelPick');
   const typed=$('#pModels').value.split(',').map(s=>s.trim()).filter(Boolean);
   const combined=[...new Set([...checked,...typed])];
-  const body={name:$('#pName').value.trim(),monthly_token_allowance:+$('#pAllow').value||0,rpm:$('#pRpm').value?+$('#pRpm').value:null,
+  const allowance=mToTokens($('#pAllow').value, false);
+  if(!Number.isFinite(allowance)||allowance<1){announce('Enter a valid monthly quota in millions (e.g. 1 for 1M)','err');return}
+  const body={name:$('#pName').value.trim(),monthly_token_allowance:allowance,rpm:$('#pRpm').value?+$('#pRpm').value:null,
     allowed_models:combined};
   await withBusy(btn,'Creating…',async()=>{
     try{
       await api('/admin/api/plans',{method:'POST',body:JSON.stringify(body)});
-      $('#pName').value='';$('#pAllow').value='';$('#pRpm').value='';$('#pModels').value='';
+      $('#pName').value='';$('#pAllow').value='';$('#pRpm').value='';$('#pModels').value='';$('#pAllowPrev').textContent='';
       document.querySelectorAll('#pModelPick input:checked').forEach(i=>i.checked=false);
       announce('Plan created: '+body.name,'ok');await load();
     }catch(e){announce(e.message,'err')}
@@ -795,7 +910,17 @@ function editPlan(id,btn){
     confirmLabel:'Save new version',
     bodyHtml:`<p class=mut style="margin:0 0 var(--s3)">Running cycles keep their current snapshot; changes apply to new approvals and scheduled rollovers.</p>
       <div class=row>
-        <div><label for=epAllow>Monthly tokens</label><input id=epAllow type=number inputmode=numeric min=1 value="${esc(p.monthly_token_allowance)}"></div>
+        <div>
+          <label for=epAllow>Monthly quota (M tokens) <span id=epAllowPrev class=mut>(= ${n(p.monthly_token_allowance)} tokens)</span></label>
+          <input id=epAllow type=number step=any inputmode=decimal min=0.001 value="${esc(tokensToM(p.monthly_token_allowance))}" oninput="updateMPrev('#epAllow','#epAllowPrev')">
+          <div class=presets>
+            <button type=button class=preset-btn onclick="setM('#epAllow','#epAllowPrev',0.5)">0.5M</button>
+            <button type=button class=preset-btn onclick="setM('#epAllow','#epAllowPrev',1)">1M</button>
+            <button type=button class=preset-btn onclick="setM('#epAllow','#epAllowPrev',5)">5M</button>
+            <button type=button class=preset-btn onclick="setM('#epAllow','#epAllowPrev',10)">10M</button>
+            <button type=button class=preset-btn onclick="setM('#epAllow','#epAllowPrev',50)">50M</button>
+          </div>
+        </div>
         <div><label for=epRpm>Account RPM (blank = unlimited)</label><input id=epRpm type=number inputmode=numeric min=1 value="${esc(p.rpm??'')}"></div>
       </div>
       <div class=row style="grid-template-columns:1fr">
@@ -806,12 +931,14 @@ function editPlan(id,btn){
         <div><label for=epExtra>Additional models (comma-separated, optional)</label><input id=epExtra value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat, glm/glm-4.5" autocapitalize=none autocorrect=off></div>
       </div>`,
     onConfirm:async()=>{
+      const allowance=mToTokens($('#epAllow').value, false);
+      if(!Number.isFinite(allowance)||allowance<1){announce('Enter a valid monthly quota in millions','err');return}
       const checked=[...document.querySelectorAll('#epModelPick input:checked')].map(i=>i.value);
       const typed=$('#epExtra').value.split(',').map(s=>s.trim()).filter(Boolean);
       const combined=[...new Set([...checked,...typed])];
       try{
         await api('/admin/api/plans/'+id,{method:'PATCH',body:JSON.stringify({
-          monthly_token_allowance:+$('#epAllow').value,
+          monthly_token_allowance:allowance,
           rpm:$('#epRpm').value.trim()?+$('#epRpm').value:null,
           allowed_models:combined
         })});
@@ -837,7 +964,9 @@ function deactivatePlan(id,btn){
 }
 
 async function mintLegacy(btn){
-  const body={name:$('#nName').value.trim()||'unnamed',quota_tokens:$('#nQuota').value?+$('#nQuota').value:null,
+  const qTok=mToTokens($('#nQuota').value, true);
+  if(Number.isNaN(qTok)){announce('Enter a valid quota in millions (or leave blank for unlimited)','err');return}
+  const body={name:$('#nName').value.trim()||'unnamed',quota_tokens:qTok,
     quota_period:$('#nPeriod').value,tps:$('#nTps').value?+$('#nTps').value:null,
     rpm:$('#nRpm').value?+$('#nRpm').value:null,allowed_models:pickedModels('#nModels')};
   await withBusy(btn,'Creating…',async()=>{
@@ -845,7 +974,7 @@ async function mintLegacy(btn){
       const r=await api('/admin/api/keys',{method:'POST',body:JSON.stringify(body)});
       if(r.key){
         $('#newkey').classList.remove('hide');$('#newkeyval').textContent=r.key;
-        $('#nName').value='';$('#nQuota').value='';$('#nTps').value='';$('#nRpm').value='';
+        $('#nName').value='';$('#nQuota').value='';$('#nTps').value='';$('#nRpm').value='';$('#nQuotaPrev').textContent='';
         document.querySelectorAll('#nModels input:checked').forEach(i=>i.checked=false);
         announce('Legacy key created: '+body.name,'ok');await load();
       }
@@ -863,7 +992,16 @@ function editKey(id,btn){
     confirmLabel:'Save changes',
     bodyHtml:`<div class=row>
         <div><label for=ekName>Name</label><input id=ekName value="${esc(k.name)}" autocapitalize=none autocorrect=off></div>
-        <div><label for=ekQuota>Quota tokens (blank = unlimited)</label><input id=ekQuota type=number inputmode=numeric min=1 value="${esc(k.quota_tokens??'')}"></div>
+        <div>
+          <label for=ekQuota>Quota (M tokens) <span id=ekQuotaPrev class=mut>${k.quota_tokens?`(= ${n(k.quota_tokens)} tokens)`:''}</span></label>
+          <input id=ekQuota type=number step=any inputmode=decimal min=0.001 placeholder="unlimited" value="${esc(tokensToM(k.quota_tokens))}" oninput="updateMPrev('#ekQuota','#ekQuotaPrev')">
+          <div class=presets>
+            <button type=button class=preset-btn onclick="setM('#ekQuota','#ekQuotaPrev',0.5)">0.5M</button>
+            <button type=button class=preset-btn onclick="setM('#ekQuota','#ekQuotaPrev',1)">1M</button>
+            <button type=button class=preset-btn onclick="setM('#ekQuota','#ekQuotaPrev',5)">5M</button>
+            <button type=button class=preset-btn onclick="setM('#ekQuota','#ekQuotaPrev',10)">10M</button>
+          </div>
+        </div>
         <div><label for=ekPeriod>Period</label><select id=ekPeriod>
           <option value=lifetime ${k.quota_period==='lifetime'?'selected':''}>lifetime</option>
           <option value=daily ${k.quota_period==='daily'?'selected':''}>daily</option>
@@ -882,13 +1020,15 @@ function editKey(id,btn){
         <div><label for=ekExtra>Additional models (comma-separated, optional)</label><input id=ekExtra value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat" autocapitalize=none autocorrect=off></div>
       </div>`,
     onConfirm:async()=>{
+      const qTok=mToTokens($('#ekQuota').value, true);
+      if(Number.isNaN(qTok)){announce('Enter a valid quota in millions (or leave blank for unlimited)','err');return}
       const checked=[...document.querySelectorAll('#ekModelPick input:checked')].map(i=>i.value);
       const typed=$('#ekExtra').value.split(',').map(s=>s.trim()).filter(Boolean);
       const combined=[...new Set([...checked,...typed])];
       try{
         await api('/admin/api/keys/'+id,{method:'PATCH',body:JSON.stringify({
           name:$('#ekName').value.trim()||k.name,
-          quota_tokens:$('#ekQuota').value.trim()?+$('#ekQuota').value:null,
+          quota_tokens:qTok,
           quota_period:$('#ekPeriod').value,
           tps:$('#ekTps').value.trim()?+$('#ekTps').value:null,
           rpm:$('#ekRpm').value.trim()?+$('#ekRpm').value:null,

@@ -22,6 +22,7 @@ import {
   approveUser, ensureCurrentCycle, schedulePlan, listUserCycles, getLatestCycle,
   createSession, getSession, revokeSession, hashToken,
   createOAuthTransaction, takeOAuthTransaction,
+  listModelAliases, upsertModelAlias, deleteModelAlias, resolveModelAlias,
 } from "./db.mjs";
 import { buckets, windows, WindowCounter } from "./ratelimit.mjs";
 import { proxyRequest, reserved as importedReserved, reserve, release } from "./proxy.mjs";
@@ -96,6 +97,27 @@ function legacyAllowed(key) {
 function modelsForCycle(cycle) {
   return intersectModels(planModels(cycle), MASTER_SET);
 }
+
+async function fetchUpstreamModels() {
+  try {
+    const up = await fetch((process.env.UPSTREAM_URL || "http://127.0.0.1:20128").replace(/\/$/, "") + "/v1/models", {
+      headers: { authorization: `Bearer ${process.env.NINE_ROUTER_KEY || ""}` },
+      signal: AbortSignal.timeout(3_000),
+    });
+    if (!up.ok) return [];
+    const j = await up.json();
+    if (!Array.isArray(j?.data)) return [];
+    return [...new Set(j.data.map((m) => String(m?.id || "").trim()).filter(Boolean))].sort();
+  } catch {
+    return [];
+  }
+}
+
+const visibleAliasesFor = (allowedSetOrNull) =>
+  listModelAliases().filter((a) =>
+    (!MASTER_SET || MASTER_SET.has(a.target)) &&
+    (!allowedSetOrNull || allowedSetOrNull.has(a.target) || allowedSetOrNull.has(a.alias)),
+  );
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 const json = (res, status, obj, extra = {}) => {
@@ -293,13 +315,14 @@ function admit(prepared, estimate) {
 function accountView(user, { roll = false } = {}) {
   let cycle = getLatestCycle(user.id);
   if (roll && user.status === "active") cycle = ensureCurrentCycle(user) || cycle;
-  if (!cycle) return { user: safeUser(user), cycle: null, plan: null, allowed_models: null, remaining: null };
+  if (!cycle) return { user: safeUser(user), cycle: null, plan: null, allowed_models: null, aliases: [], remaining: null };
   const plan = getPlan(cycle.plan_id);
   const models = modelsForCycle(cycle);
   return {
     user: safeUser(user), cycle: cycleView(cycle),
     plan: plan ? { id: plan.id, name: plan.name, version: cycle.plan_version } : null,
     allowed_models: models ? [...models] : null,
+    aliases: visibleAliasesFor(models),
     remaining: Math.max(0, cycle.monthly_token_allowance - cycle.total_tokens),
   };
 }
@@ -348,7 +371,32 @@ async function adminApi(req, res, url, session) {
   const payload = (method === "POST" || method === "PATCH" || method === "PUT") ? await readJson(req) : {};
 
   if (p === "/admin/api/session" && method === "GET") return json(res, 200, { ok: true, csrf: session.csrf });
-  if (p === "/admin/api/meta") return json(res, 200, { master_allowed: [...MASTER_ALLOWED] });
+  if (p === "/admin/api/meta") {
+    const upstream_models = await fetchUpstreamModels();
+    const selectable_models = MASTER_ALLOWED.size
+      ? [...new Set([...MASTER_ALLOWED, ...upstream_models.filter((m) => MASTER_ALLOWED.has(m))])].sort()
+      : upstream_models;
+    return json(res, 200, {
+      master_allowed: [...MASTER_ALLOWED],
+      upstream_models,
+      selectable_models,
+      aliases: listModelAliases(),
+    });
+  }
+
+  if (p === "/admin/api/aliases" && method === "GET") return json(res, 200, listModelAliases());
+  if (p === "/admin/api/aliases" && method === "POST") {
+    const target = String(payload.target || "").trim();
+    if (target) assertPlanModelsAllowed([target]);
+    const saved = upsertModelAlias(payload.alias, target);
+    return json(res, 201, saved);
+  }
+  const am = p.match(/^\/admin\/api\/aliases\/(.+)$/);
+  if (am && method === "DELETE") {
+    const alias = decodeURIComponent(am[1]);
+    if (!deleteModelAlias(alias)) return json(res, 404, { error: "alias not found" });
+    return json(res, 200, { ok: true });
+  }
 
   if (p === "/admin/api/keys" && method === "GET") return json(res, 200, adminKeyRows());
 
@@ -736,6 +784,13 @@ const server = createServer(async (req, res) => {
           if (!up.ok) return oaiError(res, 502, "Could not reach the model catalogue.", "upstream_error");
           if (Array.isArray(j?.data)) {
             if (gate.allow) j.data = j.data.filter((m) => gate.allow.has(m.id));
+            const seen = new Set(j.data.map((m) => m.id));
+            for (const a of visibleAliasesFor(gate.allow)) {
+              if (!seen.has(a.alias)) {
+                j.data.push({ id: a.alias, object: "model", owned_by: "9rkeys-alias", alias_for: a.target });
+                seen.add(a.alias);
+              }
+            }
             j.data.sort((a, b) => String(a.id).localeCompare(String(b.id)));
           }
           return json(res, up.status, j);
@@ -772,9 +827,17 @@ const server = createServer(async (req, res) => {
         const { status, message, headers } = prepared.error;
         return oaiError(res, status, message, "invalid_request_error", headers || {});
       }
-      if (prepared.allow && typeof model === "string" && !prepared.allow.has(model)) {
-        return oaiError(res, 403, `This API key is not allowed to use model "${model}".`, "permission_error",
-          { "x-allowed-models": [...prepared.allow].join(",") });
+      const requestedModel = typeof model === "string" ? model.trim() : model;
+      const resolved = typeof requestedModel === "string"
+        ? resolveModelAlias(requestedModel)
+        : { requested: requestedModel, target: requestedModel, aliased: false };
+      if (typeof requestedModel === "string") {
+        const allowedByGate = !prepared.allow || prepared.allow.has(resolved.target) || prepared.allow.has(requestedModel);
+        const allowedByMaster = !MASTER_SET || MASTER_SET.has(resolved.target);
+        if (!allowedByGate || !allowedByMaster) {
+          return oaiError(res, 403, `This API key is not allowed to use model "${model}".`, "permission_error",
+            prepared.allow ? { "x-allowed-models": [...prepared.allow].join(",") } : {});
+        }
       }
 
       let estimate;
@@ -786,8 +849,16 @@ const server = createServer(async (req, res) => {
       } catch (err) {
         return oaiError(res, err.status || 400, err.message, "invalid_request_error");
       }
+      let bodyDirty = false;
+      if (resolved.aliased && typeof resolved.target === "string") {
+        parsed.model = resolved.target;
+        bodyDirty = true;
+      }
       if (estimate.outputInjected) {
         parsed[estimate.outputField] = estimate.outputValue;
+        bodyDirty = true;
+      }
+      if (bodyDirty) {
         bodyBuf = Buffer.from(JSON.stringify(parsed), "utf8");
       }
 

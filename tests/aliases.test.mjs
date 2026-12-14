@@ -1,0 +1,103 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  startMockUpstream, startGateway, adminLogin, admin, request,
+} from "./helpers.mjs";
+
+test("model aliases, live upstream meta options, and whitelist enforcement", async (t) => {
+  const upstream = await startMockUpstream();
+  const gw = await startGateway({
+    upstreamUrl: upstream.url,
+    oidcClientId: "test-client",
+    oidcClientSecret: "test-secret",
+    oidcIssuer: "http://127.0.0.1:1",
+    extra: { MASTER_ALLOWED_MODELS: "model-a,model-b" },
+  });
+  t.after(async () => {
+    await gw.close();
+    await upstream.close();
+  });
+
+  const { base } = gw;
+  const adminSess = await adminLogin(base);
+  const a = admin(base, adminSess.jar, adminSess.csrf);
+
+  // /admin/api/meta fetches upstream models and exposes selectable_models + aliases
+  const meta = await a.get("/admin/api/meta");
+  assert.equal(meta.status, 200, meta.text);
+  assert.deepEqual(meta.json.upstream_models, [
+    "model-a", "model-b", "model-c",
+  ]);
+  assert.deepEqual(meta.json.selectable_models, ["model-a", "model-b"]);
+  assert.deepEqual(meta.json.aliases, []);
+
+  // Reject target outside MASTER_ALLOWED_MODELS
+  const outside = await a.post("/admin/api/aliases", {
+    alias: "deepseek-4.1-flash",
+    target: "model-c",
+  });
+  assert.equal(outside.status, 400);
+
+  // Create valid alias
+  const created = await a.post("/admin/api/aliases", {
+    alias: "fast-a",
+    target: "model-a",
+  });
+  assert.equal(created.status, 201, created.text);
+  assert.equal(created.json.alias, "fast-a");
+  assert.equal(created.json.target, "model-a");
+
+  // Reject chaining (target is an existing alias, or existing target used as alias)
+  const chain1 = await a.post("/admin/api/aliases", { alias: "fast-2", target: "fast-a" });
+  assert.equal(chain1.status, 400);
+  const chain2 = await a.post("/admin/api/aliases", { alias: "model-a", target: "model-b" });
+  assert.equal(chain2.status, 400);
+
+  // Mint key allowed on model-a only and key allowed on model-b only
+  const keyA = await a.post("/admin/api/keys", {
+    name: "alias-a", quota_tokens: 100000, quota_period: "lifetime", allowed_models: ["model-a"],
+  });
+  const keyB = await a.post("/admin/api/keys", {
+    name: "alias-b", quota_tokens: 100000, quota_period: "lifetime", allowed_models: ["model-b"],
+  });
+  assert.equal(keyA.status, 201);
+  assert.equal(keyB.status, 201);
+
+  // /v1/models lists fast-a for keyA, hides it for keyB
+  const listA = await request(base, "/v1/models", { headers: { authorization: `Bearer ${keyA.json.key}` } });
+  assert.equal(listA.status, 200);
+  const idsA = listA.json.data.map((m) => m.id);
+  assert.ok(idsA.includes("fast-a"), `expected fast-a in ${idsA}`);
+  assert.ok(idsA.includes("model-a"));
+
+  const listB = await request(base, "/v1/models", { headers: { authorization: `Bearer ${keyB.json.key}` } });
+  assert.equal(listB.status, 200);
+  const idsB = listB.json.data.map((m) => m.id);
+  assert.ok(!idsB.includes("fast-a"), `did not expect fast-a in ${idsB}`);
+
+  // Calling fast-a with keyA rewrites body.model to model-a upstream
+  const beforeCalls = upstream.state.calls;
+  const ok = await request(base, "/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${keyA.json.key}` },
+    body: { model: "fast-a", max_tokens: 16, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(ok.status, 200, ok.text);
+  assert.equal(upstream.state.calls, beforeCalls + 1);
+  assert.equal(upstream.state.last_body.model, "model-a");
+
+  // Calling fast-a with keyB is rejected 403 before upstream
+  const prevCalls = upstream.state.calls;
+  const denied = await request(base, "/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${keyB.json.key}` },
+    body: { model: "fast-a", max_tokens: 16, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(denied.status, 403);
+  assert.equal(upstream.state.calls, prevCalls);
+
+  // Delete alias
+  const del = await a.del("/admin/api/aliases/" + encodeURIComponent("fast-a"));
+  assert.equal(del.status, 200);
+  assert.equal((await a.del("/admin/api/aliases/fast-a")).status, 404);
+});
