@@ -264,7 +264,7 @@ function admit(prepared, estimate) {
       return { error: { status: 429, message: `Rate limit reached: ${key.tps} tokens/second.`,
         headers: { "retry-after": "1", "x-ratelimit-remaining": "0" } } };
     }
-    if (key.quota_tokens) {
+    if (key.quota_tokens != null) {
       const u = usageFor(key.id, periodKey(key.quota_period));
       const hold = Math.max(0, importedReserved(owner));
       if (u.total_tokens + hold >= key.quota_tokens) {
@@ -279,7 +279,7 @@ function admit(prepared, estimate) {
       }
       reserve(owner, est);
     }
-    return { ...prepared, key, reservedTokens: key.quota_tokens ? est : 0, inputTokens: estimate.inputTokens };
+    return { ...prepared, key, reservedTokens: key.quota_tokens != null ? est : 0, inputTokens: estimate.inputTokens };
   }
 
   const cycle = prepared.cycle;
@@ -314,7 +314,10 @@ function admit(prepared, estimate) {
 // ── account views ───────────────────────────────────────────────────────────
 function accountView(user, { roll = false } = {}) {
   let cycle = getLatestCycle(user.id);
-  if (roll && user.status === "active") cycle = ensureCurrentCycle(user) || cycle;
+  if (roll && user.status === "active") {
+    cycle = ensureCurrentCycle(user) || cycle;
+    user = getUserById(user.id) || user;
+  }
   if (!cycle) return { user: safeUser(user), cycle: null, plan: null, allowed_models: null, aliases: [], remaining: null };
   const plan = getPlan(cycle.plan_id);
   const models = modelsForCycle(cycle);
@@ -393,10 +396,20 @@ async function adminApi(req, res, url, session) {
   }
   const am = p.match(/^\/admin\/api\/aliases\/(.+)$/);
   if (am && method === "DELETE") {
-    const alias = decodeURIComponent(am[1]);
+    let alias;
+    try { alias = decodeURIComponent(am[1]); } catch { return json(res, 400, { error: "invalid alias encoding" }); }
     if (!deleteModelAlias(alias)) return json(res, 404, { error: "alias not found" });
     return json(res, 200, { ok: true });
   }
+
+  const VALID_PERIODS = new Set(["lifetime", "daily", "monthly"]);
+  const posIntOrNull = (v, name) => {
+    if (v === null || v === undefined) return null;
+    if (!Number.isSafeInteger(v) || v < 1) {
+      throw Object.assign(new Error(`${name} must be a positive integer or null`), { status: 400 });
+    }
+    return v;
+  };
 
   if (p === "/admin/api/keys" && method === "GET") return json(res, 200, adminKeyRows());
 
@@ -404,15 +417,22 @@ async function adminApi(req, res, url, session) {
     const { raw, hash, prefix } = auth.mintKey();
     const owner = payload.user_id ? getUserById(payload.user_id) : null;
     if (payload.user_id && !owner) return json(res, 400, { error: "user not found" });
+    const period = payload.quota_period === undefined ? "lifetime" : payload.quota_period;
+    if (!VALID_PERIODS.has(period)) return json(res, 400, { error: "invalid quota_period" });
+    const quotaTokens = owner ? null : posIntOrNull(payload.quota_tokens, "quota_tokens");
+    const tps = posIntOrNull(payload.tps, "tps");
+    const rpm = owner ? null : posIntOrNull(payload.rpm, "rpm");
+    const models = normModelsArray(payload.allowed_models);
+    assertPlanModelsAllowed(models);
     const k = {
       id: randomUUID(), name: String(payload.name || "unnamed").slice(0, 120),
       key_hash: hash, key_prefix: prefix, active: true, created_at: new Date().toISOString(),
       expires_at: payload.expires_at || null,
-      quota_tokens: owner ? null : (payload.quota_tokens ?? null),
-      quota_period: payload.quota_period || "lifetime",
-      tps: payload.tps ?? null, rpm: owner ? null : (payload.rpm ?? null),
+      quota_tokens: quotaTokens,
+      quota_period: period,
+      tps, rpm,
       note: payload.note ?? null,
-      allowed_models: normModels(payload.allowed_models),
+      allowed_models: models ? JSON.stringify(models) : null,
       user_id: owner?.id ?? null,
     };
     insertKey(k);
@@ -425,15 +445,25 @@ async function adminApi(req, res, url, session) {
     const existing = getKeyById(id);
     if (!existing) return json(res, 404, { error: "key not found" });
     if (method === "PATCH") {
+      if (existing.user_id && (payload.quota_tokens !== undefined || payload.quota_period !== undefined || payload.rpm !== undefined)) {
+        return json(res, 400, { error: "customer keys share account plan limits and cannot set per-key quota or rpm" });
+      }
+      const period = payload.quota_period === undefined ? existing.quota_period : payload.quota_period;
+      if (!VALID_PERIODS.has(period)) return json(res, 400, { error: "invalid quota_period" });
+      const quotaTokens = payload.quota_tokens === undefined ? existing.quota_tokens : posIntOrNull(payload.quota_tokens, "quota_tokens");
+      const tps = payload.tps === undefined ? existing.tps : posIntOrNull(payload.tps, "tps");
+      const rpm = payload.rpm === undefined ? existing.rpm : posIntOrNull(payload.rpm, "rpm");
+      const models = payload.allowed_models === undefined ? undefined : normModelsArray(payload.allowed_models);
+      if (models !== undefined) assertPlanModelsAllowed(models);
       updateKey(id, {
         name: payload.name ?? existing.name,
         active: payload.active ?? !!existing.active,
         expires_at: payload.expires_at === undefined ? existing.expires_at : payload.expires_at,
-        quota_tokens: payload.quota_tokens === undefined ? existing.quota_tokens : payload.quota_tokens,
-        quota_period: payload.quota_period ?? existing.quota_period,
-        tps: payload.tps === undefined ? existing.tps : payload.tps,
-        rpm: payload.rpm === undefined ? existing.rpm : payload.rpm,
-        allowed_models: payload.allowed_models === undefined ? existing.allowed_models : normModels(payload.allowed_models),
+        quota_tokens: quotaTokens,
+        quota_period: period,
+        tps,
+        rpm,
+        allowed_models: models === undefined ? existing.allowed_models : (models ? JSON.stringify(models) : null),
         note: payload.note === undefined ? existing.note : payload.note,
       });
       buckets.drop(id); windows.drop(id);
@@ -728,11 +758,19 @@ const server = createServer(async (req, res) => {
           now: new Date().toISOString(),
         });
         const sess = createSession(user.id);
-        return redirect(res, "/portal", [auth.userCookie(sess.token), auth.clearOauthTxCookie()]);
+        const wantAdmin = auth.oauthNextFrom(req) === "/admin";
+        const dest = wantAdmin
+          ? (user.is_admin === 1 && !ADMIN_DENIED_STATUS.has(user.status) ? "/admin" : "/portal?auth_error=admin_required")
+          : "/portal";
+        return redirect(res, dest, [
+          auth.userCookie(sess.token), auth.clearOauthTxCookie(), ...auth.clearOauthNextCookies(),
+        ]);
       } catch (err) {
-        if (err?.code === "EMAIL_CONFLICT") return redirect(res, "/portal?auth_error=email_conflict");
+        if (err?.code === "EMAIL_CONFLICT") {
+          return redirect(res, "/portal?auth_error=email_conflict", [auth.clearOauthTxCookie(), ...auth.clearOauthNextCookies()]);
+        }
         console.error("[oauth]", err.message);
-        return redirect(res, "/portal?auth_error=signin_failed");
+        return redirect(res, "/portal?auth_error=signin_failed", [auth.clearOauthTxCookie(), ...auth.clearOauthNextCookies()]);
       }
     }
 

@@ -96,8 +96,22 @@ test("model aliases, live upstream meta options, and whitelist enforcement", asy
   assert.equal(denied.status, 403);
   assert.equal(upstream.state.calls, prevCalls);
 
-  // Delete alias
+  // Delete alias + malformed percent-encoding returns 400 (never 500)
   const del = await a.del("/admin/api/aliases/" + encodeURIComponent("fast-a"));
   assert.equal(del.status, 200);
   assert.equal((await a.del("/admin/api/aliases/fast-a")).status, 404);
+  assert.equal((await a.del("/admin/api/aliases/%E0%A4%A")).status, 400);
+
+  // Key input validation: reject 0 / negative quota_tokens, invalid quota_period, and outside-ceiling models
+  assert.equal((await a.post("/admin/api/keys", { name: "z", quota_tokens: 0 })).status, 400);
+  assert.equal((await a.post("/admin/api/keys", { name: "neg", quota_tokens: -5 })).status, 400);
+  assert.equal((await a.post("/admin/api/keys", { name: "badp", quota_period: "hourly" })).status, 400);
+  assert.equal((await a.post("/admin/api/keys", { name: "badm", allowed_models: ["model-c"] })).status, 400);
+  assert.equal((await a.patch(`/admin/api/keys/${keyA.json.id}`, { quota_tokens: 0 })).status, 400);
+
+  // UI XSS check: public/index.html must never interpolate alias strings into onclick JS literals
+  const { readFileSync } = await import("node:fs");
+  const adminHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.ok(!adminHtml.includes("delAlias('${esc("), "delAlias must use data-alias instead of JS string interpolation");
+  assert.ok(adminHtml.includes("this.dataset.alias"));
 });

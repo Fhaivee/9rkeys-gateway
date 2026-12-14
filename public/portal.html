@@ -214,7 +214,7 @@ tr:last-child td{border-bottom:0}
  table.min{display:block}table.min thead{display:none}table.min tbody{display:block;width:100%}
  table.min tr{display:block;border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:var(--s3);padding:var(--s3);background:var(--surface-2)}
  table.min td{display:flex;justify-content:space-between;gap:var(--s3);border:0;padding:3px 0;text-align:right}
- table.min td:first-child{display:block;text-align:left;border-bottom:1px solid var(--border);padding-bottom:var(--s2);margin-bottom:var(--s2)}
+ table.min td:first-child:not([data-l]){display:block;text-align:left;border-bottom:1px solid var(--border);padding-bottom:var(--s2);margin-bottom:var(--s2)}
  table.min td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:11px;font-weight:600;text-align:left;flex-shrink:0}
  .toast{left:var(--s3);right:var(--s3);max-width:none}
 }
@@ -241,7 +241,7 @@ tr:last-child td{border-bottom:0}
       <span class=tag>Per-cycle quota</span>
       <span class=tag>OpenAI SDK ready</span>
     </div>
-    <a href="/auth/google/start" class="btn-link primary" style="width:100%">Sign in or sign up with Google</a>
+    <a href="/auth/google/start" class="btn-link primary" style="width:100%" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Sign in or sign up with Google</a>
     <p class=mut style="margin:10px 0 0">New accounts start as <b>pending</b> until approved by an administrator.</p>
     <div id=lerr class=err role=alert></div>
     <div class=auth-foot>
@@ -459,60 +459,65 @@ async function api(path,opts={}){
 function showLogin(){$('#login').classList.remove('hide');$('#app').classList.add('hide')}
 function showApp(){$('#login').classList.add('hide');$('#app').classList.remove('hide')}
 
-async function load(btn){
+async function load(btn,{throwOnErr=false}={}){
   return withBusy(btn,'Refreshing…',async()=>{
-    me=await api('/api/me'); csrf=me.csrf;
-    const usage=await api('/api/usage');
-    logsCache=usage.logs||[];
-    const u=me.user, c=me.cycle;
-    $('#meta').textContent=`${u.email} · updated ${new Date().toLocaleTimeString()}`;
-    const sp=$('#statusPill');
-    sp.textContent=u.status;
-    sp.className='tag '+(u.status==='active'?'on':u.status==='pending'?'warn':'off');
-    $('#adminlink').classList.toggle('hide', !u.is_admin);
-    const stp=$('#statuspanel');
-    stp.className='panel hide';
-    if(u.is_admin){
-      const planNote=u.status==='active'?'':' Your customer plan status is <b>'+esc(u.status)+'</b>; a customer plan is not required for admin access.';
-      stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Administrator access</h2><a href="/admin" style="text-decoration:none"><button type=button class="primary sm">Open admin console →</button></a></div><p class=mut style="margin:0">Your Google account has administrator privileges for this gateway.${planNote}</p>`;
-      stp.className='panel status-admin';
-    } else if(u.status!=='active'){
-      const msg={pending:'Your account is waiting for admin approval.',suspended:'Your account is suspended.',rejected:'Your account was rejected.',expired:'Your account has expired.'}[u.status]||('Account status: '+u.status);
-      stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Account status: ${esc(u.status)}</h2></div><p style="margin:0 0 6px">${esc(msg)}</p><p class=mut style="margin:0">API keys are blocked at the gateway until an administrator activates your account.</p>`;
-      stp.className='panel status-warn';
+    try{
+      me=await api('/api/me'); csrf=me.csrf;
+      const usage=await api('/api/usage');
+      logsCache=usage.logs||[];
+      const u=me.user, c=me.cycle;
+      $('#meta').textContent=`${u.email} · updated ${new Date().toLocaleTimeString()}`;
+      const sp=$('#statusPill');
+      sp.textContent=u.status;
+      sp.className='tag '+(u.status==='active'?'on':u.status==='pending'?'warn':'off');
+      $('#adminlink').classList.toggle('hide', !u.is_admin);
+      const stp=$('#statuspanel');
+      stp.className='panel hide';
+      if(u.is_admin){
+        const planNote=u.status==='active'?'':' Your customer plan status is <b>'+esc(u.status)+'</b>; a customer plan is not required for admin access.';
+        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Administrator access</h2><a href="/admin" style="text-decoration:none"><button type=button class="primary sm">Open admin console →</button></a></div><p class=mut style="margin:0">Your Google account has administrator privileges for this gateway.${planNote}</p>`;
+        stp.className='panel status-admin';
+      } else if(u.status!=='active'){
+        const msg={pending:'Your account is waiting for admin approval.',suspended:'Your account is suspended.',rejected:'Your account was rejected.',expired:'Your account has expired.'}[u.status]||('Account status: '+u.status);
+        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Account status: ${esc(u.status)}</h2></div><p style="margin:0 0 6px">${esc(msg)}</p><p class=mut style="margin:0">API keys are blocked at the gateway until an administrator activates your account.</p>`;
+        stp.className='panel status-warn';
+      }
+
+      const rem=c?Math.max(0,c.monthly_token_allowance-c.total_tokens):0;
+      $('#cards').innerHTML=c?[
+        ['Tokens used',tok(c.total_tokens)],['Remaining',tok(rem)],['Requests',n(c.requests)],
+        ['Cycle resets',dt(c.period_end)]
+      ].map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val style="font-size:${a==='Cycle resets'?'14px':'26px'}">${esc(b)}</div></div>`).join(''):
+      [['Status',u.status],['Plan','—'],['Allowance','—'],['Next reset','—']]
+        .map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val>${esc(b)}</div></div>`).join('');
+
+      if(c){
+        const pct=c.monthly_token_allowance?Math.min(100,Math.round(c.total_tokens/c.monthly_token_allowance*100)):0;
+        const cls=pct>=95?'bad':pct>=75?'warn':'';
+        const aliasChips=(me.aliases&&me.aliases.length)?me.aliases.map(a=>`<span class="tag on" title="${esc(a.alias)} → ${esc(a.target)}">${esc(a.alias)}</span>`).join(''):'';
+        const modelChips=(me.allowed_models&&me.allowed_models.length)?me.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>all master models</span>';
+        $('#planbody').innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <div><b style="font-size:15px">${esc(me.plan?.name||'plan')}</b> <span class=tag>v${esc(c.plan_version)}</span></div>
+            <span class=mut>${tok(c.monthly_token_allowance)} / cycle · ${c.rpm??'unlimited'} RPM</span>
+          </div>
+          <div class=track role=img aria-label="${pct} percent used"><div class="bar ${cls}" style="width:${pct}%"></div></div>
+          <p class=mut style="margin:6px 0 0">${pct}% used · ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))} (${esc(u.cycle_timezone)})</p>
+          <div class=chips>${aliasChips}${modelChips}</div>`;
+        $('#usagebody').innerHTML=`<p class=mut style="margin:0">All keys under your account share this single cycle allowance.</p>`;
+      }else{
+        $('#planbody').innerHTML='<p class=mut style="margin:0">No active plan yet. An administrator assigns a plan when approving your account.</p>';
+        $('#usagebody').innerHTML='<p class=mut style="margin:0">Usage metrics appear after approval.</p>';
+      }
+
+      renderQuickstart();
+      renderKeys(me.keys||[]);
+      renderLogs();
+      showApp();
+      if(btn)announce('Portal refreshed','ok');
+    }catch(e){
+      if(throwOnErr)throw e;
+      if(e.message!=='unauthorized')announce(e.message,'err');
     }
-
-    const rem=c?Math.max(0,c.monthly_token_allowance-c.total_tokens):0;
-    $('#cards').innerHTML=c?[
-      ['Tokens used',tok(c.total_tokens)],['Remaining',tok(rem)],['Requests',n(c.requests)],
-      ['Cycle resets',dt(c.period_end)]
-    ].map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val style="font-size:${a==='Cycle resets'?'14px':'26px'}">${esc(b)}</div></div>`).join(''):
-    [['Status',u.status],['Plan','—'],['Allowance','—'],['Next reset','—']]
-      .map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val>${esc(b)}</div></div>`).join('');
-
-    if(c){
-      const pct=c.monthly_token_allowance?Math.min(100,Math.round(c.total_tokens/c.monthly_token_allowance*100)):0;
-      const cls=pct>=95?'bad':pct>=75?'warn':'';
-      const aliasChips=(me.aliases&&me.aliases.length)?me.aliases.map(a=>`<span class="tag on" title="${esc(a.alias)} → ${esc(a.target)}">${esc(a.alias)}</span>`).join(''):'';
-      const modelChips=(me.allowed_models&&me.allowed_models.length)?me.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>all master models</span>';
-      $('#planbody').innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <div><b style="font-size:15px">${esc(me.plan?.name||'plan')}</b> <span class=tag>v${esc(c.plan_version)}</span></div>
-          <span class=mut>${tok(c.monthly_token_allowance)} / cycle · ${c.rpm??'unlimited'} RPM</span>
-        </div>
-        <div class=track role=img aria-label="${pct} percent used"><div class="bar ${cls}" style="width:${pct}%"></div></div>
-        <p class=mut style="margin:6px 0 0">${pct}% used · ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))} (${esc(u.cycle_timezone)})</p>
-        <div class=chips>${aliasChips}${modelChips}</div>`;
-      $('#usagebody').innerHTML=`<p class=mut style="margin:0">All keys under your account share this single cycle allowance.</p>`;
-    }else{
-      $('#planbody').innerHTML='<p class=mut style="margin:0">No active plan yet. An administrator assigns a plan when approving your account.</p>';
-      $('#usagebody').innerHTML='<p class=mut style="margin:0">Usage metrics appear after approval.</p>';
-    }
-
-    renderQuickstart();
-    renderKeys(me.keys||[]);
-    renderLogs();
-    showApp();
-    if(btn)announce('Portal refreshed','ok');
   });
 }
 
@@ -565,8 +570,8 @@ async function logout(btn){
 }
 
 $('#lerr').textContent = new URLSearchParams(location.search).get('auth_error')?(
-  {signin_failed:'Sign-in failed. Please try again.',email_conflict:'That email is already linked to another sign-in.',signin_cancelled:'Sign-in was cancelled.'}[new URLSearchParams(location.search).get('auth_error')]||'Sign-in failed.'
+  {signin_failed:'Sign-in failed. Please try again.',email_conflict:'That email is already linked to another sign-in.',signin_cancelled:'Sign-in was cancelled.',admin_required:'Your Google account does not have administrator access.'}[new URLSearchParams(location.search).get('auth_error')]||'Sign-in failed.'
 ):'';
 $('#keyname').addEventListener('keydown',e=>{if(e.key==='Enter')mint($('#mintbtn'))});
-load().catch(e=>{if(e.message!=='unauthorized')$('#lerr').textContent=e.message});
+load(null,{throwOnErr:true}).catch(e=>{if(e.message!=='unauthorized')$('#lerr').textContent=e.message});
 </script></body></html>

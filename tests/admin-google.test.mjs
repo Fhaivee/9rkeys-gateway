@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import {
-  startMockUpstream, startMockOidc, startGateway, adminLogin, signIn, request,
+  startMockUpstream, startMockOidc, startGateway, adminLogin, signIn, request, Jar,
 } from "./helpers.mjs";
 
 const CLIENT_ID = "test-client";
@@ -280,4 +280,28 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
   assert.equal((await request(base, "/admin/api/session", { jar: fresh.jar })).status, 401);
   dbRun(dbPath, "UPDATE sessions SET created_at='not-a-date' WHERE token_hash=?", tokenHash);
   assert.equal((await request(base, "/admin/api/session", { jar: fresh.jar })).status, 401);
+
+  // Google login started from /admin (gw_oauth_next=/admin) redirects admins to /admin
+  // and non-admins to /portal?auth_error=admin_required.
+  const adminJar = new Jar();
+  adminJar.cookies.set("gw_oauth_next", "/admin");
+  await request(oidc.url, "/control", { method: "POST", body: { profile: { sub: "google-admin-sub", email: "owner@example.com", name: "Owner" } } });
+  const startAdmin = await request(base, "/auth/google/start", { jar: adminJar });
+  assert.equal(startAdmin.status, 302);
+  const authAdmin = await fetch(startAdmin.location, { redirect: "manual" });
+  const cbUrlAdmin = authAdmin.headers.get("location");
+  const cbAdmin = await request(base, new URL(cbUrlAdmin).pathname + new URL(cbUrlAdmin).search, { jar: adminJar });
+  assert.equal(cbAdmin.status, 302);
+  assert.equal(cbAdmin.location, "/admin", "Google admin login from /admin must land on /admin");
+
+  const userJar = new Jar();
+  userJar.cookies.set("gw_oauth_next", "/admin");
+  await request(oidc.url, "/control", { method: "POST", body: { profile: { sub: "google-normal-sub", email: "normal@example.com", name: "Normal" } } });
+  const startUser = await request(base, "/auth/google/start", { jar: userJar });
+  assert.equal(startUser.status, 302);
+  const authUser = await fetch(startUser.location, { redirect: "manual" });
+  const cbUrlUser = authUser.headers.get("location");
+  const cbUser = await request(base, new URL(cbUrlUser).pathname + new URL(cbUrlUser).search, { jar: userJar });
+  assert.equal(cbUser.status, 302);
+  assert.equal(cbUser.location, "/portal?auth_error=admin_required");
 });

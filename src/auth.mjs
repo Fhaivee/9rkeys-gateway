@@ -14,6 +14,7 @@ const ADMIN_COOKIE = "gw_admin";
 const LEGACY_ADMIN_COOKIE = "gw_session";   // accepted so an upgrade does not log admins out
 const USER_COOKIE = "gw_user";
 const OAUTH_COOKIE = "gw_oauth_tx";
+const OAUTH_NEXT_COOKIE = "gw_oauth_next";
 const TTL_MS = 12 * 3600_000;
 
 if (!ADMIN_PASS) {
@@ -111,6 +112,11 @@ export const clearOauthTxCookie = () =>
 
 export const userTokenFrom = (req) => parseCookies(req.headers.cookie)[USER_COOKIE] || null;
 export const oauthTxFrom = (req) => parseCookies(req.headers.cookie)[OAUTH_COOKIE] || null;
+export const oauthNextFrom = (req) => parseCookies(req.headers.cookie)[OAUTH_NEXT_COOKIE] || null;
+export const clearOauthNextCookies = () => [
+  `${OAUTH_NEXT_COOKIE}=; SameSite=Lax; Path=/; Max-Age=0`,
+  `${OAUTH_NEXT_COOKIE}=; SameSite=Lax; Path=/auth/google; Max-Age=0`,
+];
 
 // Same-origin check plus a session-bound CSRF token. Both are required for
 // cookie-authenticated mutations.

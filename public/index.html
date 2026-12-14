@@ -252,10 +252,11 @@ tr:last-child td{border-bottom:0}
  table.min{display:block}table.min thead{display:none}table.min tbody{display:block;width:100%}
  table.min tr{display:block;border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:var(--s3);padding:var(--s3);background:var(--surface-2)}
  table.min td{display:flex;justify-content:space-between;gap:var(--s3);border:0;padding:3px 0;text-align:right}
- table.min td:first-child{display:block;text-align:left;border-bottom:1px solid var(--border);padding-bottom:var(--s2);margin-bottom:var(--s2)}
+ table.min td:first-child:not([data-l]){display:block;text-align:left;border-bottom:1px solid var(--border);padding-bottom:var(--s2);margin-bottom:var(--s2)}
  table.min td:last-child{display:flex;gap:var(--s2);margin-top:var(--s2);flex-wrap:wrap}
  table.min td:last-child button{flex:1}
  table.min td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:11px;font-weight:600;text-align:left;flex-shrink:0}
+ .used-cell{flex:1;min-width:0;max-width:220px}
  .toast{left:var(--s3);right:var(--s3);max-width:none}.search-in{max-width:none;width:100%}
 }
 @media(max-width:520px){.creategrid{grid-template-columns:1fr}.creategrid button{width:100%}.row{grid-template-columns:1fr}.keybox{flex-direction:column}}
@@ -276,7 +277,7 @@ tr:last-child td{border-bottom:0}
     </div>
     <h1 id=login-h>Sign in to Admin Console</h1>
     <p class=mut style="margin:0 0 var(--s4)">Manage customer accounts, plan quotas, model ceilings, and live gateway logs.</p>
-    <a href="/auth/google/start" class="btn-link primary" style="width:100%">Continue with Google Admin</a>
+    <a href="/auth/google/start" class="btn-link primary" style="width:100%" onclick="document.cookie='gw_oauth_next=/admin;Path=/;Max-Age=600;SameSite=Lax'">Continue with Google Admin</a>
     <p class=mut style="margin:8px 0 0">Google admin authority lasts 12 hours per sign-in.</p>
     <div class=divider>or password</div>
     <div class=row><div><label for=luser>Username</label><input id=luser autocomplete=username autocapitalize=none autocorrect=off placeholder="admin"></div></div>
@@ -495,18 +496,21 @@ function hideToast(){
 
 let csrf='', models=[], upstreamModels=[], aliasesCache=[], usersCache=[], plansCache=[], keysCache=[], logsCache=[], logFilter='all', activeTab='all', armed=new Map();
 
-const mToTokens = (raw, allowBlank = false) => {
-  const s = String(raw ?? '').trim();
+const mToTokens = (elOrRaw, allowBlank = false) => {
+  const isEl = elOrRaw && typeof elOrRaw === 'object' && 'value' in elOrRaw;
+  if (isEl && elOrRaw.validity && elOrRaw.validity.badInput) return NaN;
+  const s = String(isEl ? elOrRaw.value : (elOrRaw ?? '')).trim();
   if (!s) return allowBlank ? null : 0;
   const v = Number(s);
   if (!Number.isFinite(v) || v <= 0) return NaN;
-  return Math.round(v * 1_000_000);
+  const toks = Math.round(v * 1_000_000);
+  return toks >= 1 ? toks : NaN;
 };
 const tokensToM = (t) => t == null ? '' : String(Number((Number(t) / 1_000_000).toFixed(6)));
 function updateMPrev(inputSel, prevSel) {
   const el = $(inputSel), pv = $(prevSel);
   if (!el || !pv) return;
-  const toks = mToTokens(el.value, true);
+  const toks = mToTokens(el, true);
   pv.textContent = (toks != null && !Number.isNaN(toks)) ? `(= ${n(toks)} tokens)` : '';
 }
 function setM(inputSel, prevSel, mVal) {
@@ -666,7 +670,7 @@ function renderAliases(){
     <td class=mono data-l="9router target">${esc(a.target)}</td>
     <td class="num mut" data-l=Updated>${esc(dt(a.updated_at))}</td>
     <td style="text-align:right;white-space:nowrap">
-      <button class="danger sm" aria-label="Delete alias ${esc(a.alias)}" onclick="delAlias('${esc(a.alias)}',this)">Delete</button>
+      <button class="danger sm" aria-label="Delete alias ${esc(a.alias)}" data-alias="${esc(a.alias)}" onclick="delAlias(this.dataset.alias,this)">Delete</button>
     </td>
   </tr>`).join('')||'<tr><td colspan=4 class=mut>No custom aliases yet — e.g. map <code>deepseek-4.1-flash</code> → <code>commandcode/deepseek/deepseek-v4.1-flash</code>.</td></tr>';
 }
@@ -753,8 +757,8 @@ function renderUsers(){
       <td><b>${esc(u.email)}</b><div class=mut>${esc(u.name||'')}</div><div class=chips>${u.next_plan_id?`<span class="tag warn">plan change queued</span>`:''}</div></td>
       <td data-l=Status><span class="tag ${stCls}">${esc(u.status)}</span></td>
       <td data-l=Plan>${esc(a.plan?.name||'—')}<div class=mut>${a.allowed_models?a.allowed_models.length+' models':'all models'}</div></td>
-      <td class=r num data-l=Used>${c?tok(c.total_tokens)+' / '+tok(c.monthly_token_allowance):'—'}
-        <div class=track role=img aria-label="${c?r.pct+' percent of cycle allowance used':'no active cycle'}"><div class="bar ${cls}" style="width:${r.pct}%"></div></div></td>
+      <td class=r num data-l=Used><div class=used-cell>${c?tok(c.total_tokens)+' / '+tok(c.monthly_token_allowance):'—'}
+        <div class=track role=img aria-label="${c?r.pct+' percent of cycle allowance used':'no active cycle'}"><div class="bar ${cls}" style="width:${r.pct}%"></div></div></div></td>
       <td data-l="Cycle reset">${c?esc(dt(c.period_end)):'—'}</td>
       <td style="text-align:right;white-space:nowrap">
         ${u.status==='pending'?`<button class="primary sm" aria-label="Approve ${esc(u.email)}" onclick="approve('${u.id}',this)">Approve</button> <button class="danger sm" aria-label="Reject ${esc(u.email)}" onclick="reject('${u.id}',this)">Reject</button>`:''}
@@ -886,7 +890,7 @@ async function createPlan(btn){
   const checked=pickedModels('#pModelPick');
   const typed=$('#pModels').value.split(',').map(s=>s.trim()).filter(Boolean);
   const combined=[...new Set([...checked,...typed])];
-  const allowance=mToTokens($('#pAllow').value, false);
+  const allowance=mToTokens($('#pAllow'), false);
   if(!Number.isFinite(allowance)||allowance<1){announce('Enter a valid monthly quota in millions (e.g. 1 for 1M)','err');return}
   const body={name:$('#pName').value.trim(),monthly_token_allowance:allowance,rpm:$('#pRpm').value?+$('#pRpm').value:null,
     allowed_models:combined};
@@ -931,7 +935,7 @@ function editPlan(id,btn){
         <div><label for=epExtra>Additional models (comma-separated, optional)</label><input id=epExtra value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat, glm/glm-4.5" autocapitalize=none autocorrect=off></div>
       </div>`,
     onConfirm:async()=>{
-      const allowance=mToTokens($('#epAllow').value, false);
+      const allowance=mToTokens($('#epAllow'), false);
       if(!Number.isFinite(allowance)||allowance<1){announce('Enter a valid monthly quota in millions','err');return}
       const checked=[...document.querySelectorAll('#epModelPick input:checked')].map(i=>i.value);
       const typed=$('#epExtra').value.split(',').map(s=>s.trim()).filter(Boolean);
@@ -964,7 +968,7 @@ function deactivatePlan(id,btn){
 }
 
 async function mintLegacy(btn){
-  const qTok=mToTokens($('#nQuota').value, true);
+  const qTok=mToTokens($('#nQuota'), true);
   if(Number.isNaN(qTok)){announce('Enter a valid quota in millions (or leave blank for unlimited)','err');return}
   const body={name:$('#nName').value.trim()||'unnamed',quota_tokens:qTok,
     quota_period:$('#nPeriod').value,tps:$('#nTps').value?+$('#nTps').value:null,
@@ -1020,7 +1024,7 @@ function editKey(id,btn){
         <div><label for=ekExtra>Additional models (comma-separated, optional)</label><input id=ekExtra value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat" autocapitalize=none autocorrect=off></div>
       </div>`,
     onConfirm:async()=>{
-      const qTok=mToTokens($('#ekQuota').value, true);
+      const qTok=mToTokens($('#ekQuota'), true);
       if(Number.isNaN(qTok)){announce('Enter a valid quota in millions (or leave blank for unlimited)','err');return}
       const checked=[...document.querySelectorAll('#ekModelPick input:checked')].map(i=>i.value);
       const typed=$('#ekExtra').value.split(',').map(s=>s.trim()).filter(Boolean);
