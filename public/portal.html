@@ -1,152 +1,332 @@
 <!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name=color-scheme content="dark light">
-<meta name=theme-color media="(prefers-color-scheme: dark)" content="#0D1014">
-<meta name=theme-color media="(prefers-color-scheme: light)" content="#F2F4F7">
-<title>9rkeys portal</title>
+<meta name=theme-color media="(prefers-color-scheme: dark)" content="#09090B">
+<meta name=theme-color media="(prefers-color-scheme: light)" content="#F8FAFC">
+<title>9rkeys — Developer Portal</title>
 <style>
-:root{--bg:#0D1014;--surface:#14181E;--surface-2:#0F1216;--border:#3A4350;--fg:#F4F6F8;--muted:#9AA3B0;
---acc1:#00C2FF;--acc2:#FFB400;--acc3:#FF4D5E;--ok:#3DDC97;--track:#0A0D11;
---s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:48px;
---sh-lg:4px 4px 0 0 var(--border);--sh-sm:3px 3px 0 0 var(--border);
---ease-out:cubic-bezier(0.23,1,0.32,1)}
-@media (prefers-color-scheme:light){:root{--bg:#F2F4F7;--surface:#FFF;--surface-2:#F7F8FA;--border:#0A0C0F;
---fg:#0A0C0F;--muted:#4A5260;--acc1:#0069C0;--acc2:#8A5200;--acc3:#C40017;--ok:#0B6B3A;--track:#E3E6EB}
-button.primary{color:#FFF}}
+:root{
+  --bg:#09090B;--surface:#111114;--surface-2:#18181B;--surface-3:#202025;
+  --border:rgba(255,255,255,0.09);--border-strong:rgba(255,255,255,0.18);
+  --fg:#F4F4F5;--muted:#A1A1AA;--faint:#71717A;
+  --acc:#38BDF8;--acc-soft:rgba(56,189,248,0.12);--acc-fg:#04121A;
+  --ok:#34D399;--ok-soft:rgba(52,211,153,0.12);
+  --warn:#FBBF24;--warn-soft:rgba(251,191,36,0.12);
+  --bad:#F87171;--bad-soft:rgba(248,113,113,0.12);
+  --track:#27272A;--dot:rgba(255,255,255,0.06);
+  --r-sm:8px;--r-md:12px;--r-lg:16px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:48px;
+  --sh:0 12px 32px -12px rgba(0,0,0,0.65);
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+@media (prefers-color-scheme:light){:root{
+  --bg:#F8FAFC;--surface:#FFFFFF;--surface-2:#F1F5F9;--surface-3:#E2E8F0;
+  --border:rgba(15,23,42,0.10);--border-strong:rgba(15,23,42,0.22);
+  --fg:#0F172A;--muted:#475569;--faint:#64748B;
+  --acc:#0284C7;--acc-soft:rgba(2,132,199,0.10);--acc-fg:#FFFFFF;
+  --ok:#059669;--ok-soft:rgba(5,150,105,0.10);
+  --warn:#B45309;--warn-soft:rgba(180,83,9,0.10);
+  --bad:#DC2626;--bad-soft:rgba(220,38,38,0.10);
+  --track:#E2E8F0;--dot:rgba(15,23,42,0.06);
+  --sh:0 10px 28px -12px rgba(15,23,42,0.12);
+}}
 *{box-sizing:border-box}
 html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-body{margin:0;background:var(--bg);color:var(--fg);font:100%/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:960px;margin:0 auto;padding:var(--s6) var(--s4) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
-header.top{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:baseline;justify-content:space-between;margin-bottom:var(--s5)}
-h1{font-size:19px;line-height:1.2;margin:0;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
-h1 small{font-weight:400;color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:none;display:block;margin-top:3px}
-h2{font-size:11px;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 var(--s3);font-weight:700}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:var(--s3);margin-bottom:var(--s5)}
-.card{background:var(--surface);border:2px solid var(--border);padding:var(--s3) var(--s4);box-shadow:var(--sh-sm);min-width:0}
-.card .lab{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
-.card .val{font-size:26px;line-height:1.05;font-weight:800;margin-top:var(--s1);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.panel{background:var(--surface);border:2px solid var(--border);padding:var(--s4);margin-bottom:var(--s5);box-shadow:var(--sh-lg);min-width:0}
-button{font:inherit;font-size:12px;font-weight:700;padding:var(--s2) var(--s3);cursor:pointer;border:2px solid var(--border);
-background:var(--surface-2);color:var(--fg);box-shadow:var(--sh-sm);
-transition:transform 140ms var(--ease-out),box-shadow 140ms var(--ease-out);
-touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh}
+.bg-grid{
+  background-image:radial-gradient(circle at 50% 0%,rgba(56,189,248,0.11),transparent 52%),
+    radial-gradient(var(--dot) 1px,transparent 1px);
+  background-size:100% 100%,22px 22px;
+}
+.hide{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.mut{color:var(--muted);font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono)}
+
+/* ── Login (Centered Glass Card over dot-grid) ── */
+.auth-shell{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:var(--s5) var(--s4)}
+.login-card{
+  width:100%;max-width:420px;
+  background:rgba(17,17,20,0.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--border-strong);border-radius:var(--r-lg);
+  padding:var(--s6);box-shadow:var(--sh);
+}
+@media (prefers-color-scheme:light){.login-card{background:rgba(255,255,255,0.9)}}
+.brand-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s4)}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:-0.01em}
+.brand-mark{
+  width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  background:var(--acc-soft);border:1px solid rgba(56,189,248,0.35);color:var(--acc);
+  font-family:var(--mono);font-size:12px;font-weight:800;flex-shrink:0
+}
+.pill-live{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+  background:var(--ok-soft);color:var(--ok);border:1px solid rgba(52,211,153,0.25);
+  font-size:11px;font-weight:600;white-space:nowrap
+}
+.pill-live i{width:6px;height:6px;border-radius:50%;background:currentColor;display:block}
+.login-card h1{font-size:20px;line-height:1.25;margin:0 0 8px;font-weight:700;letter-spacing:-0.02em}
+.feature-pills{display:flex;flex-wrap:wrap;gap:6px;margin:var(--s3) 0 var(--s4)}
+.auth-foot{margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:var(--s2);flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.auth-foot a{color:var(--acc);text-decoration:none;font-weight:600}
+
+/* ── Topbar ── */
+.topbar{
+  position:sticky;top:0;z-index:30;
+  background:rgba(9,9,11,0.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+}
+@media (prefers-color-scheme:light){.topbar{background:rgba(248,250,252,0.82)}}
+.topbar-in{
+  max-width:1080px;margin:0 auto;padding:12px var(--s4);
+  display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap
+}
+.top-left{display:flex;align-items:center;gap:var(--s3);min-width:0;flex-wrap:wrap}
+.top-meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+.top-actions{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+
+/* ── Main Bento Layout ── */
+.wrap{max-width:1080px;margin:0 auto;padding:var(--s5) var(--s4) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
+.bento-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:var(--s3);margin-bottom:var(--s4)}
+.kpi{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);
+  padding:var(--s4);min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px
+}
+.kpi .lab{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .val{font-size:26px;font-weight:700;line-height:1.1;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bento-2{display:grid;grid-template-columns:1fr 1.15fr;gap:var(--s4);margin-bottom:var(--s4)}
+.panel{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);
+  padding:var(--s4);margin-bottom:var(--s4);min-width:0
+}
+.bento-2 .panel{margin-bottom:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s3)}
+.panel-title{margin:0;font-size:13px;font-weight:700;letter-spacing:-0.01em;display:flex;align-items:center;gap:8px}
+.panel.status-warn{border-color:rgba(251,191,36,0.45);background:linear-gradient(180deg,rgba(251,191,36,0.06),transparent)}
+.panel.status-admin{border-color:rgba(56,189,248,0.40);background:linear-gradient(180deg,rgba(56,189,248,0.06),transparent)}
+
+/* ── Controls, Inputs & Buttons ── */
+button,.btn-link{
+  font:inherit;font-size:12px;font-weight:600;padding:8px 13px;cursor:pointer;
+  border:1px solid var(--border-strong);border-radius:var(--r-sm);
+  background:var(--surface-2);color:var(--fg);text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:transform 140ms var(--ease-out),background-color 140ms var(--ease-out),border-color 140ms var(--ease-out);
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+}
 button,a,[role="button"]{touch-action:manipulation}
 @media (hover:hover) and (pointer:fine){
-  button:hover:not(:disabled){transform:translate(1px,1px);box-shadow:2px 2px 0 0 var(--border)}
+  button:hover:not(:disabled),.btn-link:hover{background:var(--surface-3);border-color:rgba(255,255,255,0.28)}
+  button.primary:hover:not(:disabled),.btn-link.primary:hover{filter:brightness(1.07)}
 }
-button:active:not(:disabled){transform:translate(2px,2px) scale(0.97);box-shadow:1px 1px 0 0 var(--border)}
+button:active:not(:disabled),.btn-link:active{transform:scale(0.97)}
 button:disabled{opacity:.55;cursor:not-allowed}
-button.primary{background:var(--acc1);border-color:var(--border);color:#04121A}
-button.danger{color:var(--acc3);border-color:var(--acc3)}
-button:focus-visible,a:focus-visible{outline:3px solid var(--acc1);outline-offset:2px}
+button.primary,.btn-link.primary{background:var(--acc);border-color:transparent;color:var(--acc-fg);font-weight:700}
+button.danger{color:var(--bad);border-color:rgba(248,113,113,0.35);background:transparent}
+button.sm,.btn-link.sm{padding:5px 10px;font-size:11px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .btn-stable{min-width:96px;white-space:nowrap}
-input,select{font:inherit;font-size:13px;padding:var(--s2);border:2px solid var(--border);background:var(--surface-2);color:var(--fg);width:100%}
-input:focus-visible,select:focus-visible{outline:3px solid var(--acc1);outline-offset:1px}
+
+input,select{
+  font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--border-strong);
+  border-radius:var(--r-sm);background:var(--surface-2);color:var(--fg);width:100%;
+  transition:border-color 140ms var(--ease-out)
+}
+input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px;border-color:var(--acc)}
 @media (pointer:coarse){input,select{font-size:16px}}
-label{display:block;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s1);font-weight:700}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:var(--s3);margin-bottom:var(--s3)}
+label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.row{display:grid;grid-template-columns:1fr auto;gap:var(--s3);margin-bottom:var(--s3);align-items:end}
 .row>div{min-width:0}
-.login{max-width:380px;margin:12vh auto;background:var(--surface);border:2px solid var(--border);padding:var(--s6);box-shadow:6px 6px 0 0 var(--border)}
-.login h1{font-size:16px;margin-bottom:var(--s3)}
-.err{color:var(--acc3);font-size:12px;margin-top:var(--s2);min-height:18px}
-.mut{color:var(--muted);font-size:11px}
-.hide{display:none!important}
-.tag{font-size:10px;border:1px solid var(--border);color:var(--muted);padding:0 var(--s1);white-space:nowrap;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-.tag.on{color:var(--ok);border-color:var(--ok)}
-.tag.off{color:var(--acc3);border-color:var(--acc3)}
-.track{height:10px;background:var(--track);border:1px solid var(--border);overflow:hidden;width:100%;min-width:90px}
-.bar{height:100%;background:var(--acc1)}.bar.warn{background:var(--acc2)}.bar.bad{background:var(--acc3)}
-table{width:100%;border-collapse:collapse}
-th{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:var(--s2) var(--s3);border-bottom:2px solid var(--border)}
-td{padding:var(--s3);border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle;overflow-wrap:anywhere;min-width:0}
-tr:last-child td{border-bottom:0}
-.num{font-variant-numeric:tabular-nums}
-.code{font-family:ui-monospace,monospace;font-size:12px;background:var(--surface-2);border:2px solid var(--border);padding:var(--s2);overflow-x:auto;word-break:break-all;flex:1;min-width:0}
+.err{color:var(--bad);font-size:12px;margin-top:var(--s2);min-height:18px}
+
+/* ── Tags, Progress & Quickstart Code ── */
+.tag{
+  display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;
+  border:1px solid var(--border);border-radius:999px;color:var(--muted);
+  padding:2px 8px;white-space:nowrap;background:var(--surface-2)
+}
+.tag.on{color:var(--ok);background:var(--ok-soft);border-color:rgba(52,211,153,0.28)}
+.tag.off{color:var(--bad);background:var(--bad-soft);border-color:rgba(248,113,113,0.28)}
+.tag.warn{color:var(--warn);background:var(--warn-soft);border-color:rgba(251,191,36,0.28)}
+.track{height:8px;background:var(--track);border-radius:999px;overflow:hidden;width:100%;min-width:90px;margin:var(--s2) 0}
+.bar{height:100%;background:var(--acc);border-radius:999px}.bar.warn{background:var(--warn)}.bar.bad{background:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:var(--s3)}
+.code{
+  font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--border-strong);
+  border-radius:var(--r-sm);padding:10px 12px;overflow-x:auto;word-break:break-all;flex:1;min-width:0
+}
+.code-pre{
+  font-family:var(--mono);font-size:11.5px;line-height:1.55;background:var(--bg);
+  border:1px solid var(--border);border-radius:var(--r-sm);padding:12px;margin:0;
+  overflow-x:auto;white-space:pre;color:var(--fg)
+}
 .keybox{display:flex;gap:var(--s2);align-items:stretch}
-.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.toast{position:fixed;right:var(--s4);bottom:calc(var(--s4) + env(safe-area-inset-bottom,0px));z-index:50;max-width:360px;background:var(--surface);border:2px solid var(--acc1);box-shadow:var(--sh-lg);padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s3);font-size:12px;
-opacity:0;transform:translateY(10px);pointer-events:none;
-transition:transform 220ms var(--ease-out),opacity 180ms var(--ease-out)}
+.reveal{background:var(--acc-soft);border:1px solid rgba(56,189,248,0.35);border-radius:var(--r-sm);padding:var(--s3);margin:0 0 var(--s3)}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:2px;gap:2px}
+.seg button{border:0;background:transparent;padding:4px 10px;font-size:11px;border-radius:6px}
+.seg button[aria-pressed=true]{background:var(--surface-3);color:var(--fg)}
+.baseurl-bar{display:flex;align-items:center;gap:8px;margin-bottom:var(--s3);flex-wrap:wrap}
+.baseurl-val{
+  flex:1;min-width:0;font-family:var(--mono);font-size:12px;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 10px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+
+/* ── Tables ── */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--border)}
+td{padding:11px 12px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle;overflow-wrap:anywhere;min-width:0}
+tr:last-child td{border-bottom:0}
+
+/* ── Toast & Modal (Interruptible transitions) ── */
+.toast{
+  position:fixed;right:var(--s4);bottom:calc(var(--s4) + env(safe-area-inset-bottom,0px));z-index:50;max-width:360px;
+  background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--r-md);box-shadow:var(--sh);
+  padding:12px 14px;display:flex;align-items:center;gap:var(--s3);font-size:12px;
+  opacity:0;transform:translateY(10px);pointer-events:none;
+  transition:transform 220ms var(--ease-out),opacity 180ms var(--ease-out)
+}
 .toast[data-open="true"]{opacity:1;transform:translateY(0);pointer-events:auto}
-.toast.ok{border-color:var(--ok)}.toast.err{border-color:var(--acc3)}
+.toast.ok{border-color:rgba(52,211,153,0.5)}.toast.err{border-color:rgba(248,113,113,0.5)}
 .toast span{min-width:0;overflow-wrap:anywhere}
-.toast button{padding:2px 8px;font-size:11px;box-shadow:none;flex-shrink:0}
-.modal-backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:var(--s4);
-opacity:0;pointer-events:none;transition:opacity 180ms var(--ease-out)}
+.toast button{padding:3px 8px;font-size:11px;flex-shrink:0}
+.modal-backdrop{
+  position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.68);backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:var(--s4);
+  opacity:0;pointer-events:none;transition:opacity 180ms var(--ease-out)
+}
 .modal-backdrop[data-open="true"]{opacity:1;pointer-events:auto}
-.modal{width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:2px solid var(--border);box-shadow:6px 6px 0 0 var(--border);padding:var(--s5);
-opacity:0;transform:scale(0.96);transition:transform 200ms var(--ease-out),opacity 160ms var(--ease-out)}
+.modal{
+  width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-lg);box-shadow:var(--sh);
+  padding:var(--s5);opacity:0;transform:scale(0.96);
+  transition:transform 200ms var(--ease-out),opacity 160ms var(--ease-out)
+}
 .modal-backdrop[data-open="true"] .modal{opacity:1;transform:scale(1)}
-.modal h2{font-size:13px;color:var(--fg);margin-bottom:var(--s3)}
+.modal h2{font-size:15px;margin:0 0 var(--s3);font-weight:700}
 .modal-foot{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s4);flex-wrap:wrap}
+
+@media(max-width:860px){.bento-2{grid-template-columns:1fr}}
 @media(max-width:720px){
  .wrap{padding:var(--s4) var(--s3) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
- table.min{display:block}table.min thead{display:none}
- table.min tbody{display:block;width:100%}
- table.min tr{display:block;border:2px solid var(--border);box-shadow:var(--sh-sm);margin-bottom:var(--s3);padding:var(--s3);background:var(--surface-2)}
- table.min td{display:flex;justify-content:space-between;gap:var(--s3);border:0;padding:2px 0;text-align:right}
+ table.min{display:block}table.min thead{display:none}table.min tbody{display:block;width:100%}
+ table.min tr{display:block;border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:var(--s3);padding:var(--s3);background:var(--surface-2)}
+ table.min td{display:flex;justify-content:space-between;gap:var(--s3);border:0;padding:3px 0;text-align:right}
  table.min td:first-child{display:block;text-align:left;border-bottom:1px solid var(--border);padding-bottom:var(--s2);margin-bottom:var(--s2)}
- table.min td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;flex-shrink:0}
+ table.min td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:11px;font-weight:600;text-align:left;flex-shrink:0}
  .toast{left:var(--s3);right:var(--s3);max-width:none}
 }
 @media(max-width:520px){.row{grid-template-columns:1fr}.keybox{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){
  button{transition:none}
- button:hover,button:active{transform:none!important}
+ button:active{transform:none!important}
  .toast,.modal-backdrop,.modal{transition:opacity 120ms linear;transform:none!important}
 }
-@media(prefers-contrast:more){:root{--border:#FFF;--muted:#D6DCE5}button{outline:1px solid var(--border)}.track{outline:1px solid var(--border)}}
-</style></head><body>
+@media(prefers-contrast:more){:root{--border:rgba(255,255,255,0.45);--border-strong:#FFF;--muted:#E4E4E7}button{border-width:2px}}
+</style></head><body class=bg-grid>
 <div id=announcer class=sr-only role=status aria-live=polite></div>
 
-<div id=login class=login>
-  <h1>Sign in or create your account</h1>
-  <p class=mut>Use your Google account to sign in or sign up. New accounts start as <b>pending</b>: an administrator must approve them before API keys or gateway requests work. You can sign in at any time to check the status.</p>
-  <a href="/auth/google/start" style="display:block;text-decoration:none"><button class=primary style="width:100%">Sign in or sign up with Google</button></a>
-  <p class=mut style="margin:var(--s3) 0 0">Administrator? <a href="/admin" style="color:var(--acc1)">Open the admin dashboard</a>.</p>
-  <div id=lerr class=err role=alert></div>
-</div>
-
-<div id=app class=wrap hide>
-  <header class=top>
-    <h1>9rkeys portal<small id=meta>…</small></h1>
-    <div style="display:flex;gap:var(--s2)"><a id=adminlink class=hide href="/admin" style="text-decoration:none"><button class=primary>Admin dashboard</button></a><button class=btn-stable onclick="load(this)">Refresh</button><button class=btn-stable onclick="logout(this)">Sign out</button></div>
-  </header>
-
-  <div id=statuspanel class="panel hide"></div>
-  <div class=cards id=cards></div>
-
-  <section class=panel id=planpanel aria-labelledby=plan-h>
-    <h2 id=plan-h>plan and access</h2>
-    <div id=planbody class=mut>Loading…</div>
-  </section>
-
-  <section class=panel id=usagepanel aria-labelledby=usage-h>
-    <h2 id=usage-h>usage</h2>
-    <div id=usagebody class=mut>Loading…</div>
-  </section>
-
-  <section class=panel id=keypanel aria-labelledby=keys-h>
-    <h2 id=keys-h>api keys</h2>
-    <div class=row style="align-items:end">
-      <div><label for=keyname>new key name</label><input id=keyname placeholder="e.g. laptop" autocapitalize=none autocorrect=off enterkeyhint=done></div>
-      <div><button class="primary btn-stable" id=mintbtn onclick="mint(this)">Create key</button></div>
+<main id=login class=auth-shell>
+  <section class=login-card aria-labelledby=login-h>
+    <div class=brand-row>
+      <div class=brand><span class=brand-mark aria-hidden=true>9R</span><span>9rkeys gateway</span></div>
+      <span class=pill-live><i></i>OpenAI API v1</span>
     </div>
-    <div id=newkey class="hide panel" style="margin:var(--s3) 0 var(--s3)">
-      <h2>copy this key now — shown once, never stored</h2>
-      <div class=keybox>
-        <div class=code id=newkeyval></div>
-        <button type=button class=btn-stable onclick="copyText($('#newkeyval').textContent,this)">Copy key</button>
+    <h1 id=login-h>Sign in or create your account</h1>
+    <p class=mut style="margin:0">Use your Google account to create API keys, inspect model access, and track your monthly token allowance.</p>
+    <div class=feature-pills>
+      <span class=tag>Streaming SSE</span>
+      <span class=tag>Per-cycle quota</span>
+      <span class=tag>OpenAI SDK ready</span>
+    </div>
+    <a href="/auth/google/start" class="btn-link primary" style="width:100%">Sign in or sign up with Google</a>
+    <p class=mut style="margin:10px 0 0">New accounts start as <b>pending</b> until approved by an administrator.</p>
+    <div id=lerr class=err role=alert></div>
+    <div class=auth-foot>
+      <span>Administrator?</span>
+      <a href="/admin">Open the admin dashboard →</a>
+    </div>
+  </section>
+</main>
+
+<div id=app class=hide>
+  <header class=topbar>
+    <div class=topbar-in>
+      <div class=top-left>
+        <div class=brand><span class=brand-mark aria-hidden=true>9R</span><span>9rkeys portal</span></div>
+        <span id=statusPill class="tag on">active</span>
+        <span id=meta class=top-meta>Loading…</span>
+      </div>
+      <div class=top-actions>
+        <a id=adminlink class="hide btn-link primary sm" href="/admin">Admin dashboard</a>
+        <button class="sm btn-stable" onclick="load(this)">Refresh</button>
+        <button class="sm btn-stable" onclick="logout(this)">Sign out</button>
       </div>
     </div>
-    <table class=min><thead><tr><th>key</th><th>created</th><th>status</th><th></th></tr></thead><tbody id=keys></tbody></table>
-  </section>
+  </header>
 
-  <section class=panel aria-labelledby=logs-h>
-    <h2 id=logs-h>recent requests</h2>
-    <table class=min><thead><tr><th>time</th><th>key</th><th>model</th><th>tokens</th><th>status</th></tr></thead><tbody id=logs></tbody></table>
-  </section>
+  <main class=wrap>
+    <div id=statuspanel class="panel hide"></div>
+    <div class=bento-kpis id=cards></div>
+
+    <div class=bento-2>
+      <section class=panel id=planpanel aria-labelledby=plan-h>
+        <div class=panel-head><h2 id=plan-h class=panel-title>Plan &amp; allowance</h2></div>
+        <div id=planbody class=mut>Loading…</div>
+        <div id=usagebody style="margin-top:var(--s3)"></div>
+      </section>
+
+      <section class=panel aria-labelledby=qs-h>
+        <div class=panel-head>
+          <h2 id=qs-h class=panel-title>Quickstart connect</h2>
+          <div class=seg role=group aria-label="Code snippet language">
+            <button type=button aria-pressed=true onclick="setLang('curl',this)">cURL</button>
+            <button type=button aria-pressed=false onclick="setLang('py',this)">Python</button>
+            <button type=button aria-pressed=false onclick="setLang('js',this)">Node</button>
+          </div>
+        </div>
+        <div class=baseurl-bar>
+          <span class=mut style="flex-shrink:0">Base URL</span>
+          <span id=baseurl class=baseurl-val></span>
+          <button type=button class="sm btn-stable" onclick="copyText($('#baseurl').textContent,this)">Copy URL</button>
+        </div>
+        <pre id=qscode class=code-pre></pre>
+        <div style="display:flex;justify-content:flex-end;margin-top:10px">
+          <button type=button class="sm btn-stable" onclick="copyText($('#qscode').textContent,this)">Copy snippet</button>
+        </div>
+      </section>
+    </div>
+
+    <section class=panel id=keypanel aria-labelledby=keys-h style="margin-top:var(--s4)">
+      <div class=panel-head><h2 id=keys-h class=panel-title>API keys</h2></div>
+      <div class=row>
+        <div><label for=keyname>New key label</label><input id=keyname placeholder="e.g. laptop, cursor, openclaw" autocapitalize=none autocorrect=off enterkeyhint=done></div>
+        <div><button class="primary btn-stable" id=mintbtn onclick="mint(this)">Create key</button></div>
+      </div>
+      <div id=newkey class="hide reveal">
+        <div style="font-size:12px;font-weight:700;color:var(--acc);margin-bottom:8px">Copy this key now — shown once, never stored</div>
+        <div class=keybox>
+          <div class=code id=newkeyval></div>
+          <button type=button class="primary btn-stable" onclick="copyText($('#newkeyval').textContent,this)">Copy key</button>
+        </div>
+      </div>
+      <table class=min><thead><tr><th>Key</th><th>Created</th><th>Status</th><th></th></tr></thead><tbody id=keys></tbody></table>
+    </section>
+
+    <section class=panel aria-labelledby=logs-h>
+      <div class=panel-head>
+        <h2 id=logs-h class=panel-title>Recent requests</h2>
+        <div class=seg role=group aria-label="Filter request status">
+          <button type=button aria-pressed=true onclick="setLogFilter('all',this)">All</button>
+          <button type=button aria-pressed=false onclick="setLogFilter('ok',this)">2xx</button>
+          <button type=button aria-pressed=false onclick="setLogFilter('err',this)">4xx/5xx</button>
+        </div>
+      </div>
+      <table class=min><thead><tr><th>Time</th><th>Key</th><th>Model</th><th>Tokens</th><th>Status</th></tr></thead><tbody id=logs></tbody></table>
+    </section>
+  </main>
 </div>
 
 <div id=toast class=toast data-open=false aria-hidden=true role=status aria-live=polite>
@@ -189,7 +369,32 @@ function hideToast(){
   t.dataset.open='false';
   t.setAttribute('aria-hidden','true');
 }
-let csrf='', me=null;
+let csrf='', me=null, logsCache=[], logFilter='all', snippetLang='curl', lastKey='';
+
+function setLang(lang,btn){
+  snippetLang=lang;
+  btn.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+  renderQuickstart();
+}
+function setLogFilter(f,btn){
+  logFilter=f;
+  btn.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+  renderLogs();
+}
+
+function renderQuickstart(){
+  const base=location.origin+'/v1';
+  $('#baseurl').textContent=base;
+  const model=(me?.allowed_models&&me.allowed_models.length)?me.allowed_models[0]:'deepseek/deepseek-chat';
+  const key=lastKey||'sk-gw-YOUR_KEY';
+  if(snippetLang==='py'){
+    $('#qscode').textContent=`from openai import OpenAI\n\nclient = OpenAI(base_url="${base}", api_key="${key}")\nresp = client.chat.completions.create(\n    model="${model}",\n    messages=[{"role": "user", "content": "Hello!"}],\n)\nprint(resp.choices[0].message.content)`;
+  }else if(snippetLang==='js'){
+    $('#qscode').textContent=`import OpenAI from "openai";\n\nconst client = new OpenAI({ baseURL: "${base}", apiKey: "${key}" });\nconst res = await client.chat.completions.create({\n  model: "${model}",\n  messages: [{ role: "user", content: "Hello!" }],\n});\nconsole.log(res.choices[0].message.content);`;
+  }else{
+    $('#qscode').textContent=`curl ${base}/chat/completions \\\n  -H "Authorization: Bearer ${key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model}","messages":[{"role":"user","content":"Hello!"}],"stream":true}'`;
+  }
+}
 
 async function withBusy(btn,label,fn){
   if(!btn)return fn();
@@ -212,7 +417,7 @@ async function copyText(text,btn){
   }
   if(copied){
     if(btn){const prev=btn.textContent;btn.textContent='Copied!';setTimeout(()=>btn.textContent=prev,1800)}
-    announce('API key copied to clipboard','ok');
+    announce('Copied to clipboard','ok');
   }else{
     announce('Could not auto-copy — select and copy manually','err');
   }
@@ -257,45 +462,52 @@ async function load(btn){
   return withBusy(btn,'Refreshing…',async()=>{
     me=await api('/api/me'); csrf=me.csrf;
     const usage=await api('/api/usage');
+    logsCache=usage.logs||[];
     const u=me.user, c=me.cycle;
-    $('#meta').textContent=`${u.email} · ${u.status} · updated ${new Date().toLocaleTimeString()}`;
+    $('#meta').textContent=`${u.email} · updated ${new Date().toLocaleTimeString()}`;
+    const sp=$('#statusPill');
+    sp.textContent=u.status;
+    sp.className='tag '+(u.status==='active'?'on':u.status==='pending'?'warn':'off');
     $('#adminlink').classList.toggle('hide', !u.is_admin);
-    $('#statuspanel').classList.add('hide');
+    const stp=$('#statuspanel');
+    stp.className='panel hide';
     if(u.is_admin){
       const planNote=u.status==='active'?'':' Your customer plan status is <b>'+esc(u.status)+'</b>; a customer plan is not required for admin access.';
-      $('#statuspanel').innerHTML=`<h2>administrator</h2><p style="margin:0 0 var(--s3)">Your Google account has administrator access to this gateway.${planNote}</p><p style="margin:0"><a href="/admin" style="color:var(--acc1);font-weight:700">Open the admin dashboard →</a></p>`;
-      $('#statuspanel').classList.remove('hide');
+      stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Administrator access</h2><a href="/admin" style="text-decoration:none"><button type=button class="primary sm">Open admin console →</button></a></div><p class=mut style="margin:0">Your Google account has administrator privileges for this gateway.${planNote}</p>`;
+      stp.className='panel status-admin';
     } else if(u.status!=='active'){
       const msg={pending:'Your account is waiting for admin approval.',suspended:'Your account is suspended.',rejected:'Your account was rejected.',expired:'Your account has expired.'}[u.status]||('Account status: '+u.status);
-      $('#statuspanel').innerHTML=`<h2>account status</h2><p style="margin:0 0 var(--s3)">${esc(msg)}</p><p class=mut style="margin:0">You can still sign in to view this page. Keys are blocked at the gateway until an admin approves the account.</p>`;
-      $('#statuspanel').classList.remove('hide');
+      stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Account status: ${esc(u.status)}</h2></div><p style="margin:0 0 6px">${esc(msg)}</p><p class=mut style="margin:0">API keys are blocked at the gateway until an administrator activates your account.</p>`;
+      stp.className='panel status-warn';
     }
+
     const rem=c?Math.max(0,c.monthly_token_allowance-c.total_tokens):0;
     $('#cards').innerHTML=c?[
-      ['tokens used',tok(c.total_tokens)],['remaining',tok(rem)],['requests',n(c.requests)],
-      ['resets',dt(c.period_end)]
-    ].map(([a,b])=>`<div class=card><div class=lab>${a}</div><div class=val style="font-size:${a==='resets'?'15px':'26px'}">${esc(b)}</div></div>`).join(''):
-    [['state',u.status],['plan','—'],['allowance','—'],['next reset','—']]
-      .map(([a,b])=>`<div class=card><div class=lab>${a}</div><div class=val>${esc(b)}</div></div>`).join('');
+      ['Tokens used',tok(c.total_tokens)],['Remaining',tok(rem)],['Requests',n(c.requests)],
+      ['Cycle resets',dt(c.period_end)]
+    ].map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val style="font-size:${a==='Cycle resets'?'14px':'26px'}">${esc(b)}</div></div>`).join(''):
+    [['Status',u.status],['Plan','—'],['Allowance','—'],['Next reset','—']]
+      .map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val>${esc(b)}</div></div>`).join('');
 
     if(c){
       const pct=c.monthly_token_allowance?Math.min(100,Math.round(c.total_tokens/c.monthly_token_allowance*100)):0;
       const cls=pct>=95?'bad':pct>=75?'warn':'';
-      $('#planbody').innerHTML=`<p style="margin:0 0 var(--s2)"><b>${esc(me.plan?.name||'plan')}</b> <span class=mut>v${esc(c.plan_version)} · ${tok(c.monthly_token_allowance)} tokens / cycle · ${c.rpm??'no'} RPM</span></p>
+      $('#planbody').innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <div><b style="font-size:15px">${esc(me.plan?.name||'plan')}</b> <span class=tag>v${esc(c.plan_version)}</span></div>
+          <span class=mut>${tok(c.monthly_token_allowance)} / cycle · ${c.rpm??'unlimited'} RPM</span>
+        </div>
         <div class=track role=img aria-label="${pct} percent used"><div class="bar ${cls}" style="width:${pct}%"></div></div>
-        <p class=mut style="margin:var(--s2) 0 0">${pct}% used · cycle ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))} · timezone ${esc(u.cycle_timezone)}</p>
+        <p class=mut style="margin:6px 0 0">${pct}% used · ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))} (${esc(u.cycle_timezone)})</p>
         <div class=chips>${(me.allowed_models&&me.allowed_models.length)?me.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>all master models</span>'}</div>`;
-      $('#usagebody').innerHTML=`<p class=mut style="margin:0">All keys under this account share this one allowance. Additional keys never add quota.</p>`;
+      $('#usagebody').innerHTML=`<p class=mut style="margin:0">All keys under your account share this single cycle allowance.</p>`;
     }else{
-      $('#planbody').innerHTML='<p class=mut style="margin:0">No active plan yet. An admin assigns a plan when approving the account.</p>';
-      $('#usagebody').innerHTML='<p class=mut style="margin:0">Usage appears after approval.</p>';
+      $('#planbody').innerHTML='<p class=mut style="margin:0">No active plan yet. An administrator assigns a plan when approving your account.</p>';
+      $('#usagebody').innerHTML='<p class=mut style="margin:0">Usage metrics appear after approval.</p>';
     }
 
+    renderQuickstart();
     renderKeys(me.keys||[]);
-    $('#logs').innerHTML=usage.logs.map(l=>`<tr>
-      <td class=num data-l=time>${esc(dt(l.ts))}</td><td data-l=key>${esc(l.key_name||'—')}</td>
-      <td data-l=model>${esc(l.model||'—')}</td><td class=num data-l=tokens>${n(l.total_tokens)}</td>
-      <td data-l=status><span class="tag ${l.status<400?'on':'off'}">${l.status}</span></td></tr>`).join('')||'<tr><td colspan=5 class=mut>no requests yet</td></tr>';
+    renderLogs();
     showApp();
     if(btn)announce('Portal refreshed','ok');
   });
@@ -303,11 +515,19 @@ async function load(btn){
 
 function renderKeys(list){
   $('#keys').innerHTML=list.map(k=>`<tr>
-    <td><b>${esc(k.name)}</b><div class=mut>${esc(k.prefix)}</div></td>
-    <td class=num data-l=created>${esc(dt(k.created_at))}</td>
-    <td data-l=status><span class="tag ${k.active?'on':'off'}">${k.active?'active':'revoked'}</span></td>
-    <td style="text-align:right">${k.active?`<button class=danger aria-label="Revoke key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Revoke</button>`:''}</td>
-  </tr>`).join('')||'<tr><td colspan=4 class=mut>no keys yet</td></tr>';
+    <td><b>${esc(k.name)}</b><div class="mut mono">${esc(k.prefix)}</div></td>
+    <td class="num mono" data-l=Created>${esc(dt(k.created_at))}</td>
+    <td data-l=Status><span class="tag ${k.active?'on':'off'}">${k.active?'active':'revoked'}</span></td>
+    <td style="text-align:right">${k.active?`<button class="danger sm" aria-label="Revoke key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Revoke</button>`:''}</td>
+  </tr>`).join('')||'<tr><td colspan=4 class=mut>No keys yet — create one above.</td></tr>';
+}
+
+function renderLogs(){
+  const list=logFilter==='ok'?logsCache.filter(l=>l.status<400):logFilter==='err'?logsCache.filter(l=>l.status>=400):logsCache;
+  $('#logs').innerHTML=list.map(l=>`<tr>
+    <td class="num mono" data-l=Time>${esc(dt(l.ts))}</td><td data-l=Key>${esc(l.key_name||'—')}</td>
+    <td class=mono data-l=Model>${esc(l.model||'—')}</td><td class="num mono" data-l=Tokens>${n(l.total_tokens)}</td>
+    <td data-l=Status><span class="tag ${l.status<400?'on':'off'}">${l.status}</span></td></tr>`).join('')||'<tr><td colspan=5 class=mut>No matching requests</td></tr>';
 }
 
 async function mint(btn){
@@ -315,6 +535,7 @@ async function mint(btn){
   await withBusy(btn,'Creating…',async()=>{
     try{
       const r=await api('/api/keys',{method:'POST',body:JSON.stringify({name})});
+      lastKey=r.key||'';
       $('#newkey').classList.remove('hide');$('#newkeyval').textContent=r.key;$('#keyname').value='';
       announce('Key created: '+name,'ok');await load();
     }catch(e){announce(e.message,'err')}
