@@ -1,90 +1,112 @@
 <!doctype html><html lang=en><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name=color-scheme content="dark light">
+<meta name=theme-color media="(prefers-color-scheme: dark)" content="#0D1014">
+<meta name=theme-color media="(prefers-color-scheme: light)" content="#F2F4F7">
 <title>9rkeys admin</title>
 <style>
 :root{--bg:#0D1014;--surface:#14181E;--surface-2:#0F1216;--border:#3A4350;--fg:#F4F6F8;--muted:#9AA3B0;
 --acc1:#00C2FF;--acc2:#FFB400;--acc3:#FF4D5E;--ok:#3DDC97;--track:#0A0D11;
 --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:48px;
---sh-lg:4px 4px 0 0 var(--border);--sh-sm:3px 3px 0 0 var(--border)}
+--sh-lg:4px 4px 0 0 var(--border);--sh-sm:3px 3px 0 0 var(--border);
+--ease-out:cubic-bezier(0.23,1,0.32,1)}
 @media (prefers-color-scheme:light){:root{--bg:#F2F4F7;--surface:#FFF;--surface-2:#F7F8FA;--border:#0A0C0F;
 --fg:#0A0C0F;--muted:#4A5260;--acc1:#0069C0;--acc2:#8A5200;--acc3:#C40017;--ok:#0B6B3A;--track:#E3E6EB}
 button.primary{color:#FFF}}
 *{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--fg);font:100%/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1200px;margin:0 auto;padding:var(--s6) var(--s4) var(--s8)}
+.wrap{max-width:1200px;margin:0 auto;padding:var(--s6) var(--s4) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
 header.top{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:baseline;justify-content:space-between;margin-bottom:var(--s5)}
 h1{font-size:19px;line-height:1.2;margin:0;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
 h1 small{font-weight:400;color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:none;display:block;margin-top:3px}
 h2{font-size:11px;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 var(--s3);font-weight:700}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--s3);margin-bottom:var(--s5)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:var(--s3);margin-bottom:var(--s5)}
 .cards .card:last-child:nth-child(odd){grid-column:1/-1}
-.card{background:var(--surface);border:2px solid var(--border);padding:var(--s3) var(--s4);box-shadow:var(--sh-sm)}
+.card{background:var(--surface);border:2px solid var(--border);padding:var(--s3) var(--s4);box-shadow:var(--sh-sm);min-width:0}
 .card .lab{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
 .card .val{font-size:26px;line-height:1.05;font-weight:800;margin-top:var(--s1);font-variant-numeric:tabular-nums}
-.panel{background:var(--surface);border:2px solid var(--border);padding:var(--s4);margin-bottom:var(--s5);box-shadow:var(--sh-lg)}
-.risk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--s3)}
-.risk-card{border:2px solid var(--border);background:var(--surface-2);padding:var(--s3);box-shadow:var(--sh-sm)}
+.panel{background:var(--surface);border:2px solid var(--border);padding:var(--s4);margin-bottom:var(--s5);box-shadow:var(--sh-lg);min-width:0}
+.risk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:var(--s3)}
+.risk-card{border:2px solid var(--border);background:var(--surface-2);padding:var(--s3);box-shadow:var(--sh-sm);min-width:0}
 .risk-card.crit{border-color:var(--acc3)}.risk-card.warn{border-color:var(--acc2)}
-.risk-card .rc-h{display:flex;align-items:center;gap:var(--s2);justify-content:space-between;margin-bottom:var(--s1)}
+.risk-card .rc-h{display:flex;align-items:center;gap:var(--s2);justify-content:space-between;margin-bottom:var(--s1);min-width:0}
 .risk-card .rc-name{font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
-.risk-card .rc-sub{color:var(--muted);font-size:11px;margin:0 0 var(--s2)}
-.risk-card .rc-num{font-size:22px;font-weight:800;line-height:1}
-.grade{display:inline-flex;font-size:9px;font-weight:800;letter-spacing:.09em;padding:1px 5px;border:1px solid currentColor;white-space:nowrap}
+.risk-card .rc-sub{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;margin:0 0 var(--s2)}
+.risk-card .rc-num{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.grade{display:inline-flex;flex-shrink:0;font-size:9px;font-weight:800;letter-spacing:.09em;padding:1px 5px;border:1px solid currentColor;white-space:nowrap}
 .grade.crit{color:var(--acc3)}.grade.warn{color:var(--acc2)}.grade.ok{color:var(--ok)}.grade.off{color:var(--muted)}
 button{font:inherit;font-size:12px;font-weight:700;padding:var(--s2) var(--s3);cursor:pointer;border:2px solid var(--border);
-background:var(--surface-2);color:var(--fg);box-shadow:var(--sh-sm);transition:transform .05s,box-shadow .05s}
-button:hover:not(:disabled){transform:translate(1px,1px);box-shadow:2px 2px 0 0 var(--border)}
-button:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 0 var(--border)}
+background:var(--surface-2);color:var(--fg);box-shadow:var(--sh-sm);
+transition:transform 140ms var(--ease-out),box-shadow 140ms var(--ease-out);
+touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,a,[role="button"]{touch-action:manipulation}
+@media (hover:hover) and (pointer:fine){
+  button:hover:not(:disabled){transform:translate(1px,1px);box-shadow:2px 2px 0 0 var(--border)}
+}
+button:active:not(:disabled){transform:translate(2px,2px) scale(0.97);box-shadow:1px 1px 0 0 var(--border)}
 button:disabled{opacity:.55;cursor:not-allowed}
 button.primary{background:var(--acc1);border-color:var(--border);color:#04121A}
 button.danger{color:var(--acc3);border-color:var(--acc3)}
 button.armed{background:var(--acc3);color:#fff}
 button:focus-visible,a:focus-visible{outline:3px solid var(--acc1);outline-offset:2px}
+.btn-stable{min-width:96px;white-space:nowrap}
+.btn-stable-lg{min-width:128px;white-space:nowrap}
 .seg{display:inline-flex;border:2px solid var(--border);box-shadow:var(--sh-sm)}
 .seg button{border:0;box-shadow:none;transform:none!important;border-right:2px solid var(--border);padding:5px var(--s3);font-size:11px}
 .seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:var(--acc1);color:#04121A}
 input,select,textarea{font:inherit;font-size:13px;padding:var(--s2);border:2px solid var(--border);background:var(--surface-2);color:var(--fg);width:100%}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc1);outline-offset:1px}
+@media (pointer:coarse){input,select,textarea{font-size:16px}}
 label{display:block;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s1);font-weight:700}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s3);margin-bottom:var(--s3)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:var(--s3);margin-bottom:var(--s3)}
+.row>div{min-width:0}
 .creategrid{grid-template-columns:2fr 1fr 1fr 1fr 1fr auto}
 .login{max-width:340px;margin:12vh auto;background:var(--surface);border:2px solid var(--border);padding:var(--s6);box-shadow:6px 6px 0 0 var(--border)}
 .login h1{font-size:16px;margin-bottom:var(--s5)}.login .row{grid-template-columns:1fr}
-.err{color:var(--acc3);font-size:12px;margin-top:var(--s2)}
+.err{color:var(--acc3);font-size:12px;margin-top:var(--s2);min-height:18px}
 .mut{color:var(--muted);font-size:11px}.hide{display:none!important}
 .tag{font-size:10px;border:1px solid var(--border);color:var(--muted);padding:0 var(--s1);margin-left:3px;white-space:nowrap;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .tag.on{color:var(--ok);border-color:var(--ok)}.tag.off{color:var(--acc3);border-color:var(--acc3)}
 .track{height:8px;background:var(--track);border:1px solid var(--border);overflow:hidden;width:100%;min-width:70px}
 .bar{height:100%;background:var(--acc1)}.bar.warn{background:var(--acc2)}.bar.bad{background:var(--acc3)}
-table{width:100%;border-collapse:collapse}
+table{width:100%;border-collapse:collapse;table-layout:auto}
 th{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:var(--s2) var(--s3);border-bottom:2px solid var(--border)}
 th.r,td.r{text-align:right}
-td{padding:var(--s3);border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+td{padding:var(--s3);border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle;overflow-wrap:anywhere;min-width:0}
 tr:last-child td{border-bottom:0}
 .num{font-variant-numeric:tabular-nums}
-.kk{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;max-width:200px;white-space:nowrap}
-.code{font-family:ui-monospace,monospace;font-size:12px;background:var(--surface-2);border:2px solid var(--border);padding:var(--s2);overflow-x:auto;word-break:break-all;flex:1}
+.kk{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;max-width:220px;white-space:nowrap}
+.code{font-family:ui-monospace,monospace;font-size:12px;background:var(--surface-2);border:2px solid var(--border);padding:var(--s2);overflow-x:auto;word-break:break-all;flex:1;min-width:0}
 .keybox{display:flex;gap:var(--s2);align-items:stretch}
-.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.chips .tag{margin:0;font-size:9px;max-width:170px;overflow:hidden;text-overflow:ellipsis}
-.modelpick{display:flex;flex-wrap:wrap;gap:6px;border:2px solid var(--border);background:var(--surface-2);padding:var(--s2);max-height:140px;overflow-y:auto}
-.modelpick label{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:11px;text-transform:none;letter-spacing:0;color:var(--fg);white-space:nowrap;cursor:pointer;border:1px solid var(--border);padding:2px 9px 2px 6px;font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.chips .tag{margin:0;font-size:9px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.modelpick{display:flex;flex-wrap:wrap;gap:6px;border:2px solid var(--border);background:var(--surface-2);padding:var(--s2);max-height:140px;overflow-y:auto;overscroll-behavior:contain}
+.modelpick label{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:11px;text-transform:none;letter-spacing:0;color:var(--fg);white-space:nowrap;cursor:pointer;border:1px solid var(--border);padding:3px 9px 3px 6px;font-weight:400;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .modelpick label:has(input:checked){background:var(--acc1);color:#04121A;border-color:var(--border)}
 .modelpick input{width:auto;margin:0;border:0;accent-color:var(--acc1)}
 .chart{display:flex;align-items:flex-end;gap:3px;height:80px;margin-top:var(--s2)}
 .chart i{flex:1;background:var(--acc1);min-height:2px;display:block}.chart i.today{background:var(--fg)}
 .chart-x{display:flex;gap:3px;margin-top:var(--s1)}
-.chart-x span{flex:1;font-size:9px;color:var(--muted);text-align:center;overflow:visible;white-space:nowrap;line-height:1.1}
+.chart-x span{flex:1;font-size:9px;color:var(--muted);text-align:center;overflow:visible;white-space:nowrap;line-height:1.1;font-variant-numeric:tabular-nums}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.toast{position:fixed;right:var(--s4);bottom:var(--s4);z-index:50;max-width:360px;background:var(--surface);border:2px solid var(--acc1);box-shadow:var(--sh-lg);padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s3);font-size:12px}
+.toast{position:fixed;right:var(--s4);bottom:calc(var(--s4) + env(safe-area-inset-bottom,0px));z-index:50;max-width:360px;background:var(--surface);border:2px solid var(--acc1);box-shadow:var(--sh-lg);padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s3);font-size:12px;
+opacity:0;transform:translateY(10px);pointer-events:none;
+transition:transform 220ms var(--ease-out),opacity 180ms var(--ease-out)}
+.toast[data-open="true"]{opacity:1;transform:translateY(0);pointer-events:auto}
 .toast.ok{border-color:var(--ok)}.toast.err{border-color:var(--acc3)}
-.toast button{padding:2px 8px;font-size:11px;box-shadow:none}
-.modal-backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:var(--s4)}
-.modal{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:var(--surface);border:2px solid var(--border);box-shadow:6px 6px 0 0 var(--border);padding:var(--s5)}
+.toast span{min-width:0;overflow-wrap:anywhere}
+.toast button{padding:2px 8px;font-size:11px;box-shadow:none;flex-shrink:0}
+.modal-backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:var(--s4);
+opacity:0;pointer-events:none;transition:opacity 180ms var(--ease-out)}
+.modal-backdrop[data-open="true"]{opacity:1;pointer-events:auto}
+.modal{width:100%;max-width:520px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:2px solid var(--border);box-shadow:6px 6px 0 0 var(--border);padding:var(--s5);
+opacity:0;transform:scale(0.96);transition:transform 200ms var(--ease-out),opacity 160ms var(--ease-out)}
+.modal-backdrop[data-open="true"] .modal{opacity:1;transform:scale(1)}
 .modal h2{font-size:13px;color:var(--fg);margin-bottom:var(--s3)}
 .modal-foot{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s4);flex-wrap:wrap}
 @media(max-width:860px){.creategrid{grid-template-columns:1fr 1fr}}
 @media(max-width:720px){
- .wrap{padding:var(--s4) var(--s3) var(--s8)}
+ .wrap{padding:var(--s4) var(--s3) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
  table.min{display:block}table.min thead{display:none}
  table.min tbody{display:block;width:100%}
  table.min tr{display:block;border:2px solid var(--border);box-shadow:var(--sh-sm);margin-bottom:var(--s3);padding:var(--s3);background:var(--surface-2)}
@@ -92,12 +114,16 @@ tr:last-child td{border-bottom:0}
  table.min td:first-child{display:block;text-align:left;border-bottom:1px solid var(--border);padding-bottom:var(--s2);margin-bottom:var(--s2)}
  table.min td:last-child{display:flex;gap:var(--s2);margin-top:var(--s2);flex-wrap:wrap}
  table.min td:last-child button{flex:1}
- table.min td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+ table.min td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;flex-shrink:0}
  .risk-grid{grid-template-columns:1fr}
  .toast{left:var(--s3);right:var(--s3);max-width:none}
 }
 @media(max-width:520px){.creategrid{grid-template-columns:1fr}.creategrid button{width:100%}.row{grid-template-columns:1fr}.keybox{flex-direction:column}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}button:hover,button:active{transform:none!important}}
+@media(prefers-reduced-motion:reduce){
+ button{transition:none}
+ button:hover,button:active{transform:none!important}
+ .toast,.modal-backdrop,.modal{transition:opacity 120ms linear;transform:none!important}
+}
 @media(prefers-contrast:more){:root{--border:#FFF;--muted:#D6DCE5}button{outline:1px solid var(--border)}.track{outline:1px solid var(--border)}}
 </style></head><body>
 <div id=announcer class=sr-only role=status aria-live=polite></div>
@@ -105,16 +131,16 @@ tr:last-child td{border-bottom:0}
 <div id=login class=login>
   <h1>9rkeys gateway admin</h1>
   <p class=mut style="margin:0 0 var(--s3)">Google admins: <a href="/auth/google/start" style="color:var(--acc1)">Sign in with Google</a>. Google admin access lasts 12 hours; sign in again to reauthenticate. Customer sign-in and sign-up are also available at <a href="/portal" style="color:var(--acc1)">the portal</a>. The password sign-in below remains available.</p>
-  <div class=row><div><label for=luser>username</label><input id=luser autocomplete=username></div></div>
-  <div class=row><div><label for=lpass>password</label><input id=lpass type=password autocomplete=current-password></div></div>
-  <button id=lbtn class=primary style="width:100%" onclick="doLogin(this)">Sign in</button>
+  <div class=row><div><label for=luser>username</label><input id=luser autocomplete=username autocapitalize=none autocorrect=off></div></div>
+  <div class=row><div><label for=lpass>password</label><input id=lpass type=password autocomplete=current-password enterkeyhint=go></div></div>
+  <button id=lbtn class="primary btn-stable" style="width:100%" onclick="doLogin(this)">Sign in</button>
   <div id=lerr class=err role=alert></div>
 </div>
 
 <div id=app class=wrap hide>
   <header class=top>
     <h1>9rkeys gateway<small id=meta>…</small></h1>
-    <div style="display:flex;gap:var(--s2)"><button id=refreshbtn onclick="load(this)">Refresh</button><button onclick="logout(this)">Sign out</button></div>
+    <div style="display:flex;gap:var(--s2)"><button id=refreshbtn class=btn-stable onclick="load(this)">Refresh</button><button class=btn-stable onclick="logout(this)">Sign out</button></div>
   </header>
 
   <div class=cards id=cards></div>
@@ -142,11 +168,11 @@ tr:last-child td{border-bottom:0}
   <section class=panel aria-labelledby=plans-h>
     <h2 id=plans-h>plans</h2>
     <div class=row style="align-items:end">
-      <div><label for=pName>name</label><input id=pName placeholder="starter"></div>
-      <div><label for=pAllow>monthly tokens</label><input id=pAllow type=number min=1 placeholder="1000000"></div>
-      <div><label for=pRpm>rpm (account)</label><input id=pRpm type=number min=1 placeholder="60"></div>
-      <div><label for=pModels>extra models (comma, optional)</label><input id=pModels placeholder="blank = use checked or master ceiling"></div>
-      <div><button class=primary onclick="createPlan(this)">Create plan</button></div>
+      <div><label for=pName>name</label><input id=pName placeholder="starter" autocapitalize=none autocorrect=off></div>
+      <div><label for=pAllow>monthly tokens</label><input id=pAllow type=number inputmode=numeric min=1 placeholder="1000000"></div>
+      <div><label for=pRpm>rpm (account)</label><input id=pRpm type=number inputmode=numeric min=1 placeholder="60"></div>
+      <div><label for=pModels>extra models (comma, optional)</label><input id=pModels placeholder="blank = use checked or master ceiling" autocapitalize=none autocorrect=off></div>
+      <div><button class="primary btn-stable-lg" onclick="createPlan(this)">Create plan</button></div>
     </div>
     <div class=row style="grid-template-columns:1fr;align-items:end">
       <div><span class=mut id=pModelsLab style="display:block;margin-bottom:var(--s1)">plan allowed models — empty = all the master key allows</span>
@@ -159,12 +185,12 @@ tr:last-child td{border-bottom:0}
   <section class=panel aria-labelledby=keys-h>
     <h2 id=keys-h>api keys <span class=mut id=keycount></span></h2>
     <div class="row creategrid" style="align-items:end">
-      <div><label for=nName>name</label><input id=nName placeholder="e.g. fai-laptop"></div>
-      <div><label for=nQuota>quota tokens</label><input id=nQuota type=number min=1 placeholder="blank = unlimited"></div>
+      <div><label for=nName>name</label><input id=nName placeholder="e.g. fai-laptop" autocapitalize=none autocorrect=off></div>
+      <div><label for=nQuota>quota tokens</label><input id=nQuota type=number inputmode=numeric min=1 placeholder="blank = unlimited"></div>
       <div><label for=nPeriod>period</label><select id=nPeriod><option value=lifetime>lifetime</option><option value=daily>daily</option><option value=monthly>monthly</option></select></div>
-      <div><label for=nTps>tps</label><input id=nTps type=number min=1 placeholder="tokens/sec"></div>
-      <div><label for=nRpm>rpm</label><input id=nRpm type=number min=1 placeholder="req/min"></div>
-      <div><button class=primary onclick="mintLegacy(this)">Create legacy key</button></div>
+      <div><label for=nTps>tps</label><input id=nTps type=number inputmode=numeric min=1 placeholder="tokens/sec"></div>
+      <div><label for=nRpm>rpm</label><input id=nRpm type=number inputmode=numeric min=1 placeholder="req/min"></div>
+      <div><button class="primary btn-stable-lg" onclick="mintLegacy(this)">Create legacy key</button></div>
     </div>
     <div class=row style="grid-template-columns:1fr;align-items:end">
       <div><span class=mut id=nModelsLab style="display:block;margin-bottom:var(--s1)">allowed models — empty = all the master key allows</span>
@@ -174,7 +200,7 @@ tr:last-child td{border-bottom:0}
       <h2>copy this key now — not stored, never shown again</h2>
       <div class=keybox>
         <div class=code id=newkeyval></div>
-        <button type=button id=copykeybtn onclick="copyText($('#newkeyval').textContent,this)">Copy key</button>
+        <button type=button id=copykeybtn class=btn-stable onclick="copyText($('#newkeyval').textContent,this)">Copy key</button>
       </div>
     </div>
     <table class=min><thead><tr><th>key</th><th class=r>quota</th><th class=r>used</th><th>owner</th><th class=r>limits</th><th></th></tr></thead>
@@ -187,18 +213,18 @@ tr:last-child td{border-bottom:0}
   </section>
 </div>
 
-<div id=toast class="toast hide" role=status aria-live=polite>
+<div id=toast class=toast data-open=false aria-hidden=true role=status aria-live=polite>
   <span id=toastmsg style="flex:1"></span>
   <button type=button aria-label="Dismiss notification" onclick="hideToast()">×</button>
 </div>
 
-<div id=modal class="modal-backdrop hide" role=dialog aria-modal=true aria-labelledby=mtitle>
+<div id=modal class=modal-backdrop data-open=false aria-hidden=true role=dialog aria-modal=true aria-labelledby=mtitle>
   <div class=modal>
     <h2 id=mtitle>Dialog</h2>
     <div id=mbody></div>
     <div class=modal-foot>
       <button type=button id=mcancel onclick="closeModal()">Cancel</button>
-      <button type=button id=mok class=primary>Confirm</button>
+      <button type=button id=mok class="primary btn-stable">Confirm</button>
     </div>
   </div>
 </div>
@@ -213,12 +239,20 @@ let toastTimer=null, lastFocus=null, modalAction=null;
 const announce=(m,kind='')=>{
   $('#announcer').textContent=m;
   if(!m)return;
+  const t=$('#toast');
   $('#toastmsg').textContent=m;
-  $('#toast').className='toast'+(kind?' '+kind:'');
+  t.className='toast'+(kind?' '+kind:'');
+  t.dataset.open='true';
+  t.setAttribute('aria-hidden','false');
   clearTimeout(toastTimer);
   toastTimer=setTimeout(hideToast,kind==='err'?6000:3500);
 };
-function hideToast(){clearTimeout(toastTimer);$('#toast').classList.add('hide')}
+function hideToast(){
+  clearTimeout(toastTimer);
+  const t=$('#toast');
+  t.dataset.open='false';
+  t.setAttribute('aria-hidden','true');
+}
 
 let csrf='', models=[], usersCache=[], plansCache=[], keysCache=[], armed=new Map();
 
@@ -255,15 +289,19 @@ function openModal({title,bodyHtml,confirmLabel='Confirm',confirmClass='primary'
   $('#mbody').innerHTML=bodyHtml;
   const ok=$('#mok');
   ok.textContent=confirmLabel;
-  ok.className=confirmClass;
+  ok.className=confirmClass+' btn-stable';
   ok.disabled=false;
   modalAction=onConfirm;
-  $('#modal').classList.remove('hide');
+  const m=$('#modal');
+  m.dataset.open='true';
+  m.setAttribute('aria-hidden','false');
   const first=$('#mbody input, #mbody select, #mok');
   if(first)first.focus();
 }
 function closeModal(){
-  $('#modal').classList.add('hide');
+  const m=$('#modal');
+  m.dataset.open='false';
+  m.setAttribute('aria-hidden','true');
   modalAction=null;
   if(lastFocus&&typeof lastFocus.focus==='function')lastFocus.focus();
   lastFocus=null;
@@ -273,7 +311,7 @@ $('#mok').addEventListener('click',async()=>{
   await withBusy($('#mok'),'Working…',modalAction);
 });
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classList.contains('hide'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').dataset.open==='true')closeModal()});
 
 async function api(path,opts={}){
   const headers={'Content-Type':'application/json',...(opts.headers||{})};
@@ -318,8 +356,9 @@ async function load(btn){
       const [o,m,ks,us,ps]=await Promise.all([
         api('/admin/api/overview'),api('/admin/api/meta'),api('/admin/api/keys'),api('/admin/api/users'),api('/admin/api/plans')
       ]);
-      models=m.master_allowed||[]; usersCache=us; plansCache=ps; keysCache=ks; showApp();
+      models=m.master_allowed||[]; usersCache=us; plansCache=ps; keysCache=ks;
       renderModels(); renderOverview(o); renderRisk(o.risk); renderPending(); renderUsers(); renderPlans(); renderKeys(); renderLogs(o.logs);
+      showApp();
       if(btn)announce('Dashboard refreshed','ok');
     }catch(e){if(e.message!=='unauthorized')announce(e.message,'err')}
   });
@@ -354,7 +393,7 @@ function renderRisk(list){
   $('#risk').innerHTML=list.map(a=>{
     const r=riskInfo(a);
     return `<article class="risk-card ${r.g}" aria-label="${esc(a.user.email)} — ${gradeLabel[r.g]} — ${r.pct}% used">
-      <div class=rc-h><span class=rc-name>${esc(a.user.email)}</span>${gradeTag(r.g)}</div>
+      <div class=rc-h><span class=rc-name title="${esc(a.user.email)}">${esc(a.user.email)}</span>${gradeTag(r.g)}</div>
       <div class=rc-num>${r.pct}% <span class=mut style="font-size:11px;font-weight:400">used</span></div>
       <p class=rc-sub>${tok(r.used)} / ${tok(r.quota)} · resets ${esc(a.cycle?dt(a.cycle.period_end):'—')}</p>
       <button class=danger aria-label="Suspend ${esc(a.user.email)}" onclick="suspend('${a.user.id}',this)">Suspend</button>
@@ -397,7 +436,7 @@ function renderPlans(){
     <td><b>${esc(p.name)}</b><div class=mut>v${p.current_version}${p.active?'':' · inactive'}</div></td>
     <td class=r num data-l=allowance>${tok(p.monthly_token_allowance)}</td>
     <td class=r num data-l=rpm>${p.rpm??'—'}</td>
-    <td data-l=models><div class=chips>${p.allowed_models?p.allowed_models.map(m=>`<span class=tag>${esc(m)}</span>`).join(''):'<span class=tag>master ceiling</span>'}</div></td>
+    <td data-l=models><div class=chips>${p.allowed_models?p.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>master ceiling</span>'}</div></td>
     <td style="text-align:right;white-space:nowrap">
       <button aria-label="Edit plan ${esc(p.name)}" onclick="editPlan('${p.id}',this)">New version</button>
       ${p.active?`<button class=danger aria-label="Deactivate plan ${esc(p.name)}" onclick="deactivatePlan('${p.id}',this)">Deactivate</button>`:''}
@@ -409,7 +448,7 @@ function renderKeys(){
   $('#keys').innerHTML=keysCache.map(k=>{
     const isArmed=armed.has(k.id);
     return `<tr>
-    <td><b>${esc(k.name)}</b><div class=kk>${esc(k.prefix)}</div><div class=chips>${k.allowed_models?k.allowed_models.map(m=>`<span class=tag>${esc(m)}</span>`).join(''):'<span class=tag>all master models</span>'}</div></td>
+    <td><b>${esc(k.name)}</b><div class=kk title="${esc(k.prefix)}">${esc(k.prefix)}</div><div class=chips>${k.allowed_models?k.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>all master models</span>'}</div></td>
     <td class=r num data-l=quota>${k.user_id?'account plan':(k.quota_tokens?tok(k.quota_tokens)+' / '+k.quota_period:'unlimited')}</td>
     <td class=r num data-l=used>${tok(k.used_tokens)}</td>
     <td data-l=owner>${esc(k.user_email||'legacy')}</td>
@@ -533,15 +572,15 @@ function editPlan(id,btn){
     confirmLabel:'Save new version',
     bodyHtml:`<p class=mut style="margin:0 0 var(--s3)">Running cycles keep their current snapshot; changes apply to new approvals and scheduled rollovers.</p>
       <div class=row>
-        <div><label for=epAllow>monthly tokens</label><input id=epAllow type=number min=1 value="${esc(p.monthly_token_allowance)}"></div>
-        <div><label for=epRpm>account rpm (blank = unlimited)</label><input id=epRpm type=number min=1 value="${esc(p.rpm??'')}"></div>
+        <div><label for=epAllow>monthly tokens</label><input id=epAllow type=number inputmode=numeric min=1 value="${esc(p.monthly_token_allowance)}"></div>
+        <div><label for=epRpm>account rpm (blank = unlimited)</label><input id=epRpm type=number inputmode=numeric min=1 value="${esc(p.rpm??'')}"></div>
       </div>
       <div class=row style="grid-template-columns:1fr">
         <div><span class=mut style="display:block;margin-bottom:var(--s1)">allowed models — empty = master ceiling</span>
           <div id=epModelPick class=modelpick>${modelCheckboxes(current,'epm')}</div></div>
       </div>
       <div class=row style="grid-template-columns:1fr;margin-bottom:0">
-        <div><label for=epExtra>additional models (comma-separated, optional)</label><input id=epExtra value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat, glm/glm-4.5"></div>
+        <div><label for=epExtra>additional models (comma-separated, optional)</label><input id=epExtra value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat, glm/glm-4.5" autocapitalize=none autocorrect=off></div>
       </div>`,
     onConfirm:async()=>{
       const checked=[...document.querySelectorAll('#epModelPick input:checked')].map(i=>i.value);
@@ -600,8 +639,8 @@ function editKey(id,btn){
     triggerEl:btn,
     confirmLabel:'Save changes',
     bodyHtml:`<div class=row>
-        <div><label for=ekName>name</label><input id=ekName value="${esc(k.name)}"></div>
-        <div><label for=ekQuota>quota tokens (blank = unlimited)</label><input id=ekQuota type=number min=1 value="${esc(k.quota_tokens??'')}"></div>
+        <div><label for=ekName>name</label><input id=ekName value="${esc(k.name)}" autocapitalize=none autocorrect=off></div>
+        <div><label for=ekQuota>quota tokens (blank = unlimited)</label><input id=ekQuota type=number inputmode=numeric min=1 value="${esc(k.quota_tokens??'')}"></div>
         <div><label for=ekPeriod>period</label><select id=ekPeriod>
           <option value=lifetime ${k.quota_period==='lifetime'?'selected':''}>lifetime</option>
           <option value=daily ${k.quota_period==='daily'?'selected':''}>daily</option>
@@ -609,15 +648,15 @@ function editKey(id,btn){
         </select></div>
       </div>
       <div class=row>
-        <div><label for=ekTps>tps</label><input id=ekTps type=number min=1 value="${esc(k.tps??'')}"></div>
-        <div><label for=ekRpm>rpm</label><input id=ekRpm type=number min=1 value="${esc(k.rpm??'')}"></div>
+        <div><label for=ekTps>tps</label><input id=ekTps type=number inputmode=numeric min=1 value="${esc(k.tps??'')}"></div>
+        <div><label for=ekRpm>rpm</label><input id=ekRpm type=number inputmode=numeric min=1 value="${esc(k.rpm??'')}"></div>
       </div>
       <div class=row style="grid-template-columns:1fr">
         <div><span class=mut style="display:block;margin-bottom:var(--s1)">allowed models — empty = all master models</span>
           <div id=ekModelPick class=modelpick>${modelCheckboxes(current,'ekm')}</div></div>
       </div>
       <div class=row style="grid-template-columns:1fr;margin-bottom:0">
-        <div><label for=ekExtra>additional models (comma-separated, optional)</label><input id=ekExtra value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat"></div>
+        <div><label for=ekExtra>additional models (comma-separated, optional)</label><input id=ekExtra value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat" autocapitalize=none autocorrect=off></div>
       </div>`,
     onConfirm:async()=>{
       const checked=[...document.querySelectorAll('#ekModelPick input:checked')].map(i=>i.value);

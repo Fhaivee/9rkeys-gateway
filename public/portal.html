@@ -1,41 +1,54 @@
 <!doctype html><html lang=en><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name=color-scheme content="dark light">
+<meta name=theme-color media="(prefers-color-scheme: dark)" content="#0D1014">
+<meta name=theme-color media="(prefers-color-scheme: light)" content="#F2F4F7">
 <title>9rkeys portal</title>
 <style>
 :root{--bg:#0D1014;--surface:#14181E;--surface-2:#0F1216;--border:#3A4350;--fg:#F4F6F8;--muted:#9AA3B0;
 --acc1:#00C2FF;--acc2:#FFB400;--acc3:#FF4D5E;--ok:#3DDC97;--track:#0A0D11;
 --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:48px;
---sh-lg:4px 4px 0 0 var(--border);--sh-sm:3px 3px 0 0 var(--border)}
+--sh-lg:4px 4px 0 0 var(--border);--sh-sm:3px 3px 0 0 var(--border);
+--ease-out:cubic-bezier(0.23,1,0.32,1)}
 @media (prefers-color-scheme:light){:root{--bg:#F2F4F7;--surface:#FFF;--surface-2:#F7F8FA;--border:#0A0C0F;
 --fg:#0A0C0F;--muted:#4A5260;--acc1:#0069C0;--acc2:#8A5200;--acc3:#C40017;--ok:#0B6B3A;--track:#E3E6EB}
 button.primary{color:#FFF}}
 *{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--fg);font:100%/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:960px;margin:0 auto;padding:var(--s6) var(--s4) var(--s8)}
+.wrap{max-width:960px;margin:0 auto;padding:var(--s6) var(--s4) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
 header.top{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:baseline;justify-content:space-between;margin-bottom:var(--s5)}
 h1{font-size:19px;line-height:1.2;margin:0;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
 h1 small{font-weight:400;color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:none;display:block;margin-top:3px}
 h2{font-size:11px;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 var(--s3);font-weight:700}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin-bottom:var(--s5)}
-.card{background:var(--surface);border:2px solid var(--border);padding:var(--s3) var(--s4);box-shadow:var(--sh-sm)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:var(--s3);margin-bottom:var(--s5)}
+.card{background:var(--surface);border:2px solid var(--border);padding:var(--s3) var(--s4);box-shadow:var(--sh-sm);min-width:0}
 .card .lab{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
-.card .val{font-size:26px;line-height:1.05;font-weight:800;margin-top:var(--s1);font-variant-numeric:tabular-nums}
-.panel{background:var(--surface);border:2px solid var(--border);padding:var(--s4);margin-bottom:var(--s5);box-shadow:var(--sh-lg)}
+.card .val{font-size:26px;line-height:1.05;font-weight:800;margin-top:var(--s1);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.panel{background:var(--surface);border:2px solid var(--border);padding:var(--s4);margin-bottom:var(--s5);box-shadow:var(--sh-lg);min-width:0}
 button{font:inherit;font-size:12px;font-weight:700;padding:var(--s2) var(--s3);cursor:pointer;border:2px solid var(--border);
-background:var(--surface-2);color:var(--fg);box-shadow:var(--sh-sm);transition:transform .05s,box-shadow .05s}
-button:hover:not(:disabled){transform:translate(1px,1px);box-shadow:2px 2px 0 0 var(--border)}
-button:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 0 var(--border)}
+background:var(--surface-2);color:var(--fg);box-shadow:var(--sh-sm);
+transition:transform 140ms var(--ease-out),box-shadow 140ms var(--ease-out);
+touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,a,[role="button"]{touch-action:manipulation}
+@media (hover:hover) and (pointer:fine){
+  button:hover:not(:disabled){transform:translate(1px,1px);box-shadow:2px 2px 0 0 var(--border)}
+}
+button:active:not(:disabled){transform:translate(2px,2px) scale(0.97);box-shadow:1px 1px 0 0 var(--border)}
 button:disabled{opacity:.55;cursor:not-allowed}
 button.primary{background:var(--acc1);border-color:var(--border);color:#04121A}
 button.danger{color:var(--acc3);border-color:var(--acc3)}
 button:focus-visible,a:focus-visible{outline:3px solid var(--acc1);outline-offset:2px}
+.btn-stable{min-width:96px;white-space:nowrap}
 input,select{font:inherit;font-size:13px;padding:var(--s2);border:2px solid var(--border);background:var(--surface-2);color:var(--fg);width:100%}
 input:focus-visible,select:focus-visible{outline:3px solid var(--acc1);outline-offset:1px}
+@media (pointer:coarse){input,select{font-size:16px}}
 label{display:block;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s1);font-weight:700}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin-bottom:var(--s3)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:var(--s3);margin-bottom:var(--s3)}
+.row>div{min-width:0}
 .login{max-width:380px;margin:12vh auto;background:var(--surface);border:2px solid var(--border);padding:var(--s6);box-shadow:6px 6px 0 0 var(--border)}
 .login h1{font-size:16px;margin-bottom:var(--s3)}
-.err{color:var(--acc3);font-size:12px;margin-top:var(--s2)}
+.err{color:var(--acc3);font-size:12px;margin-top:var(--s2);min-height:18px}
 .mut{color:var(--muted);font-size:11px}
 .hide{display:none!important}
 .tag{font-size:10px;border:1px solid var(--border);color:var(--muted);padding:0 var(--s1);white-space:nowrap;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
@@ -45,32 +58,44 @@ label{display:block;font-size:10px;letter-spacing:.09em;text-transform:uppercase
 .bar{height:100%;background:var(--acc1)}.bar.warn{background:var(--acc2)}.bar.bad{background:var(--acc3)}
 table{width:100%;border-collapse:collapse}
 th{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:var(--s2) var(--s3);border-bottom:2px solid var(--border)}
-td{padding:var(--s3);border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+td{padding:var(--s3);border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle;overflow-wrap:anywhere;min-width:0}
 tr:last-child td{border-bottom:0}
 .num{font-variant-numeric:tabular-nums}
-.code{font-family:ui-monospace,monospace;font-size:12px;background:var(--surface-2);border:2px solid var(--border);padding:var(--s2);overflow-x:auto;word-break:break-all;flex:1}
+.code{font-family:ui-monospace,monospace;font-size:12px;background:var(--surface-2);border:2px solid var(--border);padding:var(--s2);overflow-x:auto;word-break:break-all;flex:1;min-width:0}
 .keybox{display:flex;gap:var(--s2);align-items:stretch}
-.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.toast{position:fixed;right:var(--s4);bottom:var(--s4);z-index:50;max-width:360px;background:var(--surface);border:2px solid var(--acc1);box-shadow:var(--sh-lg);padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s3);font-size:12px}
+.toast{position:fixed;right:var(--s4);bottom:calc(var(--s4) + env(safe-area-inset-bottom,0px));z-index:50;max-width:360px;background:var(--surface);border:2px solid var(--acc1);box-shadow:var(--sh-lg);padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s3);font-size:12px;
+opacity:0;transform:translateY(10px);pointer-events:none;
+transition:transform 220ms var(--ease-out),opacity 180ms var(--ease-out)}
+.toast[data-open="true"]{opacity:1;transform:translateY(0);pointer-events:auto}
 .toast.ok{border-color:var(--ok)}.toast.err{border-color:var(--acc3)}
-.toast button{padding:2px 8px;font-size:11px;box-shadow:none}
-.modal-backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:var(--s4)}
-.modal{width:100%;max-width:440px;background:var(--surface);border:2px solid var(--border);box-shadow:6px 6px 0 0 var(--border);padding:var(--s5)}
+.toast span{min-width:0;overflow-wrap:anywhere}
+.toast button{padding:2px 8px;font-size:11px;box-shadow:none;flex-shrink:0}
+.modal-backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:var(--s4);
+opacity:0;pointer-events:none;transition:opacity 180ms var(--ease-out)}
+.modal-backdrop[data-open="true"]{opacity:1;pointer-events:auto}
+.modal{width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:2px solid var(--border);box-shadow:6px 6px 0 0 var(--border);padding:var(--s5);
+opacity:0;transform:scale(0.96);transition:transform 200ms var(--ease-out),opacity 160ms var(--ease-out)}
+.modal-backdrop[data-open="true"] .modal{opacity:1;transform:scale(1)}
 .modal h2{font-size:13px;color:var(--fg);margin-bottom:var(--s3)}
 .modal-foot{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s4);flex-wrap:wrap}
 @media(max-width:720px){
- .wrap{padding:var(--s4) var(--s3) var(--s8)}
+ .wrap{padding:var(--s4) var(--s3) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
  table.min{display:block}table.min thead{display:none}
  table.min tbody{display:block;width:100%}
  table.min tr{display:block;border:2px solid var(--border);box-shadow:var(--sh-sm);margin-bottom:var(--s3);padding:var(--s3);background:var(--surface-2)}
  table.min td{display:flex;justify-content:space-between;gap:var(--s3);border:0;padding:2px 0;text-align:right}
  table.min td:first-child{display:block;text-align:left;border-bottom:1px solid var(--border);padding-bottom:var(--s2);margin-bottom:var(--s2)}
- table.min td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+ table.min td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;flex-shrink:0}
  .toast{left:var(--s3);right:var(--s3);max-width:none}
 }
 @media(max-width:520px){.row{grid-template-columns:1fr}.keybox{flex-direction:column}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}button:hover,button:active{transform:none!important}}
+@media(prefers-reduced-motion:reduce){
+ button{transition:none}
+ button:hover,button:active{transform:none!important}
+ .toast,.modal-backdrop,.modal{transition:opacity 120ms linear;transform:none!important}
+}
 @media(prefers-contrast:more){:root{--border:#FFF;--muted:#D6DCE5}button{outline:1px solid var(--border)}.track{outline:1px solid var(--border)}}
 </style></head><body>
 <div id=announcer class=sr-only role=status aria-live=polite></div>
@@ -86,7 +111,7 @@ tr:last-child td{border-bottom:0}
 <div id=app class=wrap hide>
   <header class=top>
     <h1>9rkeys portal<small id=meta>…</small></h1>
-    <div style="display:flex;gap:var(--s2)"><a id=adminlink class=hide href="/admin" style="text-decoration:none"><button class=primary>Admin dashboard</button></a><button onclick="load(this)">Refresh</button><button onclick="logout(this)">Sign out</button></div>
+    <div style="display:flex;gap:var(--s2)"><a id=adminlink class=hide href="/admin" style="text-decoration:none"><button class=primary>Admin dashboard</button></a><button class=btn-stable onclick="load(this)">Refresh</button><button class=btn-stable onclick="logout(this)">Sign out</button></div>
   </header>
 
   <div id=statuspanel class="panel hide"></div>
@@ -105,14 +130,14 @@ tr:last-child td{border-bottom:0}
   <section class=panel id=keypanel aria-labelledby=keys-h>
     <h2 id=keys-h>api keys</h2>
     <div class=row style="align-items:end">
-      <div><label for=keyname>new key name</label><input id=keyname placeholder="e.g. laptop"></div>
-      <div><button class=primary id=mintbtn onclick="mint(this)">Create key</button></div>
+      <div><label for=keyname>new key name</label><input id=keyname placeholder="e.g. laptop" autocapitalize=none autocorrect=off enterkeyhint=done></div>
+      <div><button class="primary btn-stable" id=mintbtn onclick="mint(this)">Create key</button></div>
     </div>
     <div id=newkey class="hide panel" style="margin:var(--s3) 0 var(--s3)">
       <h2>copy this key now — shown once, never stored</h2>
       <div class=keybox>
         <div class=code id=newkeyval></div>
-        <button type=button onclick="copyText($('#newkeyval').textContent,this)">Copy key</button>
+        <button type=button class=btn-stable onclick="copyText($('#newkeyval').textContent,this)">Copy key</button>
       </div>
     </div>
     <table class=min><thead><tr><th>key</th><th>created</th><th>status</th><th></th></tr></thead><tbody id=keys></tbody></table>
@@ -124,18 +149,18 @@ tr:last-child td{border-bottom:0}
   </section>
 </div>
 
-<div id=toast class="toast hide" role=status aria-live=polite>
+<div id=toast class=toast data-open=false aria-hidden=true role=status aria-live=polite>
   <span id=toastmsg style="flex:1"></span>
   <button type=button aria-label="Dismiss notification" onclick="hideToast()">×</button>
 </div>
 
-<div id=modal class="modal-backdrop hide" role=dialog aria-modal=true aria-labelledby=mtitle>
+<div id=modal class=modal-backdrop data-open=false aria-hidden=true role=dialog aria-modal=true aria-labelledby=mtitle>
   <div class=modal>
     <h2 id=mtitle>Confirm</h2>
     <div id=mbody></div>
     <div class=modal-foot>
       <button type=button id=mcancel onclick="closeModal()">Cancel</button>
-      <button type=button id=mok class=danger>Revoke</button>
+      <button type=button id=mok class="danger btn-stable">Revoke</button>
     </div>
   </div>
 </div>
@@ -150,12 +175,20 @@ let toastTimer=null, lastFocus=null, modalAction=null;
 const announce=(m,kind='')=>{
   $('#announcer').textContent=m;
   if(!m)return;
+  const t=$('#toast');
   $('#toastmsg').textContent=m;
-  $('#toast').className='toast'+(kind?' '+kind:'');
+  t.className='toast'+(kind?' '+kind:'');
+  t.dataset.open='true';
+  t.setAttribute('aria-hidden','false');
   clearTimeout(toastTimer);
   toastTimer=setTimeout(hideToast,kind==='err'?6000:3500);
 };
-function hideToast(){clearTimeout(toastTimer);$('#toast').classList.add('hide')}
+function hideToast(){
+  clearTimeout(toastTimer);
+  const t=$('#toast');
+  t.dataset.open='false';
+  t.setAttribute('aria-hidden','true');
+}
 let csrf='', me=null;
 
 async function withBusy(btn,label,fn){
@@ -191,18 +224,22 @@ function openModal({title,bodyHtml,confirmLabel='Confirm',onConfirm,triggerEl}){
   $('#mbody').innerHTML=bodyHtml;
   const ok=$('#mok'); ok.textContent=confirmLabel; ok.disabled=false;
   modalAction=onConfirm;
-  $('#modal').classList.remove('hide');
+  const m=$('#modal');
+  m.dataset.open='true';
+  m.setAttribute('aria-hidden','false');
   ok.focus();
 }
 function closeModal(){
-  $('#modal').classList.add('hide');
+  const m=$('#modal');
+  m.dataset.open='false';
+  m.setAttribute('aria-hidden','true');
   modalAction=null;
   if(lastFocus&&typeof lastFocus.focus==='function')lastFocus.focus();
   lastFocus=null;
 }
 $('#mok').addEventListener('click',async()=>{if(modalAction)await withBusy($('#mok'),'Working…',modalAction)});
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classList.contains('hide'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').dataset.open==='true')closeModal()});
 
 async function api(path,opts={}){
   const headers={'Content-Type':'application/json',...(opts.headers||{})};
@@ -218,7 +255,8 @@ function showApp(){$('#login').classList.add('hide');$('#app').classList.remove(
 
 async function load(btn){
   return withBusy(btn,'Refreshing…',async()=>{
-    me=await api('/api/me'); csrf=me.csrf; showApp();
+    me=await api('/api/me'); csrf=me.csrf;
+    const usage=await api('/api/usage');
     const u=me.user, c=me.cycle;
     $('#meta').textContent=`${u.email} · ${u.status} · updated ${new Date().toLocaleTimeString()}`;
     $('#adminlink').classList.toggle('hide', !u.is_admin);
@@ -254,11 +292,11 @@ async function load(btn){
     }
 
     renderKeys(me.keys||[]);
-    const usage=await api('/api/usage');
     $('#logs').innerHTML=usage.logs.map(l=>`<tr>
       <td class=num data-l=time>${esc(dt(l.ts))}</td><td data-l=key>${esc(l.key_name||'—')}</td>
       <td data-l=model>${esc(l.model||'—')}</td><td class=num data-l=tokens>${n(l.total_tokens)}</td>
       <td data-l=status><span class="tag ${l.status<400?'on':'off'}">${l.status}</span></td></tr>`).join('')||'<tr><td colspan=5 class=mut>no requests yet</td></tr>';
+    showApp();
     if(btn)announce('Portal refreshed','ok');
   });
 }
