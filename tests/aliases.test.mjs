@@ -53,6 +53,11 @@ test("model aliases, live upstream meta options, and whitelist enforcement", asy
   const chain2 = await a.post("/admin/api/aliases", { alias: "model-a", target: "model-b" });
   assert.equal(chain2.status, 400);
 
+  // Reject alias name colliding with an existing upstream model (even when not referenced by another alias)
+  const upstreamConflict = await a.post("/admin/api/aliases", { alias: "model-c", target: "model-a" });
+  assert.equal(upstreamConflict.status, 400);
+  assert.match(upstreamConflict.json?.error || "", /conflicts with an existing upstream model/i);
+
   // Mint key allowed on model-a only and key allowed on model-b only
   const keyA = await a.post("/admin/api/keys", {
     name: "alias-a", quota_tokens: 100000, quota_period: "lifetime", allowed_models: ["model-a"],
@@ -114,4 +119,24 @@ test("model aliases, live upstream meta options, and whitelist enforcement", asy
   const adminHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   assert.ok(!adminHtml.includes("delAlias('${esc("), "delAlias must use data-alias instead of JS string interpolation");
   assert.ok(adminHtml.includes("this.dataset.alias"));
+
+  // TPS single-deduct: admit() takes 1 token and reports tpsPreTaken=1 so proxyRequest()
+  // only takes the remaining (reservedInput - 1) instead of double-deducting 1 + reservedInput.
+  const tpsKey = await a.post("/admin/api/keys", {
+    name: "tps-single-deduct", quota_tokens: 100000, quota_period: "lifetime",
+    tps: 25, allowed_models: ["model-a"],
+  });
+  assert.equal(tpsKey.status, 201, tpsKey.text);
+  const tpsRes = await request(base, "/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${tpsKey.json.key}` },
+    // system("ok") + " " + 77 chars = 80 chars -> estimateTokens = ceil(80 / 4) = 20 tokens -> 25 - 20 = 5 remaining
+    body: {
+      model: "model-a", max_tokens: 16,
+      messages: [{ role: "system", content: "ok" }, { role: "user", content: "a".repeat(77) }],
+    },
+  });
+  assert.equal(tpsRes.status, 200, tpsRes.text);
+  const tpsRem = Number(tpsRes.headers.get("x-ratelimit-remaining"));
+  assert.ok(Number.isFinite(tpsRem) && tpsRem >= 5, `expected x-ratelimit-remaining >= 5 (no double-deduct), got ${tpsRem}`);
 });
