@@ -1,4 +1,3 @@
-# 9rkeys-gateway — Caddy config
 #
 # SSE is the whole point, so three things are load-bearing:
 #   1. `flush_interval -1`        — flush after every write, no buffering
@@ -28,7 +27,23 @@
 	# default_sni Caddy has no cert to present and the handshake dies with
 	# "tlsv1 alert internal error". This makes the IP cert the default.
 	default_sni 127.0.0.1
+	# Keep the loopback Cloudflare listener serving plain HTTP instead of
+	# redirecting to a TLS listener the tunnel cannot reach.
+	auto_https disable_redirects
 	admin off
+
+	# Error logs (upstream dial failures, handler panics) print request.uri too.
+	# Same redaction as the access log below: never persist an OAuth code/state.
+	log default {
+		format filter {
+			fields {
+				request>uri query {
+					delete code
+					delete state
+				}
+			}
+		}
+	}
 }
 
 # The routes themselves, shared by both listeners so they can never drift apart.
@@ -45,7 +60,10 @@
 				write_timeout 10m
 				dial_timeout 5s
 			}
-			header_up X-Forwarded-For {remote_host}
+			# Overwrite any client-supplied copy. The gateway trusts this header
+			# only from Caddy's peer address (TRUST_PROXY_CIDRS).
+			header_up X-9Rkeys-Client-IP {args[0]}
+			header_up X-Forwarded-For {args[0]}
 		}
 		# deliberately no `encode` here
 	}
@@ -58,6 +76,8 @@
 			transport http {
 				dial_timeout 5s
 			}
+			header_up X-9Rkeys-Client-IP {args[0]}
+			header_up X-Forwarded-For {args[0]}
 		}
 	}
 
@@ -70,23 +90,39 @@
 
 	log {
 		output stdout
-		format console
+		# /auth/google/callback carries ?code= and ?state= in its query string and
+		# Caddy's access log records the full URI. Strip both before they land on
+		# disk: an authorization code is single-use but still a live credential in
+		# the seconds between redirect and exchange, and the state is the CSRF token.
+		format filter {
+			wrap console
+			fields {
+				request>uri query {
+					delete code
+					delete state
+				}
+			}
+		}
 	}
 }
 
 # ── tailnet / local HTTPS ────────────────────────────────────────────────────
+# Direct clients: Caddy overwrites the dedicated client-IP header with the TCP
+# peer address, so a client-supplied copy can never reach the gateway.
 https://127.0.0.1:8443, https://gateway.example.com:8443 {
 	# Explicit IP site addresses: a bare `:8443` has no name to issue a cert for,
 	# so the handshake fails with "tlsv1 alert internal error". Listing the IPs
 	# makes Caddy mint IP-SAN certs from its internal CA.
 	tls internal
-	import 9rkeys
+	import 9rkeys {remote_host}
 }
 
-# ── plain HTTP fallback ──────────────────────────────────────────────────────
-# The Cloudflare tunnel actually arrives on the TLS listener above (it uses HTTPS
-# to :9443 with no SNI), so this is only for a tunnel configured with
-# `service: http://localhost:80`. Catch-all so any Host matches.
+# ── Cloudflare tunnel listener ───────────────────────────────────────────────
+# cloudflared is local and Cloudflare overwrites CF-Connecting-IP. This listener
+# is published loopback-only in docker-compose so a tailnet client cannot spoof
+# that header. Point the tunnel at http://127.0.0.1:80 (not the TLS listener) if
+# you need per-client throttling behind Cloudflare. Verify the production
+# cloudflared origin before replacing an existing 9443 configuration.
 http://:80 {
-	import 9rkeys
+	import 9rkeys {http.request.header.CF-Connecting-IP}
 }

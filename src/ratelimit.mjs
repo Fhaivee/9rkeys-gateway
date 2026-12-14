@@ -37,8 +37,9 @@ export class TokenBucket {
 }
 
 export class WindowCounter {
-  constructor() {
+  constructor({ maxEntries = Infinity } = {}) {
     this.wins = new Map(); // keyId -> {count, resetAt, limit}
+    this.maxEntries = maxEntries;
   }
 
   // Fixed window per minute, anchored to the key's FIRST request rather than to
@@ -49,6 +50,10 @@ export class WindowCounter {
     const winSize = 60_000;
     let w = this.wins.get(keyId);
     if (!w || w.limit !== limit || now >= w.resetAt) {
+      if (!w && this.wins.size >= this.maxEntries) {
+        const oldest = this.wins.keys().next().value;
+        if (oldest !== undefined) this.wins.delete(oldest);
+      }
       w = { count: 0, resetAt: now + winSize, limit };
       this.wins.set(keyId, w);
     }

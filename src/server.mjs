@@ -1,21 +1,32 @@
 // server.mjs — 9rkeys-gateway. OpenAI-compatible proxy in front of 9router,
-// plus an admin dashboard with per-key quota and TPS enforcement.
+// admin dashboard, Google customer portal and shared per-account quotas.
 //
 //   node src/server.mjs
 //
-// Hot path: /v1/* → validate key → quota → rate limit → proxy → account.
-// Admin:    /admin/*  (session cookie)
+// Hot path: /v1/* → key/account gate → synchronous reservation → proxy → settle.
+// Admin:    /admin/*    (legacy admin cookie, separate authority)
+// Customer: /api/*      (opaque Google session cookie)
 
 import { createServer } from "node:http";
-import { readFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 
-import { getKeyByHash, listKeys, getKeyById, insertKey, updateKey, deleteKey,
-         usageFor, periodKey, recentLogs, dailySeries, allowedSet, pruneLog } from "./db.mjs";
-import { buckets, windows } from "./ratelimit.mjs";
-import { proxyRequest, reserved, reserve, release } from "./proxy.mjs";
+import {
+  getKeyByHash, getKeyById, listKeys, listUserKeys, insertKey, updateKey,
+  deleteKey, revokeUserKey, usageFor, periodKey, recentLogs, dailySeries,
+  allowedSet, modelsArray, pruneLog, pruneOAuthTransactions,
+  getUserById, listUsers, setUserStatus, upsertGoogleUser,
+  getPlan, listPlans, createPlan, updatePlan,
+  approveUser, ensureCurrentCycle, schedulePlan, listUserCycles, getLatestCycle,
+  createSession, getSession, revokeSession, hashToken,
+  createOAuthTransaction, takeOAuthTransaction,
+} from "./db.mjs";
+import { buckets, windows, WindowCounter } from "./ratelimit.mjs";
+import { proxyRequest, reserved as importedReserved, reserve, release } from "./proxy.mjs";
+import { estimateRequest } from "./estimate.mjs";
+import { clientIp, parseTrustedProxies } from "./net.mjs";
 import * as auth from "./auth.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -23,26 +34,18 @@ const PORT = Number(process.env.PORT || 9100);
 mkdirSync(join(HERE, "..", "data"), { recursive: true });
 
 const MAX_BODY = Number(process.env.MAX_BODY_BYTES || 32 * 1024 * 1024);
+const PUBLIC_DIR = join(HERE, "..", "public");
 
-// The master key's own whitelist, mirrored here so /v1/models can be filtered and
-// so a key can never be granted something the master key cannot reach anyway.
-// Empty/unset = no ceiling imposed by the gateway (9router still enforces its own).
-// 9router/the commandcode upstream injects a ~7.4k-token coding-agent system
-// prompt whenever the request has no system message of its own (measured:
-// prompt_tokens 7596 with none, 32 with any). That bill lands on the customer's
-// quota. Unless disabled, add a minimal system message so the injection is
-// suppressed and the customer pays only for what they sent.
 const INJECT_SYSTEM = (process.env.INJECT_SYSTEM_PROMPT || "on").toLowerCase() !== "off";
 const MINIMAL_SYSTEM_PROMPT = process.env.MINIMAL_SYSTEM_PROMPT || "You are a helpful assistant.";
 
-// returns a Buffer, rewritten only when a system message was actually added
 function ensureSystemMessage(bodyBuf) {
   if (!INJECT_SYSTEM || !bodyBuf?.length) return bodyBuf;
   let j;
   try { j = JSON.parse(bodyBuf.toString("utf8")); } catch { return bodyBuf; }
   if (!j || typeof j !== "object") return bodyBuf;
   const msgs = Array.isArray(j.messages) ? j.messages : null;
-  if (!msgs) return bodyBuf;                       // /v1/completions uses `prompt`
+  if (!msgs) return bodyBuf;
   if (msgs.some((m) => m && (m.role === "system" || m.role === "developer"))) return bodyBuf;
   j.messages = [{ role: "system", content: MINIMAL_SYSTEM_PROMPT }, ...msgs];
   return Buffer.from(JSON.stringify(j), "utf8");
@@ -51,25 +54,47 @@ function ensureSystemMessage(bodyBuf) {
 const MASTER_ALLOWED = new Set(
   (process.env.MASTER_ALLOWED_MODELS || "").split(",").map((m) => m.trim()).filter(Boolean),
 );
-
-// Reserved tokens held while a request is in flight. Before the system-prompt
-// fix this had to be 8000 because the upstream injected a ~7.4k agent prompt into
-// every call; now a typical request is a few hundred tokens.
+const MASTER_SET = MASTER_ALLOWED.size ? MASTER_ALLOWED : null;
 const QUOTA_RESERVE_FLOOR = Number(process.env.QUOTA_RESERVE_FLOOR || 500);
-const avgCost = new Map(); // keyId -> observed tokens per request
-const learnCost = (id, total) => {
+const safeInt = (name, fallback, min = 1) => {
+  const n = Number(process.env[name] ?? fallback);
+  if (!Number.isSafeInteger(n) || n < min) throw new Error(`${name} must be a safe integer >= ${min}`);
+  return n;
+};
+const DEFAULT_OUTPUT_TOKEN_BOUND = safeInt("DEFAULT_OUTPUT_TOKEN_BOUND", 8192);
+const MAX_OUTPUT_TOKEN_BOUND = safeInt("MAX_OUTPUT_TOKEN_BOUND", 131072);
+if (MAX_OUTPUT_TOKEN_BOUND < DEFAULT_OUTPUT_TOKEN_BOUND) {
+  throw new Error("MAX_OUTPUT_TOKEN_BOUND must be >= DEFAULT_OUTPUT_TOKEN_BOUND");
+}
+const ADMIN_LOGIN_RPM = safeInt("ADMIN_LOGIN_RPM", 10);
+const TRUSTED_PROXIES = parseTrustedProxies();
+const loginWindows = new WindowCounter({ maxEntries: 5000 });
+const SUPPORTED_MODEL_ROUTES = new Set([
+  "/v1/chat/completions", "/v1/completions", "/v1/responses", "/v1/embeddings",
+]);
+
+const avgCost = new Map();
+const learnCost = (owner, total) => {
   if (!total) return;
-  const prev = avgCost.get(id) || 0;
-  avgCost.set(id, prev ? Math.round(prev * 0.7 + total * 0.3) : total);
+  const prev = avgCost.get(owner) || 0;
+  avgCost.set(owner, prev ? Math.round(prev * 0.7 + total * 0.3) : total);
 };
 
-// effective allowed set for a key: its own list intersected with the master ceiling.
-// null = unrestricted (subject only to the master ceiling).
-function effectiveModels(key) {
-  const own = allowedSet(key);
-  if (!own) return MASTER_ALLOWED.size ? MASTER_ALLOWED : null;
-  if (!MASTER_ALLOWED.size) return own;
-  return new Set([...own].filter((m) => MASTER_ALLOWED.has(m)));
+function intersectModels(a, b) {
+  if (!a) return b ? new Set(b) : null;
+  if (!b) return new Set(a);
+  return new Set([...a].filter((m) => b.has(m)));
+}
+const planModels = (cycle) => allowedSet(cycle);
+const keyModels = (key) => allowedSet(key);
+function accountAllowed(cycle, key) {
+  return intersectModels(intersectModels(planModels(cycle), MASTER_SET), keyModels(key));
+}
+function legacyAllowed(key) {
+  return intersectModels(keyModels(key), MASTER_SET);
+}
+function modelsForCycle(cycle) {
+  return intersectModels(planModels(cycle), MASTER_SET);
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
@@ -78,17 +103,27 @@ const json = (res, status, obj, extra = {}) => {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(body), ...extra });
   res.end(body);
 };
-
-// OpenAI-shaped error, so any SDK surfaces it correctly
 const oaiError = (res, status, message, type = "invalid_request_error", extra = {}) =>
   json(res, status, { error: { message, type, param: null, code: null } }, extra);
 
-// accepts ["a","b"] or "a, b" or null/[] -> JSON string for the DB, or null
 const normModels = (v) => {
   if (v == null) return null;
   const arr = Array.isArray(v) ? v : String(v).split(",");
   const clean = [...new Set(arr.map((x) => String(x).trim()).filter(Boolean))];
   return clean.length ? JSON.stringify(clean) : null;
+};
+const normModelsArray = (v) => {
+  if (v == null) return null;
+  const arr = Array.isArray(v) ? v : String(v).split(",");
+  const clean = [...new Set(arr.map((x) => String(x).trim()).filter(Boolean))];
+  return clean.length ? clean : null;
+};
+const assertPlanModelsAllowed = (models) => {
+  if (!models || !MASTER_ALLOWED.size) return;
+  const outside = models.filter((m) => !MASTER_ALLOWED.has(m));
+  if (outside.length) {
+    throw Object.assign(new Error(`models outside MASTER_ALLOWED_MODELS: ${outside.join(", ")}`), { status: 400 });
+  }
 };
 
 const readBody = (req) => new Promise((resolve, reject) => {
@@ -101,12 +136,59 @@ const readBody = (req) => new Promise((resolve, reject) => {
   req.on("end", () => resolve(Buffer.concat(chunks)));
   req.on("error", reject);
 });
+async function readJson(req) {
+  const body = await readBody(req);
+  if (!body.length) return {};
+  try {
+    const j = JSON.parse(body.toString("utf8"));
+    return j && typeof j === "object" ? j : {};
+  } catch { throw Object.assign(new Error("invalid JSON body"), { status: 400 }); }
+}
+
+const safeKey = (k) => ({
+  id: k.id, name: k.name, prefix: k.key_prefix, active: !!k.active,
+  created_at: k.created_at, expires_at: k.expires_at,
+  quota_tokens: k.quota_tokens, quota_period: k.quota_period,
+  tps: k.tps, rpm: k.rpm, note: k.note,
+  allowed_models: modelsArray(k), user_id: k.user_id ?? null,
+});
+const safeUser = (u) => ({
+  id: u.id, email: u.email, name: u.name, picture: u.picture, status: u.status,
+  is_admin: !!u.is_admin,
+  created_at: u.created_at, approved_at: u.approved_at, anchor_at: u.anchor_at,
+  anchor_day: u.anchor_day, cycle_timezone: u.cycle_timezone,
+  current_plan_id: u.current_plan_id, next_plan_id: u.next_plan_id,
+});
+const planView = (p) => ({
+  id: p.id, name: p.name, active: !!p.active, current_version: p.current_version,
+  monthly_token_allowance: p.monthly_token_allowance,
+  allowed_models: modelsArray(p), rpm: p.rpm,
+  created_at: p.created_at, updated_at: p.updated_at,
+});
+const cycleView = (c) => ({
+  id: c.id, cycle_index: c.cycle_index, period_start: c.period_start, period_end: c.period_end,
+  plan_id: c.plan_id, plan_version: c.plan_version,
+  monthly_token_allowance: c.monthly_token_allowance,
+  allowed_models: modelsArray(c), rpm: c.rpm,
+  input_tokens: c.input_tokens, output_tokens: c.output_tokens,
+  total_tokens: c.total_tokens, requests: c.requests,
+  estimated_tokens: c.estimated_tokens,
+  remaining: Math.max(0, c.monthly_token_allowance - c.total_tokens),
+});
+const statusCopy = (status) => ({
+  pending: "Account pending admin approval.",
+  suspended: "This account is suspended.",
+  rejected: "This account was rejected.",
+  expired: "This account has expired.",
+}[status] || null);
 
 // ── gateway auth + gates ────────────────────────────────────────────────────
+// Cheap authentication only. The quota reservation is deliberately made later,
+// after the body is read and the output bound is known.
 async function authorize(req) {
   const h = req.headers.authorization || "";
   const raw = h.startsWith("Bearer ") ? h.slice(7).trim() : (req.headers["x-api-key"] || "").trim();
-  if (!raw) return { error: { status: 401, message: "Missing API key. Pass it as 'Authorization: Bearer sk-gw-…'" } };
+  if (!raw) return { error: { status: 401, message: "Missing API key. Pass it as 'Authorization: Bearer ***'" } };
 
   const key = getKeyByHash(auth.hashKey(raw));
   if (!key) return { error: { status: 401, message: "Invalid API key." } };
@@ -114,89 +196,187 @@ async function authorize(req) {
   if (key.expires_at && Date.parse(key.expires_at) < Date.now())
     return { error: { status: 403, message: "This API key has expired." } };
 
-  // RPM first: cheapest gate
-  const rpm = windows.hit(key.id, key.rpm);
-  if (!rpm.ok) return { error: { status: 429, message: `Rate limit reached: ${key.rpm} requests/minute.`,
-    headers: { "retry-after": String(rpm.retryAfter), "x-ratelimit-limit": String(key.rpm), "x-ratelimit-remaining": "0" } } };
-
-  // Hard quota, checked AND reserved in one synchronous step. The reservation is
-  // what makes it correct: checking alone let N concurrent callers all read the same
-  // stored total before any of them wrote (measured: 5 parallel on a 1,000-token key
-  // burned 38,285 tokens, every one HTTP 200).
-  //
-  // The cost of a request cannot be known before the upstream answers — 9router
-  // injects a system prompt, so a 2-token client message still bills ~7.6k prompt
-  // tokens. We therefore reserve max(body estimate, per-key observed average,
-  // QUOTA_RESERVE_FLOOR) and correct it on completion.
-  if (key.quota_tokens) {
-    const u = usageFor(key.id, periodKey(key.quota_period));
-    const hold = Math.max(reserved(key.id), 0);
-    if (u.total_tokens + hold >= key.quota_tokens) {
-      return { error: { status: 429,
-        message: `Token quota exhausted: ${u.total_tokens}/${key.quota_tokens} tokens used (${key.quota_period}).`,
-        headers: { "x-quota-limit": String(key.quota_tokens), "x-quota-used": String(u.total_tokens) } } };
-    }
-    const est = Math.max(QUOTA_RESERVE_FLOOR, avgCost.get(key.id) || 0);
-    if (u.total_tokens + hold + est > key.quota_tokens) {
-      // this one request alone would blow the cap; refuse rather than overshoot
-      return { error: { status: 429,
-        message: `Token quota would be exceeded by this request (${u.total_tokens + hold + est}/${key.quota_tokens} projected).`,
-        headers: { "x-quota-limit": String(key.quota_tokens), "x-quota-used": String(u.total_tokens) } } };
-    }
-    reserve(key.id, est);
-    return { key, reservedTokens: est };
+  if (key.user_id) {
+    const user = getUserById(key.user_id);
+    if (!user) return { error: { status: 403, message: "This key has no active account." } };
+    const blocked = statusCopy(user.status);
+    if (blocked) return { error: { status: 403, message: blocked } };
   }
+  return { key };
+}
+
+// Re-read status/cycle after the async body read, before validating models.
+function prepareGate(key) {
+  const fresh = getKeyById(key.id);
+  if (!fresh) return { error: { status: 401, message: "Invalid API key." } };
+  if (!fresh.active) return { error: { status: 403, message: "This API key is disabled." } };
+  if (fresh.expires_at && Date.parse(fresh.expires_at) < Date.now())
+    return { error: { status: 403, message: "This API key has expired." } };
+
+  if (!fresh.user_id) {
+    return { key: fresh, kind: "legacy", owner: `legacy:${fresh.id}`, allow: legacyAllowed(fresh) };
+  }
+  const user = getUserById(fresh.user_id);
+  if (!user) return { error: { status: 403, message: "This key has no active account." } };
+  const blocked = statusCopy(user.status);
+  if (blocked) return { error: { status: 403, message: blocked } };
+  const cycle = ensureCurrentCycle(user);
+  if (!cycle) return { error: { status: 403, message: "This account has no active billing cycle." } };
+  const owner = `acct:${user.id}:${cycle.id}`;
+  return { key: fresh, user, cycle, kind: "account", owner, userId: user.id, cycleId: cycle.id,
+    allow: accountAllowed(cycle, fresh) };
+}
+
+// Synchronous check-and-reserve. `estimate` already contains a conservative
+// input bound plus the requested (or default-bounded) output.
+function admit(prepared, estimate) {
+  const key = prepared.key;
+  const owner = prepared.owner;
+  const est = Math.max(QUOTA_RESERVE_FLOOR, avgCost.get(owner) || 0, estimate.holdTokens);
+
+  if (prepared.kind === "legacy") {
+    const rpm = windows.hit(owner, key.rpm);
+    if (!rpm.ok) return { error: { status: 429, message: `Rate limit reached: ${key.rpm} requests/minute.`,
+      headers: { "retry-after": String(rpm.retryAfter), "x-ratelimit-limit": String(key.rpm), "x-ratelimit-remaining": "0" } } };
+    if (key.tps && !buckets.take(key.id, key.tps, 1).ok) {
+      return { error: { status: 429, message: `Rate limit reached: ${key.tps} tokens/second.`,
+        headers: { "retry-after": "1", "x-ratelimit-remaining": "0" } } };
+    }
+    if (key.quota_tokens) {
+      const u = usageFor(key.id, periodKey(key.quota_period));
+      const hold = Math.max(0, importedReserved(owner));
+      if (u.total_tokens + hold >= key.quota_tokens) {
+        return { error: { status: 429,
+          message: `Token quota exhausted: ${u.total_tokens}/${key.quota_tokens} tokens used (${key.quota_period}).`,
+          headers: { "x-quota-limit": String(key.quota_tokens), "x-quota-used": String(u.total_tokens) } } };
+      }
+      if (u.total_tokens + hold + est > key.quota_tokens) {
+        return { error: { status: 429,
+          message: `Token quota would be exceeded by this request (${u.total_tokens + hold + est}/${key.quota_tokens} projected).`,
+          headers: { "x-quota-limit": String(key.quota_tokens), "x-quota-used": String(u.total_tokens) } } };
+      }
+      reserve(owner, est);
+    }
+    return { ...prepared, key, reservedTokens: key.quota_tokens ? est : 0, inputTokens: estimate.inputTokens };
+  }
+
+  const cycle = prepared.cycle;
+  const rpm = windows.hit(`acct:${prepared.userId}`, cycle.rpm);
+  if (!rpm.ok) return { error: { status: 429,
+    message: `Account rate limit reached: ${cycle.rpm} requests/minute.`,
+    headers: { "retry-after": String(rpm.retryAfter), "x-ratelimit-limit": String(cycle.rpm), "x-ratelimit-remaining": "0" } } };
   if (key.tps && !buckets.take(key.id, key.tps, 1).ok) {
     return { error: { status: 429, message: `Rate limit reached: ${key.tps} tokens/second.`,
       headers: { "retry-after": "1", "x-ratelimit-remaining": "0" } } };
   }
-  return { key, rpmRemaining: rpm.remaining };
+
+  const used = cycle.total_tokens;
+  const allowance = cycle.monthly_token_allowance;
+  const hold = Math.max(0, importedReserved(owner));
+  if (used + hold >= allowance) {
+    return { error: { status: 429,
+      message: `Account token allowance exhausted: ${used}/${allowance} tokens used this cycle.`,
+      headers: { "x-quota-limit": String(allowance), "x-quota-used": String(used),
+        "x-cycle-reset": cycle.period_end } } };
+  }
+  if (used + hold + est > allowance) {
+    return { error: { status: 429,
+      message: `Account token allowance would be exceeded by this request (${used + hold + est}/${allowance} projected).`,
+      headers: { "x-quota-limit": String(allowance), "x-quota-used": String(used),
+        "x-cycle-reset": cycle.period_end } } };
+  }
+  reserve(owner, est);
+  return { ...prepared, key, cycle, reservedTokens: est, inputTokens: estimate.inputTokens };
+}
+
+// ── account views ───────────────────────────────────────────────────────────
+function accountView(user, { roll = false } = {}) {
+  let cycle = getLatestCycle(user.id);
+  if (roll && user.status === "active") cycle = ensureCurrentCycle(user) || cycle;
+  if (!cycle) return { user: safeUser(user), cycle: null, plan: null, allowed_models: null, remaining: null };
+  const plan = getPlan(cycle.plan_id);
+  const models = modelsForCycle(cycle);
+  return {
+    user: safeUser(user), cycle: cycleView(cycle),
+    plan: plan ? { id: plan.id, name: plan.name, version: cycle.plan_version } : null,
+    allowed_models: models ? [...models] : null,
+    remaining: Math.max(0, cycle.monthly_token_allowance - cycle.total_tokens),
+  };
+}
+
+function adminKeyRows() {
+  return listKeys().map((k) => {
+    const u = usageFor(k.id, periodKey(k.quota_period));
+    const user = k.user_id ? getUserById(k.user_id) : null;
+    return {
+      ...safeKey(k), user_email: user?.email ?? null,
+      used_tokens: u.total_tokens, used_input: u.input_tokens, used_output: u.output_tokens,
+      used_requests: u.requests,
+      pct: k.quota_tokens ? Math.min(100, Math.round((u.total_tokens / k.quota_tokens) * 100)) : null,
+    };
+  });
+}
+
+// ── admin authority ─────────────────────────────────────────────────────────
+// Two independent authorities: the legacy password session, and a Google
+// account whose pinned user row (immutable id/google_sub, never the email) is
+// flagged is_admin. The Google path re-reads the user row on every request, so
+// removing the role or suspending the account revokes access immediately.
+const ADMIN_DENIED_STATUS = new Set(["suspended", "rejected", "expired"]);
+function adminAuthority(req) {
+  const legacy = auth.readSession(req.headers.cookie);
+  if (legacy) return { kind: "legacy", csrf: legacy.csrf, session: legacy };
+  const token = auth.userTokenFrom(req);
+  if (!token) return null;
+  const s = getSession(token);
+  if (!s?.user || s.user.is_admin !== 1) return null;
+  const createdAt = Date.parse(s.session.created_at);
+  if (!Number.isFinite(createdAt) || Date.now() >= createdAt + 12 * 3600_000) return null;
+  if (ADMIN_DENIED_STATUS.has(s.user.status)) return null;
+  return { kind: "google", csrf: s.session.csrf_token, session: s.session, user: s.user, token };
 }
 
 // ── admin API ───────────────────────────────────────────────────────────────
-async function adminApi(req, res, url) {
+async function adminApi(req, res, url, session) {
   const p = url.pathname;
-  const body = req.method === "POST" || req.method === "PATCH" ? await readBody(req) : null;
-  const payload = body && body.length ? JSON.parse(body.toString("utf8") || "{}") : {};
+  const method = req.method;
 
-  if (p === "/admin/api/keys" && req.method === "GET") {
-    return json(res, 200, listKeys().map((k) => {
-      const u = usageFor(k.id, periodKey(k.quota_period));
-      return {
-        id: k.id, name: k.name, prefix: k.key_prefix, active: !!k.active,
-        created_at: k.created_at, expires_at: k.expires_at,
-        quota_tokens: k.quota_tokens, quota_period: k.quota_period,
-        tps: k.tps, rpm: k.rpm, note: k.note,
-        allowed_models: k.allowed_models ? JSON.parse(k.allowed_models) : null,
-        used_tokens: u.total_tokens, used_input: u.input_tokens, used_output: u.output_tokens,
-        used_requests: u.requests,
-        pct: k.quota_tokens ? Math.min(100, Math.round((u.total_tokens / k.quota_tokens) * 100)) : null,
-      };
-    }));
+  if (method !== "GET" && method !== "HEAD" && !auth.mutationAllowed(req, session.csrf)) {
+    return json(res, 403, { error: "invalid CSRF token or origin" });
   }
 
-  if (p === "/admin/api/keys" && req.method === "POST") {
+  const payload = (method === "POST" || method === "PATCH" || method === "PUT") ? await readJson(req) : {};
+
+  if (p === "/admin/api/session" && method === "GET") return json(res, 200, { ok: true, csrf: session.csrf });
+  if (p === "/admin/api/meta") return json(res, 200, { master_allowed: [...MASTER_ALLOWED] });
+
+  if (p === "/admin/api/keys" && method === "GET") return json(res, 200, adminKeyRows());
+
+  if (p === "/admin/api/keys" && method === "POST") {
     const { raw, hash, prefix } = auth.mintKey();
+    const owner = payload.user_id ? getUserById(payload.user_id) : null;
+    if (payload.user_id && !owner) return json(res, 400, { error: "user not found" });
     const k = {
-      id: randomUUID(), name: payload.name || "unnamed", key_hash: hash, key_prefix: prefix,
-      active: true, created_at: new Date().toISOString(),
+      id: randomUUID(), name: String(payload.name || "unnamed").slice(0, 120),
+      key_hash: hash, key_prefix: prefix, active: true, created_at: new Date().toISOString(),
       expires_at: payload.expires_at || null,
-      quota_tokens: payload.quota_tokens ?? null,
+      quota_tokens: owner ? null : (payload.quota_tokens ?? null),
       quota_period: payload.quota_period || "lifetime",
-      tps: payload.tps ?? null, rpm: payload.rpm ?? null, note: payload.note ?? null,
+      tps: payload.tps ?? null, rpm: owner ? null : (payload.rpm ?? null),
+      note: payload.note ?? null,
       allowed_models: normModels(payload.allowed_models),
+      user_id: owner?.id ?? null,
     };
     insertKey(k);
-    // the only time the plaintext key is ever returned
     return json(res, 201, { id: k.id, name: k.name, key: raw, prefix });
   }
 
-  const m = p.match(/^\/admin\/api\/keys\/([\w-]+)$/);
-  if (m) {
-    const id = m[1];
+  const km = p.match(/^\/admin\/api\/keys\/([\w-]+)$/);
+  if (km) {
+    const id = km[1];
     const existing = getKeyById(id);
     if (!existing) return json(res, 404, { error: "key not found" });
-    if (req.method === "PATCH") {
+    if (method === "PATCH") {
       updateKey(id, {
         name: payload.name ?? existing.name,
         active: payload.active ?? !!existing.active,
@@ -205,38 +385,219 @@ async function adminApi(req, res, url) {
         quota_period: payload.quota_period ?? existing.quota_period,
         tps: payload.tps === undefined ? existing.tps : payload.tps,
         rpm: payload.rpm === undefined ? existing.rpm : payload.rpm,
-        allowed_models: payload.allowed_models === undefined
-          ? existing.allowed_models : normModels(payload.allowed_models),
+        allowed_models: payload.allowed_models === undefined ? existing.allowed_models : normModels(payload.allowed_models),
         note: payload.note === undefined ? existing.note : payload.note,
       });
-      buckets.drop(id); windows.drop(id); // limits apply immediately, no restart
+      buckets.drop(id); windows.drop(id);
       return json(res, 200, { ok: true });
     }
-    if (req.method === "DELETE") {
+    if (method === "DELETE") {
       deleteKey(id); buckets.drop(id); windows.drop(id);
       return json(res, 200, { ok: true });
     }
   }
 
-  if (p === "/admin/api/meta") {
-    return json(res, 200, { master_allowed: [...MASTER_ALLOWED] });
+  if (p === "/admin/api/plans" && method === "GET") return json(res, 200, listPlans().map(planView));
+  if (p === "/admin/api/plans" && method === "POST") {
+    const models = normModelsArray(payload.allowed_models);
+    assertPlanModelsAllowed(models);
+    const plan = createPlan({
+      name: payload.name, allowance: payload.monthly_token_allowance,
+      allowedModels: models, rpm: payload.rpm ?? null,
+    });
+    return json(res, 201, planView(plan));
+  }
+  const pm = p.match(/^\/admin\/api\/plans\/([\w-]+)$/);
+  if (pm && (method === "PATCH" || method === "DELETE")) {
+    const plan = getPlan(pm[1]);
+    if (!plan) return json(res, 404, { error: "plan not found" });
+    if (method === "DELETE") {
+      updatePlan(plan.id, { active: false });
+      return json(res, 200, { ok: true });
+    }
+    const models = payload.allowed_models === undefined ? undefined : normModelsArray(payload.allowed_models);
+    if (models !== undefined) assertPlanModelsAllowed(models);
+    const updated = updatePlan(plan.id, {
+      name: payload.name,
+      active: payload.active,
+      allowance: payload.monthly_token_allowance,
+      allowedModels: models,
+      rpm: payload.rpm,
+    });
+    return json(res, 200, planView(updated));
   }
 
-  if (p === "/admin/api/overview") {
+  if (p === "/admin/api/users" && method === "GET") {
+    const users = listUsers(url.searchParams.get("status") || null);
+    return json(res, 200, users.map((u) => accountView(u, { roll: u.status === "active" })));
+  }
+
+  const um = p.match(/^\/admin\/api\/users\/([\w-]+)$/);
+  if (um && method === "GET") {
+    const user = getUserById(um[1]);
+    if (!user) return json(res, 404, { error: "user not found" });
+    return json(res, 200, {
+      ...accountView(user, { roll: user.status === "active" }),
+      cycles: listUserCycles(user.id, 24).map(cycleView),
+      keys: listUserKeys(user.id).map(safeKey),
+    });
+  }
+
+  const ua = p.match(/^\/admin\/api\/users\/([\w-]+)\/(approve|reject|suspend|unsuspend|expire|plan)$/);
+  if (ua && method === "POST") {
+    const user = getUserById(ua[1]);
+    if (!user) return json(res, 404, { error: "user not found" });
+    const action = ua[2];
+    if (action === "approve") {
+      if (!payload.plan_id) return json(res, 400, { error: "plan_id required" });
+      const out = approveUser(user.id, payload.plan_id);
+      return json(res, 200, { ok: true, ...accountView(out.user) });
+    }
+    if (action === "reject") {
+      setUserStatus(user.id, "rejected");
+      return json(res, 200, { ok: true });
+    }
+    if (action === "suspend") {
+      setUserStatus(user.id, "suspended");
+      return json(res, 200, { ok: true });
+    }
+    if (action === "unsuspend") {
+      if (!user.anchor_at || !user.current_plan_id) return json(res, 409, { error: "account has no approved cycle to resume" });
+      setUserStatus(user.id, "active");
+      return json(res, 200, { ok: true });
+    }
+    if (action === "expire") {
+      setUserStatus(user.id, "expired");
+      return json(res, 200, { ok: true });
+    }
+    if (action === "plan") {
+      if (!payload.plan_id) return json(res, 400, { error: "plan_id required" });
+      const updated = schedulePlan(user.id, payload.plan_id);
+      return json(res, 200, { ok: true, next_plan_id: updated.next_plan_id });
+    }
+  }
+
+  const uk = p.match(/^\/admin\/api\/users\/([\w-]+)\/keys$/);
+  if (uk && method === "GET") {
+    const user = getUserById(uk[1]);
+    if (!user) return json(res, 404, { error: "user not found" });
+    return json(res, 200, listUserKeys(user.id).map(safeKey));
+  }
+  if (uk && method === "POST") {
+    const user = getUserById(uk[1]);
+    if (!user) return json(res, 404, { error: "user not found" });
+    if (user.status !== "active") return json(res, 409, { error: "account is not active" });
+    const { raw, hash, prefix } = auth.mintKey();
+    const k = {
+      id: randomUUID(), name: String(payload.name || "customer-key").slice(0, 120),
+      key_hash: hash, key_prefix: prefix, active: true, created_at: new Date().toISOString(),
+      expires_at: null, quota_tokens: null, quota_period: "lifetime",
+      tps: null, rpm: null, note: null, allowed_models: null, user_id: user.id,
+    };
+    insertKey(k);
+    return json(res, 201, { id: k.id, name: k.name, key: raw, prefix });
+  }
+
+  const ukm = p.match(/^\/admin\/api\/users\/([\w-]+)\/keys\/([\w-]+)$/);
+  if (ukm && method === "DELETE") {
+    const out = revokeUserKey(ukm[2], ukm[1]);
+    if (!out.changes) return json(res, 404, { error: "key not found for this user" });
+    buckets.drop(ukm[2]); windows.drop(ukm[2]);
+    return json(res, 200, { ok: true });
+  }
+
+  if (p === "/admin/api/overview" && method === "GET") {
     const keys = listKeys();
-    const rows = recentLogs(40);
     const series = dailySeries(14);
+    const today = new Date().toISOString().slice(0, 10);
+    const accounts = listUsers().map((u) => accountView(u, { roll: u.status === "active" }));
+    const risk = accounts
+      .filter((a) => a.cycle && a.cycle.monthly_token_allowance > 0)
+      .map((a) => ({ ...a, pct: Math.min(100, Math.round((a.cycle.total_tokens / a.cycle.monthly_token_allowance) * 100)) }))
+      .sort((a, b) => b.pct - a.pct).slice(0, 3);
     return json(res, 200, {
       keys: keys.length,
       active: keys.filter((k) => k.active).length,
-      tokens_today: series.find((s) => s.day === new Date().toISOString().slice(0, 10))?.tokens || 0,
-      requests_today: series.find((s) => s.day === new Date().toISOString().slice(0, 10))?.requests || 0,
-      errors_today: series.find((s) => s.day === new Date().toISOString().slice(0, 10))?.errors || 0,
-      series, logs: rows,
+      users: accounts.length,
+      active_users: accounts.filter((a) => a.user.status === "active").length,
+      pending_users: accounts.filter((a) => a.user.status === "pending").length,
+      tokens_today: series.find((s) => s.day === today)?.tokens || 0,
+      requests_today: series.find((s) => s.day === today)?.requests || 0,
+      errors_today: series.find((s) => s.day === today)?.errors || 0,
+      series, logs: recentLogs(40), risk,
     });
   }
 
   return json(res, 404, { error: "not found" });
+}
+
+// ── customer API ────────────────────────────────────────────────────────────
+function customer(req) {
+  const token = auth.userTokenFrom(req);
+  if (!token) return null;
+  return getSession(token);
+}
+
+async function customerApi(req, res, url, s) {
+  const p = url.pathname;
+  const method = req.method;
+  if (method !== "GET" && method !== "HEAD" && !auth.mutationAllowed(req, s.session.csrf_token)) {
+    return json(res, 403, { error: "invalid CSRF token or origin" });
+  }
+
+  if (p === "/api/me" && method === "GET") {
+    const view = accountView(s.user, { roll: s.user.status === "active" });
+    return json(res, 200, {
+      ...view,
+      csrf: s.session.csrf_token,
+      keys: listUserKeys(s.user.id).map(safeKey),
+    });
+  }
+  if (p === "/api/keys" && method === "GET") return json(res, 200, listUserKeys(s.user.id).map(safeKey));
+
+  if (p === "/api/keys" && method === "POST") {
+    if (s.user.status !== "active") return json(res, 403, { error: statusCopy(s.user.status) || "account is not active" });
+    const payload = await readJson(req);
+    const { raw, hash, prefix } = auth.mintKey();
+    const k = {
+      id: randomUUID(), name: String(payload.name || "my-key").slice(0, 120),
+      key_hash: hash, key_prefix: prefix, active: true, created_at: new Date().toISOString(),
+      expires_at: null, quota_tokens: null, quota_period: "lifetime",
+      tps: null, rpm: null, note: null, allowed_models: null, user_id: s.user.id,
+    };
+    insertKey(k);
+    return json(res, 201, { id: k.id, name: k.name, key: raw, prefix });
+  }
+
+  const km = p.match(/^\/api\/keys\/([\w-]+)$/);
+  if (km && method === "DELETE") {
+    const out = revokeUserKey(km[1], s.user.id);
+    if (!out.changes) return json(res, 404, { error: "key not found" });
+    buckets.drop(km[1]); windows.drop(km[1]);
+    return json(res, 200, { ok: true });
+  }
+
+  if (p === "/api/usage" && method === "GET") {
+    return json(res, 200, {
+      cycles: listUserCycles(s.user.id, 24).map(cycleView),
+      logs: recentLogs(50, s.user.id),
+    });
+  }
+
+  if (p === "/api/logout" && method === "POST") {
+    revokeSession(auth.userTokenFrom(req));
+    res.setHeader("set-cookie", auth.clearUserCookie());
+    return json(res, 200, { ok: true });
+  }
+
+  return json(res, 404, { error: "not found" });
+}
+
+// ── OAuth ───────────────────────────────────────────────────────────────────
+function redirect(res, location, cookies = []) {
+  if (cookies.length) res.setHeader("set-cookie", cookies);
+  res.writeHead(302, { location });
+  res.end();
 }
 
 // ── routing ─────────────────────────────────────────────────────────────────
@@ -245,62 +606,140 @@ const server = createServer(async (req, res) => {
   const p = url.pathname;
 
   try {
-    // login / logout
     if (p === "/admin/login" && req.method === "POST") {
-      const body = await readBody(req);
+      const ip = clientIp(req, TRUSTED_PROXIES);
+      const rl = loginWindows.hit(`login:${ip}`, ADMIN_LOGIN_RPM);
+      if (!rl.ok) {
+        return json(res, 429, { error: "too many login attempts" },
+          { "retry-after": String(rl.retryAfter), "x-ratelimit-limit": String(ADMIN_LOGIN_RPM) });
+      }
       let c = {};
-      try { c = JSON.parse(body.toString() || "{}"); } catch { }
-      if (!auth.checkAdminLogin(c.user || "", c.pass || "")) {
+      try { c = await readJson(req); } catch { /* generic 401 */ }
+      if (!(await auth.checkAdminLogin(c.user || "", c.pass || ""))) {
         return json(res, 401, { error: "wrong username or password" });
       }
-      res.setHeader("set-cookie", auth.sessionCookie(auth.issueSession()));
-      return json(res, 200, { ok: true });
+      const sess = auth.issueSession();
+      res.setHeader("set-cookie", auth.sessionCookie(sess.token));
+      return json(res, 200, { ok: true, csrf: sess.csrf });
     }
     if (p === "/admin/logout") {
-      res.setHeader("set-cookie", auth.clearCookie());
+      if (req.method !== "GET" && req.method !== "POST") {
+        res.setHeader("allow", "GET, POST");
+        return json(res, 405, { error: "method not allowed" });
+      }
+      const authority = adminAuthority(req);
+      if (req.method === "POST") {
+        if (!authority || !auth.mutationAllowed(req, authority.csrf)) {
+          return json(res, 403, { error: "invalid CSRF token or origin" });
+        }
+      } else if (!auth.safeGetRequest(req)) {
+        return json(res, 403, { error: "cross-site logout blocked" });
+      }
+      // Revoke any valid presented Google session after an authorized logout,
+      // including GET logout and requests with both admin and Google cookies.
+      const token = auth.userTokenFrom(req);
+      if (token && getSession(token)) revokeSession(token);
+      res.setHeader("set-cookie", [...auth.clearCookie(), auth.clearUserCookie()]);
       res.writeHead(302, { location: "/admin" }); return res.end();
     }
 
-    // dashboard page (public shell; data behind the session)
-    if (p === "/" || p === "/admin") {
-      const page = readFileSync(join(HERE, "..", "public", "index.html"));
+    if (p === "/auth/google/start" && req.method === "GET") {
+      if (!auth.googleConfigured()) return json(res, 503, { error: "Google sign-in is not configured." });
+      const state = auth.randomToken(32);
+      const tx = auth.randomToken(32);
+      const nonce = auth.randomToken(32);
+      const { verifier, challenge } = auth.pkcePair();
+      const c = auth.googleConfig();
+      createOAuthTransaction({
+        stateHash: hashToken(state), txHash: hashToken(tx), nonce, verifier,
+        redirectUri: c.redirectUri,
+      });
+      return redirect(res, auth.buildGoogleAuthUrl({ state, nonce, challenge }), [auth.oauthTxCookie(tx)]);
+    }
+
+    if (p === "/auth/google/callback" && req.method === "GET") {
+      const oauthError = url.searchParams.get("error");
+      if (oauthError) return redirect(res, "/portal?auth_error=signin_cancelled");
+      const state = url.searchParams.get("state") || "";
+      const code = url.searchParams.get("code") || "";
+      if (!state || !code) return json(res, 400, { error: "missing OAuth state or code" });
+      const row = takeOAuthTransaction(hashToken(state));
+      const tx = auth.oauthTxFrom(req);
+      if (!row || row.expired || !tx || !auth.safeEqual(hashToken(tx), row.tx_hash)) {
+        return json(res, 400, { error: "invalid or expired OAuth transaction" });
+      }
+      try {
+        const tokens = await auth.exchangeGoogleCode({ code, verifier: row.pkce_verifier });
+        const c = auth.googleConfig();
+        const claims = await auth.verifyIdTokenWithJwks(tokens.id_token, {
+          issuer: c.issuer, clientId: c.clientId, nonce: row.nonce, jwksUrl: c.jwksUrl,
+        });
+        const user = upsertGoogleUser({
+          sub: claims.sub, email: claims.email, emailVerified: claims.email_verified === true,
+          name: claims.name ?? null, picture: claims.picture ?? null,
+          now: new Date().toISOString(),
+        });
+        const sess = createSession(user.id);
+        return redirect(res, "/portal", [auth.userCookie(sess.token), auth.clearOauthTxCookie()]);
+      } catch (err) {
+        if (err?.code === "EMAIL_CONFLICT") return redirect(res, "/portal?auth_error=email_conflict");
+        console.error("[oauth]", err.message);
+        return redirect(res, "/portal?auth_error=signin_failed");
+      }
+    }
+
+    if (p === "/admin" || p === "/admin/") {
+      const page = readFileSync(join(PUBLIC_DIR, "index.html"));
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-length": page.length });
+      return res.end(page);
+    }
+    if (p === "/" || p === "/portal" || p === "/portal/") {
+      const page = readFileSync(join(PUBLIC_DIR, "portal.html"));
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-length": page.length });
       return res.end(page);
     }
 
     if (p.startsWith("/admin/api/")) {
-      if (!auth.readSession(req.headers.cookie)) return json(res, 401, { error: "not signed in" });
-      return await adminApi(req, res, url);
+      const authority = adminAuthority(req);
+      if (!authority) return json(res, 401, { error: "not signed in" });
+      return await adminApi(req, res, url, authority);
     }
 
-    // deliberately no upstream details: this endpoint is unauthenticated
+    if (p.startsWith("/api/")) {
+      const s = customer(req);
+      if (!s) return json(res, 401, { error: "not signed in" });
+      return await customerApi(req, res, url, s);
+    }
+
     if (p === "/health") return json(res, 200, { ok: true });
 
-    // ── the proxy hot path ──
+    // ── proxy hot path ──
     if (p.startsWith("/v1/")) {
-      const gate = await authorize(req);
-      if (gate.error) {
-        const { status, message, headers } = gate.error;
+      const authed = await authorize(req);
+      if (authed.error) {
+        const { status, message, headers } = authed.error;
         return oaiError(res, status, message, status === 429 ? "rate_limit_error" : "invalid_request_error", headers || {});
       }
-      const allow = effectiveModels(gate.key);
 
-      // GET /v1/models: proxy upstream, then filter so a client only ever sees
-      // what THIS key may actually call.
       if (p === "/v1/models" && (req.method === "GET" || req.method === "HEAD")) {
-        release(gate.key.id, gate.reservedTokens || 0);   // catalogue call consumes nothing
+        const gate = prepareGate(authed.key);
+        if (gate.error) {
+          const { status, message, headers } = gate.error;
+          return oaiError(res, status, message, "invalid_request_error", headers || {});
+        }
         try {
           const up = await fetch((process.env.UPSTREAM_URL || "http://127.0.0.1:20128").replace(/\/$/, "") + "/v1/models", {
             headers: { authorization: `Bearer ${process.env.NINE_ROUTER_KEY || ""}` },
             signal: AbortSignal.timeout(30_000),
           });
           const j = await up.json();
+          if (!up.ok) return oaiError(res, 502, "Could not reach the model catalogue.", "upstream_error");
           if (Array.isArray(j?.data)) {
-            if (allow) j.data = j.data.filter((m) => allow.has(m.id));
+            if (gate.allow) j.data = j.data.filter((m) => gate.allow.has(m.id));
             j.data.sort((a, b) => String(a.id).localeCompare(String(b.id)));
           }
           return json(res, up.status, j);
-        } catch (err) {
+        } catch {
           return oaiError(res, 502, "Could not reach the model catalogue.", "upstream_error");
         }
       }
@@ -308,57 +747,91 @@ const server = createServer(async (req, res) => {
       let bodyBuf;
       try {
         bodyBuf = await readBody(req);
-      } catch (err) {
-        release(gate.key.id, gate.reservedTokens || 0);
+      } catch {
         return oaiError(res, 400, "Could not read the request body.", "invalid_request_error");
       }
 
-      // suppress the upstream's injected agent prompt (see ensureSystemMessage)
-      bodyBuf = ensureSystemMessage(bodyBuf);
+      let parsed = {};
+      try { parsed = JSON.parse(bodyBuf.toString("utf8") || "{}"); } catch {
+        if (bodyBuf.length) return oaiError(res, 400, "Request body is not valid JSON.", "invalid_request_error");
+      }
+      const hasModel = parsed && Object.hasOwn(parsed, "model");
+      const model = parsed?.model;
 
-      // Layer-2 model whitelist. Reject before touching 9router.
-      if (allow && /^\/v1\/(chat\/completions|completions|responses|embeddings)$/.test(p)) {
-        let m = null;
-        try { m = JSON.parse(bodyBuf.toString("utf8") || "{}")?.model ?? null; } catch { /* */ }
-        if (m && !allow.has(m)) {
-          release(gate.key.id, gate.reservedTokens || 0);
-          return oaiError(res, 403,
-            `This API key is not allowed to use model "${m}".`, "permission_error",
-            { "x-allowed-models": [...allow].join(",") });
-        }
+      // Fail closed: model-bearing requests may only use supported routes, and
+      // supported routes may not omit the model.
+      if (hasModel && !SUPPORTED_MODEL_ROUTES.has(p)) {
+        return oaiError(res, 403, `Unsupported model-bearing route: ${p}`, "permission_error");
+      }
+      if (SUPPORTED_MODEL_ROUTES.has(p) && (typeof model !== "string" || !model.trim())) {
+        return oaiError(res, 400, "Missing model.", "invalid_request_error");
       }
 
-      // the gate already reserved (see authorize); pass that through so the
-      // completion path can settle it against real usage
-      const est = gate.reservedTokens || 1;
+      const prepared = prepareGate(authed.key);
+      if (prepared.error) {
+        const { status, message, headers } = prepared.error;
+        return oaiError(res, status, message, "invalid_request_error", headers || {});
+      }
+      if (prepared.allow && typeof model === "string" && !prepared.allow.has(model)) {
+        return oaiError(res, 403, `This API key is not allowed to use model "${model}".`, "permission_error",
+          { "x-allowed-models": [...prepared.allow].join(",") });
+      }
+
+      let estimate;
       try {
-        const out = await proxyRequest(req, res, gate.key, bodyBuf, est);
-        learnCost(gate.key.id, out?.usage?.total_tokens || 0);
+        estimate = estimateRequest(parsed, p, {
+          defaultOutputTokens: DEFAULT_OUTPUT_TOKEN_BOUND,
+          maxOutputTokens: MAX_OUTPUT_TOKEN_BOUND,
+        });
       } catch (err) {
-        if (!res.headersSent) oaiError(res, 500, `gateway error: ${err.message}`, "server_error");
+        return oaiError(res, err.status || 400, err.message, "invalid_request_error");
+      }
+      if (estimate.outputInjected) {
+        parsed[estimate.outputField] = estimate.outputValue;
+        bodyBuf = Buffer.from(JSON.stringify(parsed), "utf8");
+      }
+
+      const gate = admit(prepared, estimate);
+      if (gate.error) {
+        const { status, message, headers } = gate.error;
+        return oaiError(res, status, message, status === 429 ? "rate_limit_error" : "invalid_request_error", headers || {});
+      }
+      const held = gate.reservedTokens || 0;
+
+      bodyBuf = ensureSystemMessage(bodyBuf);
+
+      try {
+        const out = await proxyRequest(req, res, gate, bodyBuf);
+        learnCost(gate.owner, out?.usage?.total_tokens || 0);
+      } catch (err) {
+        if (!res.headersSent) oaiError(res, 500, "gateway error", "server_error");
         else res.end();
       } finally {
-        // the one and only place a quota reservation is returned for the proxy path
-        release(gate.key.id, est);
+        // the one and only reservation release for the proxy path
+        if (held) release(gate.owner, held);
       }
       return;
     }
 
+    if (p === "/dashboard") return redirect(res, "/admin");
+
     return json(res, 404, { error: "not found" });
   } catch (err) {
     if (err?.status === 413) return oaiError(res, 413, "request body too large");
+    if (err?.status && err.status < 500) return json(res, err.status, { error: err.message });
     console.error("[gateway]", err);
     if (!res.headersSent) return oaiError(res, 500, "internal gateway error", "server_error");
     res.end();
   }
 });
 
-// request_log retention: once at boot, then daily. No cron needed, no deps.
+// retention: once at boot, then daily. No cron needed, no deps.
 const RETENTION_DAYS = Number(process.env.LOG_RETENTION_DAYS || 90);
 const runPrune = () => {
   try {
     const n = pruneLog(RETENTION_DAYS);
-    if (n) console.log(`[retention] pruned ${n} request_log rows older than ${RETENTION_DAYS}d`);
+    const o = pruneOAuthTransactions();
+    if (n || o) console.log(`[retention] pruned ${n} logs, ${o} oauth transactions`);
   } catch (e) { console.error("[retention]", e.message); }
 };
 runPrune();

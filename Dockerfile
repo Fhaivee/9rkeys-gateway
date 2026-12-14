@@ -1,6 +1,10 @@
 # 9rkeys-gateway — zero-dependency Node
 FROM node:22-alpine
 
+ARG VERSION=0.2.0
+LABEL org.opencontainers.image.title="9rkeys-gateway" \
+      org.opencontainers.image.version="${VERSION}"
+
 WORKDIR /app
 COPY src ./src
 COPY public ./public

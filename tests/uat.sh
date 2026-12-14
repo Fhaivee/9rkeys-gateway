@@ -5,7 +5,7 @@
 # Exits non-zero if anything fails, so it can gate a deploy.
 #
 #   ./tests/uat.sh                          # defaults to https://127.0.0.1:9443
-#   GW=https://100.64.0.1:9443 ./tests/uat.sh
+#   GW=https://gateway.example.com:9443 ./tests/uat.sh
 #
 # Requires: bash, curl, python3. Reads ADMIN_USER / ADMIN_PASS from .env.
 # Every failure prints the real response body — never just a verdict.
@@ -19,11 +19,12 @@ DB="${DB:-data/gateway.db}"
 JAR=$(mktemp); RACE_TMP=$(mktemp)
 PASS=0; FAIL=0
 CREATED_IDS=()
+CSRF=""
 
 # ── keys this run created, so a crash never leaves them behind ───────────────
 cleanup() {
   for id in "${CREATED_IDS[@]:-}"; do
-    [ -n "$id" ] && curl -sk -o /dev/null -b "$JAR" -X DELETE "$GW/admin/api/keys/$id"
+    [ -n "$id" ] && curl -sk -o /dev/null -b "$JAR" -H "x-csrf-token: $CSRF" -X DELETE "$GW/admin/api/keys/$id"
   done
   rm -f "$JAR" "$RACE_TMP"
 }
@@ -48,7 +49,7 @@ chat() {   # chat <key> <model> <max_tokens> [extra-json]
 }
 mint() {   # mint <name> <json-extra> -> prints "id<TAB>key"
   local name="$1" extra="$2" r id key
-  r=$(curl -sk -b "$JAR" -X POST "$GW/admin/api/keys" -H 'Content-Type: application/json' \
+  r=$(curl -sk -b "$JAR" -H "x-csrf-token: $CSRF" -X POST "$GW/admin/api/keys" -H 'Content-Type: application/json' \
         -d "{\"name\":\"$name\",$extra}")
   id=$(jget "['id']" <<<"$r"); key=$(jget "['key']" <<<"$r")
   printf '%s\t%s' "$id" "$key"
@@ -57,9 +58,12 @@ mint() {   # mint <name> <json-extra> -> prints "id<TAB>key"
 echo "=== 9rkeys-gateway UAT ($GW) ==="
 
 # ── login ────────────────────────────────────────────────────────────────────
-LOGIN=$(curl -sk -c "$JAR" -o /dev/null -w '%{http_code}' -X POST "$GW/admin/login" \
+LOGIN_RESP=$(curl -sk -c "$JAR" -w $'\n%{http_code}' -X POST "$GW/admin/login" \
   -H 'Content-Type: application/json' -d "{\"user\":\"$ADMIN_USER\",\"pass\":\"$ADMIN_PASS\"}")
-if [ "$LOGIN" != "200" ]; then
+LOGIN=$(code "$LOGIN_RESP")
+LOGIN_BODY=$(body "$LOGIN_RESP")
+CSRF=$(jget "['csrf']" <<<"$LOGIN_BODY")
+if [ "$LOGIN" != "200" ] || [ -z "$CSRF" ]; then
   echo "cannot log in to $GW as '$ADMIN_USER' (HTTP $LOGIN) — check ADMIN_USER/ADMIN_PASS"; exit 2
 fi
 
