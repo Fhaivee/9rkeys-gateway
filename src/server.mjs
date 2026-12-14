@@ -298,7 +298,7 @@ function admit(prepared, estimate) {
       }
       reserve(owner, est);
     }
-    return { ...prepared, key, reservedTokens: key.quota_tokens != null ? est : 0, inputTokens: estimate.inputTokens };
+    return { ...prepared, key, reservedTokens: key.quota_tokens != null ? est : 0, inputTokens: estimate.inputTokens, tpsPreTaken: key.tps ? 1 : 0 };
   }
 
   const cycle = prepared.cycle;
@@ -327,7 +327,7 @@ function admit(prepared, estimate) {
         "x-cycle-reset": cycle.period_end } } };
   }
   reserve(owner, est);
-  return { ...prepared, key, cycle, reservedTokens: est, inputTokens: estimate.inputTokens };
+  return { ...prepared, key, cycle, reservedTokens: est, inputTokens: estimate.inputTokens, tpsPreTaken: key.tps ? 1 : 0 };
 }
 
 // ── account views ───────────────────────────────────────────────────────────
@@ -408,9 +408,14 @@ async function adminApi(req, res, url, session) {
 
   if (p === "/admin/api/aliases" && method === "GET") return json(res, 200, listModelAliases());
   if (p === "/admin/api/aliases" && method === "POST") {
+    const alias = String(payload.alias || "").trim();
     const target = String(payload.target || "").trim();
     if (target) assertPlanModelsAllowed([target]);
-    const saved = upsertModelAlias(payload.alias, target);
+    const upstreamModels = await fetchUpstreamModels();
+    if (upstreamModels.includes(alias)) {
+      return json(res, 400, { error: "alias name conflicts with an existing upstream model" });
+    }
+    const saved = upsertModelAlias(alias, target);
     return json(res, 201, saved);
   }
   const am = p.match(/^\/admin\/api\/aliases\/(.+)$/);
@@ -897,6 +902,12 @@ const server = createServer(async (req, res) => {
         }
       }
 
+      let bodyDirty = false;
+      if (resolved.aliased && typeof resolved.target === "string") {
+        parsed.model = resolved.target;
+        bodyDirty = true;
+      }
+
       let estimate;
       try {
         estimate = estimateRequest(parsed, p, {
@@ -905,11 +916,6 @@ const server = createServer(async (req, res) => {
         });
       } catch (err) {
         return oaiError(res, err.status || 400, err.message, "invalid_request_error");
-      }
-      let bodyDirty = false;
-      if (resolved.aliased && typeof resolved.target === "string") {
-        parsed.model = resolved.target;
-        bodyDirty = true;
       }
       if (estimate.outputInjected) {
         parsed[estimate.outputField] = estimate.outputValue;

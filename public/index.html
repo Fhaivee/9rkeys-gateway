@@ -99,7 +99,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-appl
 .tab-btn[aria-selected=true]{background:var(--surface-2);color:var(--fg);border-color:var(--border-strong)}
 
 /* ── Main Bento Layout ── */
-.wrap{max-width:1240px;margin:0 auto;padding:var(--s5) var(--s4) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:1240px;margin:0 auto;padding:var(--s5) var(--s4) calc(var(--s8) + 48px + env(safe-area-inset-bottom,0px))}
 .bento-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:var(--s3);margin-bottom:var(--s4)}
 .kpi{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);
@@ -198,6 +198,8 @@ label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bot
 .modelpick input{width:auto;margin:0;border:0;accent-color:var(--acc)}
 .presets{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .preset-btn{padding:2px 8px;font-size:10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--muted)}
+.pick-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;margin-bottom:6px}
+.pick-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 
 /* ── Tables, Keys & Charts ── */
 table{width:100%;border-collapse:collapse}
@@ -370,8 +372,15 @@ tr:last-child td{border-bottom:0}
         </div>
         <div class=row style="grid-template-columns:1fr;align-items:end">
           <div>
-            <span class=mut id=pModelsLab style="display:block;margin-bottom:6px">Allowed models from 9router — leave unchecked for master ceiling</span>
-            <div id=pModelPick class=modelpick role=group aria-labelledby=pModelsLab></div>
+            <div class=pick-bar>
+              <span class=mut id=pModelsLab>Allowed models from 9router · <b data-pick-count="#pModelPick">All master models</b></span>
+              <div class=pick-actions>
+                <button type=button class=preset-btn onclick="pickAll('#pModelPick',true)">Select all</button>
+                <button type=button class=preset-btn onclick="pickAll('#pModelPick',false)">Clear (master)</button>
+                <button type=button class=preset-btn onclick="refreshModels(this)">Refresh 9router</button>
+              </div>
+            </div>
+            <div id=pModelPick class=modelpick role=group aria-labelledby=pModelsLab onchange="updatePickCount('#pModelPick')"></div>
             <details style="margin-top:8px"><summary class=mut style="cursor:pointer">Or add unlisted model IDs manually (optional)</summary>
               <input id=pModels style="margin-top:6px" placeholder="comma-separated, e.g. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off>
             </details>
@@ -421,8 +430,17 @@ tr:last-child td{border-bottom:0}
           <div style="padding-top:20px"><button class="primary btn-stable-lg" onclick="mintLegacy(this)">Create legacy key</button></div>
         </div>
         <div class=row style="grid-template-columns:1fr;align-items:end">
-          <div><span class=mut id=nModelsLab style="display:block;margin-bottom:6px">Allowed models from 9router — leave unchecked for master ceiling</span>
-            <div id=nModels class=modelpick role=group aria-labelledby=nModelsLab></div></div>
+          <div>
+            <div class=pick-bar>
+              <span class=mut id=nModelsLab>Allowed models from 9router · <b data-pick-count="#nModels">All master models</b></span>
+              <div class=pick-actions>
+                <button type=button class=preset-btn onclick="pickAll('#nModels',true)">Select all</button>
+                <button type=button class=preset-btn onclick="pickAll('#nModels',false)">Clear (master)</button>
+                <button type=button class=preset-btn onclick="refreshModels(this)">Refresh 9router</button>
+              </div>
+            </div>
+            <div id=nModels class=modelpick role=group aria-labelledby=nModelsLab onchange="updatePickCount('#nModels')"></div>
+          </div>
         </div>
         <div id=newkey class="hide reveal">
           <div style="font-size:12px;font-weight:700;color:var(--acc);margin-bottom:8px">Copy this key now — shown once, never stored</div>
@@ -646,15 +664,51 @@ function modelCheckboxes(selected=[],idPrefix='m'){
   const sel=new Set(selected||[]);
   return models.map((x,i)=>`<label for="${idPrefix}-${i}"><input id="${idPrefix}-${i}" type=checkbox value="${esc(x)}" ${sel.has(x)?'checked':''}>${esc(x)}</label>`).join('');
 }
+function updatePickCount(sel){
+  const el=document.querySelector(`[data-pick-count="${sel}"]`);
+  if(!el)return;
+  const count=pickedModels(sel).length;
+  el.textContent=count?`${count} of ${models.length} selected`:'All master models';
+}
+function pickAll(sel,checked){
+  document.querySelectorAll(sel+' input[type=checkbox]').forEach(i=>{i.checked=checked});
+  updatePickCount(sel);
+}
+async function refreshModels(btn){
+  await withBusy(btn,'Syncing…',async()=>{
+    try{
+      const m=await api('/admin/api/meta?refresh=1');
+      models=(m.selectable_models&&m.selectable_models.length)?m.selectable_models:(m.master_allowed||[]);
+      upstreamModels=m.upstream_models||[];
+      aliasesCache=m.aliases||[];
+      renderModels();renderAliases();
+      if($('#epModelPick')){
+        $('#epModelPick').innerHTML=modelCheckboxes(pickedModels('#epModelPick'),'epm');
+        updatePickCount('#epModelPick');
+      }
+      if($('#ekModelPick')){
+        $('#ekModelPick').innerHTML=modelCheckboxes(pickedModels('#ekModelPick'),'ekm');
+        updatePickCount('#ekModelPick');
+      }
+      announce(`Synced ${upstreamModels.length} 9router models`,'ok');
+    }catch(e){announce(e.message,'err')}
+  });
+}
 function renderModels(){
-  $('#nModels').innerHTML=modelCheckboxes([],'nm');
-  $('#pModelPick').innerHTML=modelCheckboxes([],'pm');
+  const keepN=pickedModels('#nModels');
+  const keepP=pickedModels('#pModelPick');
+  $('#nModels').innerHTML=modelCheckboxes(keepN,'nm');
+  $('#pModelPick').innerHTML=modelCheckboxes(keepP,'pm');
+  updatePickCount('#nModels');
+  updatePickCount('#pModelPick');
   const opts=[...new Set([...(upstreamModels||[]),...(models||[])])].sort();
   const sel=$('#aTarget');
   if(sel){
+    const prev=sel.value;
     sel.innerHTML=(opts.length
       ? opts.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')
       : '') + '<option value="__custom__">Custom model ID…</option>';
+    if(prev&&[...sel.options].some(o=>o.value===prev))sel.value=prev;
     toggleAliasCustom();
   }
 }
@@ -730,6 +784,8 @@ function renderRisk(list){
   }).join('');
 }
 
+const planLabel=(p)=>`${p.name} — ${tok(p.monthly_token_allowance)} (${p.rpm??'no'} RPM · ${p.allowed_models?p.allowed_models.length+' models':'all master'})`;
+
 function renderPending(){
   const list=usersCache.filter(a=>a.user.status==='pending');
   $('#pendingBadge').textContent=list.length;
@@ -740,7 +796,7 @@ function renderPending(){
   const activePlans=plansCache.filter(p=>p.active);
   $('#pending').innerHTML=list.map(a=>`<div class=row style="align-items:end;border-bottom:1px solid var(--border);padding-bottom:var(--s3)">
     <div><b>${esc(a.user.email)}</b><div class=mut>${esc(a.user.name||'')} · applied ${esc(dt(a.user.created_at))}</div></div>
-    <div><label for="ap-${a.user.id}">Assign plan</label><select id="ap-${a.user.id}">${activePlans.length?activePlans.map(p=>`<option value="${p.id}">${esc(p.name)} — ${tok(p.monthly_token_allowance)}</option>`).join(''):'<option value="">(create an active plan first)</option>'}</select></div>
+    <div><label for="ap-${a.user.id}">Assign plan</label><select id="ap-${a.user.id}">${activePlans.length?activePlans.map(p=>`<option value="${p.id}">${esc(planLabel(p))}</option>`).join(''):'<option value="">(create an active plan first)</option>'}</select></div>
     <div style="display:flex;gap:var(--s2)"><button class="primary sm" aria-label="Approve ${esc(a.user.email)}" onclick="approve('${a.user.id}',this)">Approve</button><button class="danger sm" aria-label="Reject ${esc(a.user.email)}" onclick="reject('${a.user.id}',this)">Reject</button></div>
   </div>`).join('');
 }
@@ -823,7 +879,7 @@ async function approve(id,btn){
     title:'Approve account',
     triggerEl:btn,
     bodyHtml:`<p class=mut style="margin:0 0 var(--s3)">Assign an active plan for <b>${esc(a?.user?.email||id)}</b>.</p>
-      <div><label for=mPlan>Plan</label><select id=mPlan>${activePlans.map(p=>`<option value="${p.id}">${esc(p.name)} — ${tok(p.monthly_token_allowance)}</option>`).join('')}</select></div>`,
+      <div><label for=mPlan>Plan</label><select id=mPlan>${activePlans.map(p=>`<option value="${p.id}">${esc(planLabel(p))}</option>`).join('')}</select></div>`,
     confirmLabel:'Approve',
     onConfirm:async()=>{
       try{await api('/admin/api/users/'+id+'/approve',{method:'POST',body:JSON.stringify({plan_id:$('#mPlan').value})});closeModal();announce('Account approved','ok');await load()}
@@ -878,7 +934,7 @@ function schedule(id,btn){
     triggerEl:btn,
     confirmLabel:'Schedule plan',
     bodyHtml:`<p class=mut style="margin:0 0 var(--s3)">Choose the plan that takes effect for <b>${esc(a?.user?.email||id)}</b> at the next cycle rollover.</p>
-      <div><label for=mSched>Next plan</label><select id=mSched>${activePlans.map(p=>`<option value="${p.id}" ${a?.user?.next_plan_id===p.id||(!a?.user?.next_plan_id&&a?.plan?.id===p.id)?'selected':''}>${esc(p.name)} — ${tok(p.monthly_token_allowance)} (${p.rpm??'no'} RPM)</option>`).join('')}</select></div>`,
+      <div><label for=mSched>Next plan</label><select id=mSched>${activePlans.map(p=>`<option value="${p.id}" ${a?.user?.next_plan_id===p.id||(!a?.user?.next_plan_id&&a?.plan?.id===p.id)?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</select></div>`,
     onConfirm:async()=>{
       try{await api('/admin/api/users/'+id+'/plan',{method:'POST',body:JSON.stringify({plan_id:$('#mSched').value})});closeModal();announce('Plan change scheduled for next cycle','ok');await load()}
       catch(e){announce(e.message,'err')}
@@ -898,7 +954,7 @@ async function createPlan(btn){
     try{
       await api('/admin/api/plans',{method:'POST',body:JSON.stringify(body)});
       $('#pName').value='';$('#pAllow').value='';$('#pRpm').value='';$('#pModels').value='';$('#pAllowPrev').textContent='';
-      document.querySelectorAll('#pModelPick input:checked').forEach(i=>i.checked=false);
+      pickAll('#pModelPick',false);
       announce('Plan created: '+body.name,'ok');await load();
     }catch(e){announce(e.message,'err')}
   });
@@ -928,12 +984,21 @@ function editPlan(id,btn){
         <div><label for=epRpm>Account RPM (blank = unlimited)</label><input id=epRpm type=number inputmode=numeric min=1 value="${esc(p.rpm??'')}"></div>
       </div>
       <div class=row style="grid-template-columns:1fr">
-        <div><span class=mut style="display:block;margin-bottom:6px">Allowed models — leave empty for master ceiling</span>
-          <div id=epModelPick class=modelpick>${modelCheckboxes(current,'epm')}</div></div>
+        <div>
+          <div class=pick-bar>
+            <span class=mut>Allowed models · <b data-pick-count="#epModelPick">${current.length?`${current.length} of ${models.length} selected`:'All master models'}</b></span>
+            <div class=pick-actions>
+              <button type=button class=preset-btn onclick="pickAll('#epModelPick',true)">Select all</button>
+              <button type=button class=preset-btn onclick="pickAll('#epModelPick',false)">Clear (master)</button>
+              <button type=button class=preset-btn onclick="refreshModels(this)">Refresh 9router</button>
+            </div>
+          </div>
+          <div id=epModelPick class=modelpick onchange="updatePickCount('#epModelPick')">${modelCheckboxes(current,'epm')}</div>
+        </div>
       </div>
-      <div class=row style="grid-template-columns:1fr;margin-bottom:0">
-        <div><label for=epExtra>Additional models (comma-separated, optional)</label><input id=epExtra value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat, glm/glm-4.5" autocapitalize=none autocorrect=off></div>
-      </div>`,
+      <details ${extra.length?'open':''} style="margin-bottom:0"><summary class=mut style="cursor:pointer">Additional unlisted models (optional)</summary>
+        <input id=epExtra style="margin-top:6px" value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat, glm/glm-4.5" autocapitalize=none autocorrect=off>
+      </details>`,
     onConfirm:async()=>{
       const allowance=mToTokens($('#epAllow'), false);
       if(!Number.isFinite(allowance)||allowance<1){announce('Enter a valid monthly quota in millions','err');return}
@@ -979,7 +1044,7 @@ async function mintLegacy(btn){
       if(r.key){
         $('#newkey').classList.remove('hide');$('#newkeyval').textContent=r.key;
         $('#nName').value='';$('#nQuota').value='';$('#nTps').value='';$('#nRpm').value='';$('#nQuotaPrev').textContent='';
-        document.querySelectorAll('#nModels input:checked').forEach(i=>i.checked=false);
+        pickAll('#nModels',false);
         announce('Legacy key created: '+body.name,'ok');await load();
       }
     }catch(e){announce(e.message,'err')}
@@ -1017,12 +1082,21 @@ function editKey(id,btn){
         <div><label for=ekRpm>RPM</label><input id=ekRpm type=number inputmode=numeric min=1 value="${esc(k.rpm??'')}"></div>
       </div>
       <div class=row style="grid-template-columns:1fr">
-        <div><span class=mut style="display:block;margin-bottom:6px">Allowed models — empty = all master models</span>
-          <div id=ekModelPick class=modelpick>${modelCheckboxes(current,'ekm')}</div></div>
+        <div>
+          <div class=pick-bar>
+            <span class=mut>Allowed models · <b data-pick-count="#ekModelPick">${current.length?`${current.length} of ${models.length} selected`:'All master models'}</b></span>
+            <div class=pick-actions>
+              <button type=button class=preset-btn onclick="pickAll('#ekModelPick',true)">Select all</button>
+              <button type=button class=preset-btn onclick="pickAll('#ekModelPick',false)">Clear (master)</button>
+              <button type=button class=preset-btn onclick="refreshModels(this)">Refresh 9router</button>
+            </div>
+          </div>
+          <div id=ekModelPick class=modelpick onchange="updatePickCount('#ekModelPick')">${modelCheckboxes(current,'ekm')}</div>
+        </div>
       </div>
-      <div class=row style="grid-template-columns:1fr;margin-bottom:0">
-        <div><label for=ekExtra>Additional models (comma-separated, optional)</label><input id=ekExtra value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat" autocapitalize=none autocorrect=off></div>
-      </div>`,
+      <details ${extra.length?'open':''} style="margin-bottom:0"><summary class=mut style="cursor:pointer">Additional unlisted models (optional)</summary>
+        <input id=ekExtra style="margin-top:6px" value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat" autocapitalize=none autocorrect=off>
+      </details>`,
     onConfirm:async()=>{
       const qTok=mToTokens($('#ekQuota'), true);
       if(Number.isNaN(qTok)){announce('Enter a valid quota in millions (or leave blank for unlimited)','err');return}

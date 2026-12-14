@@ -105,7 +105,9 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
   const isStream = parsed?.stream === true;
   const model = parsed?.model ?? null;
   const reservedInput = estimateTokens(parsed ?? {});
-  const preTps = buckets.take(key.id, key.tps, reservedInput);
+  const extraTake = Math.max(0, reservedInput - (gate.tpsPreTaken || 0));
+  const preTps = buckets.take(key.id, key.tps, extraTake);
+  const tpsReserved = (gate.tpsPreTaken || 0) + extraTake;
 
   let settled = false;
   const settle = (usage, { status, error = null, estimated = false } = {}) => {
@@ -117,7 +119,7 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
       error, estimated,
     });
     if (key.tps) buckets.settle(key.id, key.tps,
-      Math.max(reservedInput, usage?.total_tokens || 0), reservedInput);
+      Math.max(tpsReserved, usage?.total_tokens || 0), tpsReserved);
   };
 
   let upstream;
@@ -178,9 +180,22 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
   res.writeHead(upstream.status, headers);
   const reader = upstream.body.getReader();
   let tail = "";
-  let emitted = "";
+  let sseBuf = "";
+  let outChars = 0;
+  let hasEmitted = false;
   let aborted = false;
   let clientGone = false;
+  const scanSseLine = (line) => {
+    const t = line.trim();
+    if (!t.startsWith("data:")) return;
+    const p = t.slice(5).trim();
+    if (p === "[DONE]") return;
+    try {
+      const j = JSON.parse(p);
+      const c = j?.choices?.[0]?.delta?.content;
+      if (typeof c === "string") outChars += c.length;
+    } catch { /* partial */ }
+  };
   const onClose = () => {
     if (res.writableEnded) return;
     clientGone = true;
@@ -198,8 +213,12 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
       const buf = Buffer.from(value);
       if (!res.write(buf)) { /* backpressure; chunks are small */ }
       const txt = buf.toString("utf8");
-      emitted += txt;
+      if (txt.length) hasEmitted = true;
       tail = (tail + txt).slice(-8192);
+      sseBuf += txt;
+      const lines = sseBuf.split("\n");
+      sseBuf = lines.pop();
+      for (const line of lines) scanSseLine(line);
     }
   } catch {
     aborted = true;
@@ -208,22 +227,11 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
 
   res.off("close", onClose);
   res.off("error", onClose);
+  if (sseBuf) scanSseLine(sseBuf);
   if (clientGone) aborted = true;
   usage = sseUsage(tail);
   if (usage && !hasTokenUsage(usage)) usage = null;
-  if (!usage && (aborted || emitted.length)) {
-    let outChars = 0;
-    for (const line of emitted.split("\n")) {
-      const t = line.trim();
-      if (!t.startsWith("data:")) continue;
-      const p = t.slice(5).trim();
-      if (p === "[DONE]") continue;
-      try {
-        const j = JSON.parse(p);
-        const c = j?.choices?.[0]?.delta?.content;
-        if (typeof c === "string") outChars += c.length;
-      } catch { /* partial */ }
-    }
+  if (!usage && (aborted || hasEmitted)) {
     const estPrompt = Math.max(reservedInput, gate.inputTokens || 0);
     const estOut = Math.max(outChars ? Math.ceil(outChars / 4) : 0, aborted ? 1 : 0);
     usage = { prompt_tokens: estPrompt, completion_tokens: estOut,

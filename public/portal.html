@@ -495,7 +495,7 @@ async function load(btn,{throwOnErr=false}={}){
         const pct=c.monthly_token_allowance?Math.min(100,Math.round(c.total_tokens/c.monthly_token_allowance*100)):0;
         const cls=pct>=95?'bad':pct>=75?'warn':'';
         const aliasChips=(me.aliases&&me.aliases.length)?me.aliases.map(a=>`<span class="tag on" title="${esc(a.alias)} → ${esc(a.target)}">${esc(a.alias)}</span>`).join(''):'';
-        const modelChips=(me.allowed_models&&me.allowed_models.length)?me.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>all master models</span>';
+        const modelChips=(me.allowed_models===null||me.allowed_models===undefined)?'<span class=tag>all master models</span>':(me.allowed_models.length?me.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>no models allowed</span>');
         $('#planbody').innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
             <div><b style="font-size:15px">${esc(me.plan?.name||'plan')}</b> <span class=tag>v${esc(c.plan_version)}</span></div>
             <span class=mut>${tok(c.monthly_token_allowance)} / cycle · ${c.rpm??'unlimited'} RPM</span>

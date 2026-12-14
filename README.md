@@ -54,6 +54,8 @@ docker-compose.yml  gateway + caddy
 | `GET /admin` | browser | admin dashboard (password or Google admin session) |
 | `POST /admin/login` | — | admin HMAC cookie + CSRF token |
 | `GET/POST /admin/api/keys`, `PATCH/DELETE /admin/api/keys/:id` | admin session | legacy key CRUD |
+| `GET /admin/api/meta` | admin session | `master_allowed`, live 9router `upstream_models` (`?refresh=1` bypasses 60s cache), `selectable_models`, and `aliases` |
+| `GET/POST /admin/api/aliases`, `DELETE /admin/api/aliases/:alias` | admin session | custom client model alias mapping to allowed upstream targets |
 | `GET/POST /admin/api/plans`, `PATCH/DELETE /admin/api/plans/:id` | admin session | plan CRUD; edits create a new immutable version |
 | `GET /admin/api/users`, `GET /admin/api/users/:id` | admin session | account, cycle, key detail |
 | `POST /admin/api/users/:id/{approve,reject,suspend,unsuspend,expire,plan}` | admin session | approval, status and scheduled plan changes |
@@ -343,8 +345,7 @@ Any OpenAI SDK works — set `base_url` to `https://gateway.example.com/v1`.
   settles afterwards, so sustained rate is correct but a burst can spike.
 - **No output throttling.** The spec mentioned optional SSE throttling; not
   implemented. TPS gates admission, it does not slow the stream.
-- **`request_log` retention.** Rows older than `LOG_RETENTION_DAYS` (default `90`)
-  are pruned automatically on boot and once every 24 hours.
+- **`request_log` & `oauth_transactions` retention.** `request_log` rows older than `LOG_RETENTION_DAYS` (default `90`) and expired `oauth_transactions` rows are pruned automatically on boot and once every 24 hours.
 - **Quota counts output tokens as they complete.** A single huge response can
   finish slightly over the cap; the next request is then refused. This is the
   approved overshoot model: actual usage is recorded, remaining is clamped to 0,
