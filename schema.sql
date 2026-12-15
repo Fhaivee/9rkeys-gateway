@@ -146,6 +146,7 @@ CREATE TABLE IF NOT EXISTS oauth_transactions (
   nonce          TEXT NOT NULL,
   pkce_verifier  TEXT NOT NULL,
   redirect_uri   TEXT NOT NULL,
+  link_user_id   TEXT REFERENCES users(id) ON DELETE CASCADE,
   created_at     TEXT NOT NULL,
   expires_at     TEXT NOT NULL
 );

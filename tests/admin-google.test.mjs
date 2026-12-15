@@ -415,4 +415,97 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
     body: { name: "local-key" },
   });
   assert.equal(localKey.status, 201, localKey.text);
+
+  // ── bidirectional sync between local and Google accounts ──────────────────
+  // A) Local user links a fresh Google account -> preserves user.id, keys, plan, cycle.
+  const linkStart = await request(base, "/api/account/link-google", {
+    method: "POST", jar: loginJar, headers: { "x-csrf-token": activeMe.json.csrf }, body: {},
+  });
+  assert.equal(linkStart.status, 200, linkStart.text);
+  await request(oidc.url, "/control", {
+    method: "POST",
+    body: { profile: { sub: "fhai-google-sub", email: "fhai.linked@example.com", name: "Fhai Google" } },
+  });
+  const linkAuth = await fetch(linkStart.json.url, { redirect: "manual" });
+  const linkCbUrl = new URL(linkAuth.headers.get("location"));
+  const linkCb = await request(base, linkCbUrl.pathname + linkCbUrl.search, { jar: loginJar });
+  assert.equal(linkCb.status, 302);
+  assert.equal(linkCb.location, "/portal?linked=google");
+
+  const syncedMe = await request(base, "/api/me", { jar: loginJar });
+  assert.equal(syncedMe.json.user.id, reg.json.user.id);
+  assert.equal(syncedMe.json.user.username, "fhai.local");
+  assert.equal(syncedMe.json.user.email, "fhai.linked@example.com");
+  assert.equal(syncedMe.json.user.auth_type, "synced");
+  assert.equal(syncedMe.json.user.has_google, true);
+  assert.equal(syncedMe.json.user.has_password, true);
+  assert.equal(syncedMe.json.keys.length, 1);
+
+  // Signing in via Google later hits the exact same account & keys.
+  const viaGoogle = await signIn(base, oidc, {
+    sub: "fhai-google-sub", email: "fhai.linked@example.com", name: "Fhai Google",
+  });
+  const viaGoogleMe = await request(base, "/api/me", { jar: viaGoogle.jar });
+  assert.equal(viaGoogleMe.json.user.id, reg.json.user.id);
+  assert.equal(viaGoogleMe.json.keys.length, 1);
+
+  // Linking a Google account already owned by another user is blocked cleanly.
+  const conflictUser = await request(base, "/auth/register", {
+    method: "POST", jar: new Jar(),
+    body: { username: "other.local", password: "other-password-99" },
+  });
+  assert.equal(conflictUser.status, 201);
+  const conflictJar = new Jar();
+  const cLogin = await request(base, "/auth/login", {
+    method: "POST", jar: conflictJar, body: { username: "other.local", password: "other-password-99" },
+  });
+  const cLinkStart = await request(base, "/api/account/link-google", {
+    method: "POST", jar: conflictJar, headers: { "x-csrf-token": cLogin.json.csrf }, body: {},
+  });
+  await request(oidc.url, "/control", {
+    method: "POST",
+    body: { profile: { sub: "google-admin-sub", email: "owner@example.com", name: "Owner" } },
+  });
+  const cAuth = await fetch(cLinkStart.json.url, { redirect: "manual" });
+  const cCbUrl = new URL(cAuth.headers.get("location"));
+  const cCb = await request(base, cCbUrl.pathname + cCbUrl.search, { jar: conflictJar });
+  assert.equal(cCb.status, 302);
+  assert.equal(cCb.location, "/portal?auth_error=google_already_linked");
+
+  // B) Google admin adds local username + password -> can log in with either method.
+  const gAdmin = await signIn(base, oidc, {
+    sub: "google-admin-sub", email: "owner@example.com", name: "Owner",
+  });
+  const gAdminMe = await request(base, "/api/me", { jar: gAdmin.jar });
+  const setCreds = await request(base, "/api/account/credentials", {
+    method: "POST", jar: gAdmin.jar, headers: { "x-csrf-token": gAdminMe.json.csrf },
+    body: { username: "owner.local", password: "owner-sync-pass-123" },
+  });
+  assert.equal(setCreds.status, 200, setCreds.text);
+  assert.equal(setCreds.json.user.auth_type, "synced");
+
+  // Wrong current_password is rejected when changing an existing password.
+  assert.equal((await request(base, "/api/account/credentials", {
+    method: "POST", jar: gAdmin.jar, headers: { "x-csrf-token": gAdminMe.json.csrf },
+    body: { username: "owner.local", current_password: "wrong", password: "new-sync-pass-123" },
+  })).status, 403);
+
+  // Logging in with synced local credentials opens both /portal and /admin for the same user.
+  const localAdminJar = new Jar();
+  const localAdminLogin = await request(base, "/auth/login", {
+    method: "POST", jar: localAdminJar,
+    body: { username: "owner.local", password: "owner-sync-pass-123" },
+  });
+  assert.equal(localAdminLogin.status, 200, localAdminLogin.text);
+  assert.equal(localAdminLogin.json.user.id, adminId);
+  assert.equal((await request(base, "/admin/api/session", { jar: localAdminJar })).status, 200);
+
+  // /admin/login form also accepts the synced admin's local username + password.
+  const directAdminJar = new Jar();
+  const directAdmin = await request(base, "/admin/login", {
+    method: "POST", jar: directAdminJar,
+    body: { user: "owner.local", pass: "owner-sync-pass-123" },
+  });
+  assert.equal(directAdmin.status, 200, directAdmin.text);
+  assert.equal((await request(base, "/admin/api/session", { jar: directAdminJar })).status, 200);
 });

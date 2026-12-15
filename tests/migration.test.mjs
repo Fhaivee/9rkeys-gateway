@@ -124,6 +124,7 @@ test("existing v2 DB without username/password_hash migrates cleanly", () => {
     CREATE TABLE usage_daily (key_id TEXT NOT NULL, period_key TEXT NOT NULL, requests INTEGER NOT NULL DEFAULT 0, input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0, total_tokens INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (key_id, period_key));
     CREATE TABLE request_log (id INTEGER PRIMARY KEY AUTOINCREMENT, key_id TEXT, ts TEXT NOT NULL, model TEXT, stream INTEGER NOT NULL DEFAULT 0, status INTEGER NOT NULL, input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0, total_tokens INTEGER NOT NULL DEFAULT 0, latency_ms INTEGER, error TEXT, user_id TEXT, cycle_id TEXT, estimated INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE users (id TEXT PRIMARY KEY, google_sub TEXT UNIQUE, email TEXT NOT NULL COLLATE NOCASE UNIQUE, email_verified INTEGER NOT NULL DEFAULT 0, name TEXT, picture TEXT, status TEXT NOT NULL DEFAULT 'pending', is_admin INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, approved_at TEXT, suspended_at TEXT, rejected_at TEXT, anchor_at TEXT, anchor_day INTEGER, cycle_timezone TEXT NOT NULL DEFAULT 'Asia/Jakarta', current_plan_id TEXT, next_plan_id TEXT, current_cycle_index INTEGER NOT NULL DEFAULT -1, last_cycle_id TEXT);
+    CREATE TABLE oauth_transactions (state_hash TEXT PRIMARY KEY, tx_hash TEXT NOT NULL UNIQUE, nonce TEXT NOT NULL, pkce_verifier TEXT NOT NULL, redirect_uri TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL);
   `);
   v2.exec("PRAGMA wal_checkpoint(TRUNCATE)");
   v2.close();
@@ -131,7 +132,8 @@ test("existing v2 DB without username/password_hash migrates cleanly", () => {
   const script = `
     import { db } from "./src/db.mjs";
     const cols = db.prepare("PRAGMA table_info(users)").all().map(c => c.name);
-    console.log(JSON.stringify({ cols }));
+    const oauthCols = db.prepare("PRAGMA table_info(oauth_transactions)").all().map(c => c.name);
+    console.log(JSON.stringify({ cols, oauthCols }));
   `;
   const out = execFileSync(process.execPath, ["--input-type=module", "-e", script], {
     cwd: ROOT, env: { ...process.env, DB_PATH: dbPath }, encoding: "utf8",
@@ -139,4 +141,5 @@ test("existing v2 DB without username/password_hash migrates cleanly", () => {
   const result = JSON.parse(out.trim().split("\n").at(-1));
   assert.ok(result.cols.includes("username"));
   assert.ok(result.cols.includes("password_hash"));
+  assert.ok(result.oauthCols.includes("link_user_id"));
 });

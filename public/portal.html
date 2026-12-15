@@ -192,6 +192,14 @@
       </section>
     </div>
 
+    <section class="panel mt-24" id=syncpanel aria-labelledby=sync-h>
+      <div class=panel-head>
+        <h2 id=sync-h class=panel-title>Sinkronisasi Akun</h2>
+        <span id=syncBadge class=tag>Memuat…</span>
+      </div>
+      <div id=syncbody class=mut>Memuat status sinkronisasi…</div>
+    </section>
+
     <section class="panel mt-24" id=keypanel aria-labelledby=keys-h>
       <div class=panel-head><h2 id=keys-h class=panel-title>API Key lo</h2></div>
       <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-18 mb-18 items-end">
@@ -453,6 +461,7 @@ async function load(btn,{throwOnErr=false}={}){
       }
 
       renderQuickstart();
+      renderSync(u);
       renderKeys(me.keys||[]);
       renderLogs();
       showApp();
@@ -460,6 +469,65 @@ async function load(btn,{throwOnErr=false}={}){
     }catch(e){
       if(throwOnErr)throw e;
       if(e.message!=='unauthorized')announce(e.message,'err');
+    }
+  });
+}
+
+function renderSync(u){
+  const badge=$('#syncBadge');
+  const both=u.has_google && u.has_password;
+  badge.className='tag '+(both?'on':'warn');
+  badge.textContent=both?'Sinkron (Google + Lokal)':(u.has_google?'Google aja':'Lokal aja');
+  const gBlock=u.has_google
+    ? `<div style="padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--color-void-input)" class="flex items-center justify-between gap-12 flex-wrap">
+        <div><div class="text-[12px] font-semibold text-bone-white">Akun Google</div><div class="mut">${esc(u.email)}</div></div>
+        <span class="tag on">Tersambung</span>
+      </div>`
+    : `<div style="padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--color-void-input)" class="flex items-center justify-between gap-12 flex-wrap">
+        <div><div class="text-[12px] font-semibold text-bone-white">Akun Google</div><div class=mut>Belum nyambung ke Google</div></div>
+        <button type=button class="primary sm" onclick="linkGoogle(this)">Sambungin Google</button>
+      </div>`;
+  const pBlock=u.has_password
+    ? `<div style="padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--color-void-input)" class="flex items-center justify-between gap-12 flex-wrap">
+        <div><div class="text-[12px] font-semibold text-bone-white">Username &amp; Password</div><div class="mut mono">${esc(u.username||u.email)}</div></div>
+        <button type=button class="sm" onclick="openCredsModal(this)">Ubah login lokal</button>
+      </div>`
+    : `<div style="padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--color-void-input)" class="flex items-center justify-between gap-12 flex-wrap">
+        <div><div class="text-[12px] font-semibold text-bone-white">Username &amp; Password</div><div class=mut>Biar bisa login tanpa Google</div></div>
+        <button type=button class="primary sm" onclick="openCredsModal(this)">Bikin login lokal</button>
+      </div>`;
+  $('#syncbody').innerHTML=`<div class="grid grid-cols-1 sm:grid-cols-2 gap-12">${gBlock}${pBlock}</div>`;
+}
+async function linkGoogle(btn){
+  await withBusy(btn,'Mengarahkan…',async()=>{
+    try{
+      const r=await api('/api/account/link-google',{method:'POST',body:JSON.stringify({})});
+      if(r.url)location.href=r.url;
+    }catch(e){announce(e.message,'err')}
+  });
+}
+function openCredsModal(btn){
+  const u=me?.user||{};
+  const hasPw=!!u.has_password;
+  openModal({
+    title:hasPw?'Ubah login lokal':'Bikin login username & password',
+    triggerEl:btn,
+    confirmLabel:'Simpan',
+    bodyHtml:`<div class=row style="grid-template-columns:1fr">
+      <div><label for=mcUser>Username</label><input id=mcUser value="${esc(u.username||'')}" placeholder="huruf kecil, angka, titik, _ atau -" autocapitalize=none autocorrect=off></div>
+      ${hasPw?'<div><label for=mcOld>Password lama (wajib kalau ganti password)</label><input id=mcOld type=password autocomplete=current-password placeholder="••••••••"></div>':''}
+      <div><label for=mcNew>${hasPw?'Password baru (kosongin kalau cuma ubah username)':'Password (minimal 8 karakter)'}</label><input id=mcNew type=password autocomplete=new-password placeholder="Minimal 8 karakter"></div>
+    </div>`,
+    onConfirm:async()=>{
+      const username=$('#mcUser').value.trim();
+      const password=$('#mcNew').value;
+      const current_password=$('#mcOld')?$('#mcOld').value:'';
+      if(!username){announce('Username wajib diisi','err');return}
+      if(!hasPw&&!password){announce('Password minimal 8 karakter','err');return}
+      try{
+        await api('/api/account/credentials',{method:'POST',body:JSON.stringify({username,password,current_password})});
+        closeModal();announce('Login lokal udah kesinkron sama akun lo','ok');await load();
+      }catch(e){announce(e.message,'err')}
     }
   });
 }
@@ -552,9 +620,25 @@ async function doUserRegister(btn){
   });
 }
 
-$('#lerr').textContent = new URLSearchParams(location.search).get('auth_error')?(
-  {signin_failed:'Gagal login nih, coba lagi ya.',email_conflict:'Email ini udah nyambung ke akun lain.',signin_cancelled:'Login dibatalin.',admin_required:'Akun Google lo belum punya akses admin.'}[new URLSearchParams(location.search).get('auth_error')]||'Gagal login.'
-):'';
+const qp=new URLSearchParams(location.search);
+const authErr=qp.get('auth_error');
+const errCopy={
+  signin_failed:'Gagal login nih, coba lagi ya.',
+  email_conflict:'Email ini udah nyambung ke akun lain.',
+  signin_cancelled:'Login dibatalin.',
+  admin_required:'Akun Google lo belum punya akses admin.',
+  google_already_linked:'Akun Google ini udah nyambung ke akun lain.',
+  link_session_mismatch:'Sesi link Google kedaluwarsa, coba ulang ya.',
+}[authErr]||(authErr?'Gagal login.':'');
+$('#lerr').textContent=errCopy;
 $('#keyname').addEventListener('keydown',e=>{if(e.key==='Enter')mint($('#mintbtn'))});
-load(null,{throwOnErr:true}).catch(e=>{if(e.message!=='unauthorized')$('#lerr').textContent=e.message});
+load(null,{throwOnErr:true}).then(()=>{
+  if(qp.get('linked')==='google'){
+    announce('Akun Google berhasil disambungin ke akun lo!','ok');
+    history.replaceState(null,'','/portal');
+  }else if(authErr){
+    announce(errCopy,'err');
+    history.replaceState(null,'','/portal');
+  }
+}).catch(e=>{if(e.message!=='unauthorized')$('#lerr').textContent=e.message});
 </script></body></html>

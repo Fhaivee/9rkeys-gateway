@@ -18,7 +18,7 @@ import {
   deleteKey, revokeUserKey, usageFor, periodKey, recentLogs, dailySeries,
   allowedSet, modelsArray, pruneLog, pruneOAuthTransactions,
   getUserById, getUserByUsername, listUsers, setUserStatus, upsertGoogleUser,
-  normalizeUsername, createPasswordUser,
+  normalizeUsername, createPasswordUser, setUserPasswordCredentials, linkGoogleToUser,
   getPlan, listPlans, createPlan, updatePlan,
   approveUser, ensureCurrentCycle, schedulePlan, changePlanNow, listUserCycles, getLatestCycle, listPlanHistory,
   createSession, getSession, revokeSession, hashToken,
@@ -246,7 +246,9 @@ const safeKey = (k) => ({
 });
 const safeUser = (u) => ({
   id: u.id, email: u.email, username: u.username ?? null, name: u.name, picture: u.picture,
-  auth_type: u.google_sub ? "google" : (u.password_hash ? "password" : "unknown"),
+  has_google: Boolean(u.google_sub),
+  has_password: Boolean(u.password_hash),
+  auth_type: (u.google_sub && u.password_hash) ? "synced" : (u.google_sub ? "google" : (u.password_hash ? "password" : "unknown")),
   status: u.status,
   is_admin: !!u.is_admin,
   created_at: u.created_at, approved_at: u.approved_at, anchor_at: u.anchor_at,
@@ -767,6 +769,45 @@ async function customerApi(req, res, url, s) {
     });
   }
 
+  if (p === "/api/account/credentials" && method === "POST") {
+    const body = await readJson(req);
+    const hasPwInput = typeof body.password === "string" && body.password.length > 0;
+    if (!s.user.password_hash && !hasPwInput) {
+      return json(res, 400, { error: "Password harus 8 sampai 200 karakter." });
+    }
+    if (s.user.password_hash && hasPwInput) {
+      const okOld = await auth.verifyPassword(String(body.current_password || ""), s.user.password_hash);
+      if (!okOld) return json(res, 403, { error: "Password lama salah." });
+    }
+    let passwordHash = null;
+    if (hasPwInput) {
+      if (body.password.length < 8 || body.password.length > 200) {
+        return json(res, 400, { error: "Password harus 8 sampai 200 karakter." });
+      }
+      passwordHash = await auth.hashPassword(body.password);
+    }
+    const updated = setUserPasswordCredentials(s.user.id, {
+      username: body.username !== undefined ? body.username : null,
+      passwordHash,
+    });
+    return json(res, 200, { ok: true, user: safeUser(updated) });
+  }
+
+  if (p === "/api/account/link-google" && method === "POST") {
+    if (!auth.googleConfigured()) return json(res, 503, { error: "Google sign-in belum dikonfigurasi." });
+    const state = auth.randomToken(32);
+    const tx = auth.randomToken(32);
+    const nonce = auth.randomToken(32);
+    const { verifier, challenge } = auth.pkcePair();
+    const c = auth.googleConfig();
+    createOAuthTransaction({
+      stateHash: hashToken(state), txHash: hashToken(tx), nonce, verifier,
+      redirectUri: c.redirectUri, linkUserId: s.user.id,
+    });
+    res.setHeader("set-cookie", auth.oauthTxCookie(tx));
+    return json(res, 200, { url: auth.buildGoogleAuthUrl({ state, nonce, challenge }) });
+  }
+
   if (p === "/api/logout" && method === "POST") {
     revokeSession(auth.userTokenFrom(req));
     res.setHeader("set-cookie", auth.clearUserCookie());
@@ -803,7 +844,18 @@ const server = createServer(async (req, res) => {
       let c = {};
       try { c = await readJson(req); } catch { /* generic 401 */ }
       if (!(await auth.checkAdminLogin(c.user || "", c.pass || ""))) {
-        return json(res, 401, { error: "wrong username or password" });
+        const dbUser = c.user ? getUserByUsername(String(c.user).trim().toLowerCase()) : null;
+        const okDb = dbUser?.password_hash
+          ? await auth.verifyPassword(String(c.pass || ""), dbUser.password_hash)
+          : false;
+        if (!dbUser || dbUser.is_admin !== 1 || ADMIN_DENIED_STATUS.has(dbUser.status) || !okDb) {
+          return json(res, 401, { error: "wrong username or password" });
+        }
+        const sess = createSession(dbUser.id);
+        const cookies = [auth.adminUserCookie(sess.token)];
+        if (!customer(req)) cookies.push(auth.userCookie(sess.token));
+        res.setHeader("set-cookie", cookies);
+        return json(res, 200, { ok: true, csrf: sess.csrf });
       }
       const sess = auth.issueSession();
       const cookies = [auth.sessionCookie(sess.token)];
@@ -912,6 +964,19 @@ const server = createServer(async (req, res) => {
         const claims = await auth.verifyIdTokenWithJwks(tokens.id_token, {
           issuer: c.issuer, clientId: c.clientId, nonce: row.nonce, jwksUrl: c.jwksUrl,
         });
+        if (row.link_user_id) {
+          const current = customer(req);
+          const clearOauth = [auth.clearOauthTxCookie(), ...auth.clearOauthNextCookies()];
+          if (!current || current.user.id !== row.link_user_id) {
+            return redirect(res, "/portal?auth_error=link_session_mismatch", clearOauth);
+          }
+          linkGoogleToUser(row.link_user_id, {
+            sub: claims.sub, email: claims.email, emailVerified: claims.email_verified === true,
+            name: claims.name ?? null, picture: claims.picture ?? null,
+            now: new Date().toISOString(),
+          });
+          return redirect(res, "/portal?linked=google", clearOauth);
+        }
         const user = upsertGoogleUser({
           sub: claims.sub, email: claims.email, emailVerified: claims.email_verified === true,
           name: claims.name ?? null, picture: claims.picture ?? null,
@@ -937,6 +1002,9 @@ const server = createServer(async (req, res) => {
         }
         return redirect(res, dest, cookies);
       } catch (err) {
+        if (err?.code === "GOOGLE_LINK_CONFLICT") {
+          return redirect(res, "/portal?auth_error=google_already_linked", [auth.clearOauthTxCookie(), ...auth.clearOauthNextCookies()]);
+        }
         if (err?.code === "EMAIL_CONFLICT") {
           return redirect(res, "/portal?auth_error=email_conflict", [auth.clearOauthTxCookie(), ...auth.clearOauthNextCookies()]);
         }

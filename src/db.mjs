@@ -62,6 +62,7 @@ function migrate() {
     addColumn("request_log", "estimated", "estimated INTEGER NOT NULL DEFAULT 0");
     addColumn("users", "username", "username TEXT");
     addColumn("users", "password_hash", "password_hash TEXT");
+    addColumn("oauth_transactions", "link_user_id", "link_user_id TEXT REFERENCES users(id) ON DELETE CASCADE");
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username COLLATE NOCASE) WHERE username IS NOT NULL");
     db.exec("CREATE INDEX IF NOT EXISTS idx_keys_user ON api_keys(user_id, created_at DESC)");
     db.exec("CREATE INDEX IF NOT EXISTS idx_log_user ON request_log(user_id, ts DESC)");
@@ -222,6 +223,57 @@ export function createPasswordUser({ username, passwordHash, name = null, now = 
       .run(id, clean, passwordHash, clean, cleanName || clean, now, now,
         process.env.CYCLE_TIMEZONE || "Asia/Jakarta");
     return getUserById(id);
+  });
+}
+
+export function setUserPasswordCredentials(userId, { username = null, passwordHash = null, now = new Date().toISOString() }) {
+  return transaction(() => {
+    const u = getUserById(userId);
+    if (!u) throw Object.assign(new Error("Akun gak ketemu."), { status: 404 });
+    let nextUsername = u.username;
+    let nextEmail = u.email;
+    if (username !== null && username !== undefined && String(username).trim() !== "") {
+      const clean = normalizeUsername(username);
+      const byUser = getUserByUsername(clean);
+      const byEmail = getUserByEmail(clean);
+      if ((byUser && byUser.id !== userId) || (byEmail && byEmail.id !== userId)) {
+        throw Object.assign(new Error("Username ini udah dipake."), { status: 409 });
+      }
+      nextUsername = clean;
+      if (!u.google_sub) nextEmail = clean;
+    }
+    if (!nextUsername) {
+      throw Object.assign(new Error("Username wajib diisi."), { status: 400 });
+    }
+    const nextHash = passwordHash || u.password_hash;
+    if (!nextHash) {
+      throw Object.assign(new Error("Password wajib diisi."), { status: 400 });
+    }
+    q("UPDATE users SET username=?, email=?, password_hash=?, updated_at=? WHERE id=?")
+      .run(nextUsername, nextEmail, nextHash, now, userId);
+    return getUserById(userId);
+  });
+}
+
+export function linkGoogleToUser(userId, { sub, email, emailVerified, name, picture, now = new Date().toISOString() }) {
+  return transaction(() => {
+    const u = getUserById(userId);
+    if (!u) throw Object.assign(new Error("Akun gak ketemu."), { status: 404 });
+    if (u.google_sub && u.google_sub !== sub) {
+      throw Object.assign(new Error("Akun ini udah nyambung ke Google lain."), { status: 409, code: "GOOGLE_LINK_CONFLICT" });
+    }
+    const bySub = getUserBySub(sub);
+    if (bySub && bySub.id !== userId) {
+      throw Object.assign(new Error("Akun Google ini udah nyambung ke akun lain."), { status: 409, code: "GOOGLE_LINK_CONFLICT" });
+    }
+    const byEmail = getUserByEmail(email);
+    if (byEmail && byEmail.id !== userId) {
+      throw Object.assign(new Error("Email Google ini udah nyambung ke akun lain."), { status: 409, code: "EMAIL_CONFLICT" });
+    }
+    const nextName = (!u.name || u.name === u.username) ? (name ?? u.name) : u.name;
+    q("UPDATE users SET google_sub=?, email=?, email_verified=?, name=?, picture=?, updated_at=? WHERE id=?")
+      .run(sub, email, emailVerified ? 1 : 0, nextName ?? null, picture ?? u.picture ?? null, now, userId);
+    return getUserById(userId);
   });
 }
 
@@ -556,11 +608,11 @@ export function getSession(token) {
 export const revokeSession = (token) =>
   q("UPDATE sessions SET revoked_at=? WHERE token_hash=?").run(new Date().toISOString(), hashToken(token));
 
-export function createOAuthTransaction({ stateHash, txHash, nonce, verifier, redirectUri, ttlMs = 600_000 }) {
+export function createOAuthTransaction({ stateHash, txHash, nonce, verifier, redirectUri, linkUserId = null, ttlMs = 600_000 }) {
   const now = new Date();
-  q(`INSERT INTO oauth_transactions(state_hash,tx_hash,nonce,pkce_verifier,redirect_uri,created_at,expires_at)
-     VALUES (?,?,?,?,?,?,?)`)
-    .run(stateHash, txHash, nonce, verifier, redirectUri, now.toISOString(),
+  q(`INSERT INTO oauth_transactions(state_hash,tx_hash,nonce,pkce_verifier,redirect_uri,link_user_id,created_at,expires_at)
+     VALUES (?,?,?,?,?,?,?,?)`)
+    .run(stateHash, txHash, nonce, verifier, redirectUri, linkUserId, now.toISOString(),
       new Date(now.getTime() + ttlMs).toISOString());
 }
 
