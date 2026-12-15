@@ -2,7 +2,7 @@
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name=color-scheme content="dark">
 <meta name=theme-color content="#000000">
-<title>MAG — Admin Console</title>
+<title>MAG · Admin Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -220,7 +220,7 @@
           </div>
         </div>
         <div id=newkey class="hide reveal">
-          <div class="text-[12px] font-semibold text-electric-iris mb-6">Simpen key ini sekarang — cuma ditampilin sekali, gak disimpan di server</div>
+          <div class="text-[12px] font-semibold text-electric-iris mb-6">Simpen key ini sekarang, cuma ditampilin sekali dan gak disimpan di server.</div>
           <div class=keybox>
             <div class=code id=newkeyval></div>
             <button type=button id=copykeybtn class="primary btn-stable" onclick="copyText($('#newkeyval').textContent,this)">Salin key</button>
@@ -267,9 +267,9 @@
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const n=v=>v==null?'—':Number(v).toLocaleString();
+const n=v=>v==null?'-':Number(v).toLocaleString();
 const tok=v=>{v=+v||0;const u=['','K','M','B'];let i=0;while(Math.abs(v)>=1000&&i<3){v/=1000;i++}return (i?v.toFixed(1):Math.round(v))+u[i]};
-const dt=s=>s?new Date(s).toLocaleString():'—';
+const dt=s=>s?new Date(s).toLocaleString():'-';
 let toastTimer=null, lastFocus=null, modalAction=null;
 const announce=(m,kind='')=>{
   $('#announcer').textContent=m;
@@ -357,7 +357,7 @@ async function copyText(text,btn){
     if(btn){const prev=btn.textContent;btn.textContent='Kesalin!';setTimeout(()=>btn.textContent=prev,1800)}
     announce('API key kesalin ke clipboard','ok');
   }else{
-    announce('Gagal salin otomatis — blok terus copy manual aja','err');
+    announce('Gagal salin otomatis, blok terus copy manual aja','err');
   }
 }
 
@@ -462,7 +462,7 @@ async function load(btn){
 }
 
 function modelCheckboxes(selected=[],idPrefix='m'){
-  if(!models.length)return '<span class=mut>Belum ada model dari 9router (offline/kosong) — buka input manual di bawah kalau butuh</span>';
+  if(!models.length)return '<span class=mut>Belum ada model dari 9router (offline/kosong), buka input manual di bawah kalau butuh.</span>';
   const sel=new Set(selected||[]);
   const aliasMap=new Map((aliasesCache||[]).map(a=>[a.alias,a.target]));
   return models.map((x,i)=>{
@@ -552,14 +552,14 @@ function renderAliases(){
       <button class=sm aria-label="Edit alias ${esc(a.alias)}" data-alias="${esc(a.alias)}" onclick="editAlias(this.dataset.alias,this)">Edit</button>
       <button class="danger sm" aria-label="Hapus alias ${esc(a.alias)}" data-alias="${esc(a.alias)}" onclick="delAlias(this.dataset.alias,this)">Hapus</button>
     </td>
-  </tr>`).join('')||'<tr><td colspan=4 class=mut>Belum ada alias custom — mis. map <code>deepseek-4.1-flash</code> → <code>commandcode/deepseek/deepseek-v4.1-flash</code>.</td></tr>';
+  </tr>`).join('')||'<tr><td colspan=4 class=mut>Belum ada alias custom, mis. map <code>deepseek-4.1-flash</code> → <code>commandcode/deepseek/deepseek-v4.1-flash</code>.</td></tr>';
 }
 function editAlias(alias,btn){
   const a=aliasesCache.find(x=>x.alias===alias); if(!a)return;
   const opts=aliasTargetList();
   const isCustom=!opts.includes(a.target);
   openModal({
-    title:`Edit alias model — ${a.alias}`,
+    title:`Edit alias model · ${a.alias}`,
     triggerEl:btn,
     confirmLabel:'Simpan alias',
     bodyHtml:`<div class=row style="grid-template-columns:1fr">
@@ -640,16 +640,16 @@ function renderRisk(list){
   if(!list||!list.length){$('#risk').innerHTML='<p class=mut style="margin:0">Belum ada akun yang mepet kuota.</p>';return}
   $('#risk').innerHTML=list.map(a=>{
     const r=riskInfo(a);
-    return `<article class="risk-card ${r.g}" aria-label="${esc(a.user.email)} — ${gradeLabel[r.g]} — ${r.pct}% kepake">
+    return `<article class="risk-card ${r.g}" aria-label="${esc(a.user.email)} · ${gradeLabel[r.g]} · ${r.pct}% kepake">
       <div class=rc-h><span class=rc-name title="${esc(a.user.email)}">${esc(a.user.email)}</span>${gradeTag(r.g)}</div>
       <div class=rc-num>${r.pct}% <span class=mut style="font-size:11px;font-weight:400">kepake</span></div>
-      <p class=rc-sub>${tok(r.used)} / ${tok(r.quota)} · reset ${esc(a.cycle?dt(a.cycle.period_end):'—')}</p>
+      <p class=rc-sub>${tok(r.used)} / ${tok(r.quota)} · reset ${esc(a.cycle?dt(a.cycle.period_end):'-')}</p>
       <button class="danger sm" aria-label="Suspend ${esc(a.user.email)}" onclick="suspend('${a.user.id}',this)">Suspend</button>
     </article>`;
   }).join('');
 }
 
-const planLabel=(p)=>`${p.name} — ${tok(p.monthly_token_allowance)} (${p.rpm??'tanpa limit'} RPM · ${p.allowed_models?p.allowed_models.length+' model':'semua master'})`;
+const planLabel=(p)=>`${p.name} · ${tok(p.monthly_token_allowance)} (${p.rpm??'tanpa limit'} RPM · ${p.allowed_models?p.allowed_models.length+' model':'semua master'})`;
 
 function renderPending(){
   const list=usersCache.filter(a=>a.user.status==='pending');
@@ -678,10 +678,10 @@ function renderUsers(){
     return `<tr>
       <td><b>${esc(u.email)}</b><div class=mut>${esc(u.name||'')}</div><div class=chips>${u.next_plan_id?`<span class="tag warn">berikutnya: ${esc(u.next_plan_name||u.next_plan_id)}</span>`:''}</div></td>
       <td data-l=Status><span class="tag ${stCls}">${esc(statusIdMap[u.status]||u.status)}</span></td>
-      <td data-l=Paket>${esc(a.plan?.name||'—')}<div class=mut>${a.allowed_models?a.allowed_models.length+' model':'semua model'}</div></td>
-      <td class=r num data-l=Kepake><div class=used-cell>${c?tok(c.total_tokens)+' / '+tok(c.monthly_token_allowance):'—'}
+      <td data-l=Paket>${esc(a.plan?.name||'-')}<div class=mut>${a.allowed_models?a.allowed_models.length+' model':'semua model'}</div></td>
+      <td class=r num data-l=Kepake><div class=used-cell>${c?tok(c.total_tokens)+' / '+tok(c.monthly_token_allowance):'-'}
         <div class=track role=img aria-label="${c?r.pct+' persen kuota siklus kepake':'belum ada siklus aktif'}"><div class="bar ${cls}" style="width:${r.pct}%"></div></div></div></td>
-      <td data-l="Reset siklus">${c?esc(dt(c.period_end)):'—'}</td>
+      <td data-l="Reset siklus">${c?esc(dt(c.period_end)):'-'}</td>
       <td style="text-align:right;white-space:nowrap">
         ${u.status==='pending'?`<button class="primary sm" aria-label="ACC ${esc(u.email)}" onclick="approve('${u.id}',this)">ACC</button> <button class="danger sm" aria-label="Tolak ${esc(u.email)}" onclick="reject('${u.id}',this)">Tolak</button>`:''}
         ${u.status==='active'?`<button class=sm aria-label="Ganti paket ${esc(u.email)}" onclick="changePlan('${u.id}',this)">Ganti paket</button> <button class=sm aria-label="Riwayat ${esc(u.email)}" onclick="showHistory('${u.id}',this)">Riwayat</button> <button class="danger sm" aria-label="Suspend ${esc(u.email)}" onclick="suspend('${u.id}',this)">Suspend</button>`:''}
@@ -702,7 +702,7 @@ function renderPlans(){
   $('#plans').innerHTML=plansCache.map(p=>`<tr>
     <td><b>${esc(p.name)}</b><div class=mut>v${p.current_version}${p.active?'':' · nonaktif'}</div></td>
     <td class=r num data-l=Kuota>${tok(p.monthly_token_allowance)}</td>
-    <td class=r num data-l=RPM>${p.rpm??'—'}</td>
+    <td class=r num data-l=RPM>${p.rpm??'-'}</td>
     <td data-l=Model><div class=chips>${p.allowed_models?p.allowed_models.map(modelChip).join(''):'<span class=tag>batas master</span>'}</div></td>
     <td style="text-align:right;white-space:nowrap">
       <button class=sm aria-label="Edit paket ${esc(p.name)}" onclick="editPlan('${p.id}',this)">Versi baru</button>
@@ -721,7 +721,7 @@ function renderKeys(){
     <td class=r num data-l=Kuota>${k.user_id?'paket akun':(k.quota_tokens?tok(k.quota_tokens)+' / '+k.quota_period:'unlimited')}</td>
     <td class=r num data-l=Kepake>${tok(k.used_tokens)}</td>
     <td data-l=Pemilik>${esc(k.user_email||'legacy')}</td>
-    <td class=r num data-l=Limit>${k.user_id?'—':(k.tps??'—')+' / '+(k.rpm??'—')}</td>
+    <td class=r num data-l=Limit>${k.user_id?'-':(k.tps??'-')+' / '+(k.rpm??'-')}</td>
     <td style="text-align:right;white-space:nowrap">
       ${k.user_id?'':`<button class=sm aria-label="Edit key ${esc(k.name)}" onclick="editKey('${k.id}',this)">Edit</button> `}
       <button class="sm ${k.active?'danger':'primary'} ${isArmed?'armed':''}" aria-pressed=${isArmed} aria-label="${k.active?'Matikan':'Aktifkan'} key ${esc(k.name)}" onclick="armKey('${k.id}')">${isArmed?'Klik lagi buat '+(k.active?'matiin':'aktifin'):(k.active?'Matiin':'Aktifin')}</button>
@@ -731,8 +731,8 @@ function renderKeys(){
 function renderLogs(logs){
   const list=logFilter==='ok'?logs.filter(l=>l.status<400):logFilter==='err'?logs.filter(l=>l.status>=400):logs;
   $('#logs').innerHTML=list.map(l=>`<tr>
-    <td class="num mono" data-l=Waktu>${esc(dt(l.ts))}</td><td data-l="Akun / Key">${esc(l.user_email||l.key_name||'—')}</td>
-    <td class=mono data-l=Model>${esc(l.model||'—')}</td><td class="r num mono" data-l=In>${n(l.input_tokens)}</td>
+    <td class="num mono" data-l=Waktu>${esc(dt(l.ts))}</td><td data-l="Akun / Key">${esc(l.user_email||l.key_name||'-')}</td>
+    <td class=mono data-l=Model>${esc(l.model||'-')}</td><td class="r num mono" data-l=In>${n(l.input_tokens)}</td>
     <td class="r num mono" data-l=Out>${n(l.output_tokens)}</td><td class=r data-l=Status><span class="tag ${l.status<400?'on':'off'}">${l.status}</span></td>
   </tr>`).join('')||'<tr><td colspan=6 class=mut>Belum ada request yang cocok</td></tr>';
 }
@@ -804,10 +804,10 @@ function changePlan(id,btn){
   if(!activePlans.length){announce('Belum ada paket aktif','err');return}
   const a=usersCache.find(x=>x.user.id===id);
   openModal({
-    title:`Ganti paket — ${a?.user?.email||id}`,
+    title:`Ganti paket · ${a?.user?.email||id}`,
     triggerEl:btn,
     confirmLabel:'Terapkan paket',
-    bodyHtml:`<p class="mut mb-18">Paket sekarang: <b>${esc(a?.plan?.name||'—')}</b>${a?.user?.next_plan_name?` · Jadwal siklus depan: <b>${esc(a.user.next_plan_name)}</b>`:''}.</p>
+    bodyHtml:`<p class="mut mb-18">Paket sekarang: <b>${esc(a?.plan?.name||'-')}</b>${a?.user?.next_plan_name?` · Jadwal siklus depan: <b>${esc(a.user.next_plan_name)}</b>`:''}.</p>
       <div class=mb-18><label for=mSched>Paket tujuan</label><select id=mSched>${activePlans.map(p=>`<option value="${p.id}" ${a?.user?.next_plan_id===p.id||(!a?.user?.next_plan_id&&a?.plan?.id===p.id)?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</select></div>
       <div class="mb-18">
         <label>Kapan berlakunya</label>
@@ -847,7 +847,7 @@ async function showHistory(id,btn){
         <span class="mut num">${tok(c.total_tokens)} / ${tok(c.monthly_token_allowance)} · ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))}</span>
       </div>`).join('')||'<p class="mut m-0">Belum ada siklus bulanan.</p>';
       openModal({
-        title:`Riwayat paket & siklus — ${d.user?.email||id}`,
+        title:`Riwayat paket & siklus · ${d.user?.email||id}`,
         triggerEl:btn,
         confirmLabel:'Tutup',
         hideCancel:true,
@@ -883,7 +883,7 @@ function editPlan(id,btn){
   const current=p.allowed_models||[];
   const extra=current.filter(m=>!models.includes(m));
   openModal({
-    title:`Versi baru paket — ${p.name}`,
+    title:`Versi baru paket · ${p.name}`,
     triggerEl:btn,
     confirmLabel:'Simpan versi baru',
     bodyHtml:`<p class="mut mb-18">Siklus yang lagi jalan tetep pakai snapshot lama; versi baru berlaku buat ACC baru dan siklus depan (kecuali diganti langsung).</p>
@@ -975,7 +975,7 @@ function editKey(id,btn){
   const current=k.allowed_models||[];
   const extra=current.filter(m=>!models.includes(m));
   openModal({
-    title:`Edit legacy key — ${k.name}`,
+    title:`Edit legacy key · ${k.name}`,
     triggerEl:btn,
     confirmLabel:'Simpan perubahan',
     bodyHtml:`<div class=row>

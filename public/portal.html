@@ -2,7 +2,7 @@
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name=color-scheme content="dark">
 <meta name=theme-color content="#000000">
-<title>MAG — My AI Guah</title>
+<title>MAG · My AI Guah</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -35,7 +35,7 @@
   <section class="relative z-10 min-h-[calc(100dvh-96px)] max-w-[1280px] w-full mx-auto px-24 pt-24 pb-60 grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-24 items-center" aria-labelledby=login-h>
     <div class="max-w-[540px] min-w-0">
       <h1 id=login-h class="hero-title hero-lead max-w-[9.8ch]">Masuk atau bikin akun dulu</h1>
-      <p class="eyebrow hero-support-1">My AI Guah · MAG — Rapiin semua AI key lo.</p>
+      <p class="eyebrow hero-support-1">My AI Guah · MAG. Rapiin semua AI key lo.</p>
       <p class="hero-sub hero-support-1">Pakai akun Google buat bikin API key, cek model yang kebuka, dan pantau jatah token bulanan lo.</p>
       <div class="flex items-center gap-18 flex-wrap mb-18 hero-support-2">
         <a href="/auth/google/start" class="btn-link primary" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Masuk / Daftar via Google</a>
@@ -64,7 +64,7 @@
     <div class="max-w-[520px] order-1 lg:order-2">
       <p class=eyebrow>Model yang dikurasi</p>
       <h2 id=sec-models-h class=section-title>Cuma model yang udah di-ACC workspace lo.</h2>
-      <p class="text-[18px] font-extralight leading-[1.5] text-silver-mist m-0">Setiap key otomatis ngikutin whitelist model dan alias rapi dari paket lo—endpoint DeepSeek &amp; GLM langsung jalan di satu jalur OpenAI-compatible <span class="mono text-[15px] text-bone-white">/v1</span>.</p>
+      <p class="text-[18px] font-extralight leading-[1.5] text-silver-mist m-0">Setiap key otomatis ngikutin whitelist model dan alias rapi dari paket lo. Endpoint DeepSeek &amp; GLM langsung jalan di satu jalur OpenAI-compatible <span class="mono text-[15px] text-bone-white">/v1</span>.</p>
     </div>
   </section>
 
@@ -72,7 +72,7 @@
     <div class="max-w-[520px]">
       <p class=eyebrow>Kuota bareng per siklus</p>
       <h2 id=sec-quotas-h class=section-title>Satu jatah bulanan buat semua key lo.</h2>
-      <p class="text-[18px] font-extralight leading-[1.5] text-silver-mist mb-24">Bikin key beda-beda buat Cursor, CLI, atau script lo—pemakaian tetep kehitung rapi dalam satu siklus, lengkap sama metering token streaming real-time &amp; revoke instan.</p>
+      <p class="text-[18px] font-extralight leading-[1.5] text-silver-mist mb-24">Bikin key beda-beda buat Cursor, CLI, atau script lo, dan pemakaian tetep kehitung rapi dalam satu siklus, lengkap sama metering token streaming real-time &amp; revoke instan.</p>
       <div class="flex items-center gap-24 flex-wrap">
         <a href="/auth/google/start" class="text-saffron-spark hover:text-bone-white no-underline text-[14px] font-semibold uppercase tracking-[0.025em]" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Masuk pakai Google →</a>
         <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="nav-ghost">Minta akses di fhaive.online →</a>
@@ -176,7 +176,7 @@
         <div><button class="primary btn-stable" id=mintbtn onclick="mint(this)">Bikin key</button></div>
       </div>
       <div id=newkey class="hide reveal">
-        <div class="text-[12px] font-semibold text-electric-iris mb-6">Simpen key ini sekarang — cuma ditampilin sekali, gak disimpan di server</div>
+        <div class="text-[12px] font-semibold text-electric-iris mb-6">Simpen key ini sekarang, cuma ditampilin sekali dan gak disimpan di server.</div>
         <div class=keybox>
           <div class=code id=newkeyval></div>
           <button type=button class="primary btn-stable" onclick="copyText($('#newkeyval').textContent,this)">Salin key</button>
@@ -218,9 +218,9 @@
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const n=v=>v==null?'—':Number(v).toLocaleString();
+const n=v=>v==null?'-':Number(v).toLocaleString();
 const tok=v=>{v=+v||0;const u=['','K','M','B'];let i=0;while(Math.abs(v)>=1000&&i<3){v/=1000;i++}return (i?v.toFixed(1):Math.round(v))+u[i]};
-const dt=s=>s?new Date(s).toLocaleString():'—';
+const dt=s=>s?new Date(s).toLocaleString():'-';
 let toastTimer=null, lastFocus=null, modalAction=null;
 const announce=(m,kind='')=>{
   $('#announcer').textContent=m;
@@ -290,7 +290,7 @@ async function copyText(text,btn){
     if(btn){const prev=btn.textContent;btn.textContent='Kesalin!';setTimeout(()=>btn.textContent=prev,1800)}
     announce('Kesalin ke clipboard','ok');
   }else{
-    announce('Gagal salin otomatis — blok terus copy manual aja','err');
+    announce('Gagal salin otomatis, blok terus copy manual aja','err');
   }
 }
 
@@ -378,7 +378,7 @@ async function load(btn,{throwOnErr=false}={}){
         ['Token kepake',tok(c.total_tokens)],['Sisa kuota',tok(rem)],['Total request',n(c.requests)],
         ['Reset siklus',dt(c.period_end)]
       ].map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val style="font-size:${a==='Reset siklus'?'14px':'26px'}">${esc(b)}</div></div>`).join(''):
-      [['Status',statusId],['Paket','—'],['Kuota','—'],['Reset berikutnya','—']]
+      [['Status',statusId],['Paket','-'],['Kuota','-'],['Reset berikutnya','-']]
         .map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val>${esc(b)}</div></div>`).join('');
 
       if(c){
@@ -445,14 +445,14 @@ function renderKeys(list){
     <td class="num mono" data-l=Dibikin>${esc(dt(k.created_at))}</td>
     <td data-l=Status><span class="tag ${k.active?'on':'off'}">${k.active?'aktif':'dicabut'}</span></td>
     <td style="text-align:right">${k.active?`<button class="danger sm" aria-label="Cabut key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Cabut</button>`:''}</td>
-  </tr>`).join('')||'<tr><td colspan=4 class=mut>Belum ada key — bikin satu di atas.</td></tr>';
+  </tr>`).join('')||'<tr><td colspan=4 class=mut>Belum ada key, bikin satu di atas.</td></tr>';
 }
 
 function renderLogs(){
   const list=logFilter==='ok'?logsCache.filter(l=>l.status<400):logFilter==='err'?logsCache.filter(l=>l.status>=400):logsCache;
   $('#logs').innerHTML=list.map(l=>`<tr>
-    <td class="num mono" data-l=Waktu>${esc(dt(l.ts))}</td><td data-l=Key>${esc(l.key_name||'—')}</td>
-    <td class=mono data-l=Model>${esc(l.model||'—')}</td><td class="num mono" data-l=Token>${n(l.total_tokens)}</td>
+    <td class="num mono" data-l=Waktu>${esc(dt(l.ts))}</td><td data-l=Key>${esc(l.key_name||'-')}</td>
+    <td class=mono data-l=Model>${esc(l.model||'-')}</td><td class="num mono" data-l=Token>${n(l.total_tokens)}</td>
     <td data-l=Status><span class="tag ${l.status<400?'on':'off'}">${l.status}</span></td></tr>`).join('')||'<tr><td colspan=5 class=mut>Belum ada request yang cocok</td></tr>';
 }
 
