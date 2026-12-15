@@ -367,7 +367,7 @@ tr:last-child td{border-bottom:0}
               <button type=button class=preset-btn onclick="setM('#pAllow','#pAllowPrev',50)">50M</button>
             </div>
           </div>
-          <div><label for=pRpm>RPM (account)</label><input id=pRpm type=number inputmode=numeric min=1 placeholder="60"></div>
+          <div><label for=pRpm id=pRpmLab>RPM (blank = default 60)</label><input id=pRpm type=number inputmode=numeric min=1 placeholder="60"></div>
           <div style="padding-top:20px"><button class="primary btn-stable-lg" onclick="createPlan(this)">Create plan</button></div>
         </div>
         <div class=row style="grid-template-columns:1fr;align-items:end">
@@ -426,7 +426,7 @@ tr:last-child td{border-bottom:0}
           </div>
           <div><label for=nPeriod>Period</label><select id=nPeriod><option value=lifetime>lifetime</option><option value=daily>daily</option><option value=monthly>monthly</option></select></div>
           <div><label for=nTps>TPS</label><input id=nTps type=number inputmode=numeric min=1 placeholder="tok/sec"></div>
-          <div><label for=nRpm>RPM</label><input id=nRpm type=number inputmode=numeric min=1 placeholder="req/min"></div>
+          <div><label for=nRpm id=nRpmLab>RPM (blank = default 60)</label><input id=nRpm type=number inputmode=numeric min=1 placeholder="60"></div>
           <div style="padding-top:20px"><button class="primary btn-stable-lg" onclick="mintLegacy(this)">Create legacy key</button></div>
         </div>
         <div class=row style="grid-template-columns:1fr;align-items:end">
@@ -512,7 +512,7 @@ function hideToast(){
   t.setAttribute('aria-hidden','true');
 }
 
-let csrf='', models=[], upstreamModels=[], aliasesCache=[], usersCache=[], plansCache=[], keysCache=[], logsCache=[], logFilter='all', activeTab='all', armed=new Map();
+let csrf='', models=[], upstreamModels=[], aliasesCache=[], usersCache=[], plansCache=[], keysCache=[], logsCache=[], logFilter='all', activeTab='all', armed=new Map(), defaultRpm=60;
 
 const mToTokens = (elOrRaw, allowBlank = false) => {
   const isEl = elOrRaw && typeof elOrRaw === 'object' && 'value' in elOrRaw;
@@ -651,6 +651,11 @@ async function load(btn){
       models=(m.selectable_models&&m.selectable_models.length)?m.selectable_models:(m.master_allowed||[]);
       upstreamModels=m.upstream_models||[];
       aliasesCache=m.aliases||[];
+      defaultRpm=m.default_rpm||60;
+      $('#pRpmLab').textContent=`RPM (blank = default ${defaultRpm})`;
+      $('#pRpm').placeholder=String(defaultRpm);
+      $('#nRpmLab').textContent=`RPM (blank = default ${defaultRpm})`;
+      $('#nRpm').placeholder=String(defaultRpm);
       usersCache=us; plansCache=ps; keysCache=ks; logsCache=o.logs||[];
       renderModels(); renderAliases(); renderOverview(o); renderRisk(o.risk); renderPending(); renderUsers(); renderPlans(); renderKeys(); renderLogs(logsCache);
       showApp();
@@ -687,6 +692,11 @@ async function refreshModels(btn){
       models=(m.selectable_models&&m.selectable_models.length)?m.selectable_models:(m.master_allowed||[]);
       upstreamModels=m.upstream_models||[];
       aliasesCache=m.aliases||[];
+      defaultRpm=m.default_rpm||60;
+      $('#pRpmLab').textContent=`RPM (blank = default ${defaultRpm})`;
+      $('#pRpm').placeholder=String(defaultRpm);
+      $('#nRpmLab').textContent=`RPM (blank = default ${defaultRpm})`;
+      $('#nRpm').placeholder=String(defaultRpm);
       renderModels();renderAliases();
       if($('#epModelPick')){
         $('#epModelPick').innerHTML=modelCheckboxes(pickedModels('#epModelPick'),'epm');
@@ -700,6 +710,17 @@ async function refreshModels(btn){
     }catch(e){announce(e.message,'err')}
   });
 }
+function aliasTargetList(){
+  const aliasSet=new Set((aliasesCache||[]).map(a=>a.alias));
+  return [...new Set([...(upstreamModels||[]),...(models||[])])].filter(m=>!aliasSet.has(m)).sort();
+}
+function aliasTargetOptionsHtml(selected){
+  const opts=aliasTargetList();
+  const inOpts=selected&&opts.includes(selected);
+  return (opts.length
+    ? opts.map(m=>`<option value="${esc(m)}" ${m===selected?'selected':''}>${esc(m)}</option>`).join('')
+    : '') + `<option value="__custom__" ${selected&&!inOpts?'selected':''}>Custom model ID…</option>`;
+}
 function renderModels(){
   const keepN=pickedModels('#nModels');
   const keepP=pickedModels('#pModelPick');
@@ -707,14 +728,11 @@ function renderModels(){
   $('#pModelPick').innerHTML=modelCheckboxes(keepP,'pm');
   updatePickCount('#nModels');
   updatePickCount('#pModelPick');
-  const opts=[...new Set([...(upstreamModels||[]),...(models||[])])].sort();
   const sel=$('#aTarget');
   if(sel){
     const prev=sel.value;
-    sel.innerHTML=(opts.length
-      ? opts.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')
-      : '') + '<option value="__custom__">Custom model ID…</option>';
-    if(prev&&[...sel.options].some(o=>o.value===prev))sel.value=prev;
+    sel.innerHTML=aliasTargetOptionsHtml(prev&&prev!=='__custom__'?prev:'');
+    if(prev==='__custom__')sel.value='__custom__';
     toggleAliasCustom();
   }
 }
@@ -730,9 +748,34 @@ function renderAliases(){
     <td class=mono data-l="9router target">${esc(a.target)}</td>
     <td class="num mut" data-l=Updated>${esc(dt(a.updated_at))}</td>
     <td style="text-align:right;white-space:nowrap">
+      <button class=sm aria-label="Edit alias ${esc(a.alias)}" data-alias="${esc(a.alias)}" onclick="editAlias(this.dataset.alias,this)">Edit</button>
       <button class="danger sm" aria-label="Delete alias ${esc(a.alias)}" data-alias="${esc(a.alias)}" onclick="delAlias(this.dataset.alias,this)">Delete</button>
     </td>
   </tr>`).join('')||'<tr><td colspan=4 class=mut>No custom aliases yet — e.g. map <code>deepseek-4.1-flash</code> → <code>commandcode/deepseek/deepseek-v4.1-flash</code>.</td></tr>';
+}
+function editAlias(alias,btn){
+  const a=aliasesCache.find(x=>x.alias===alias); if(!a)return;
+  const opts=aliasTargetList();
+  const isCustom=!opts.includes(a.target);
+  openModal({
+    title:`Edit model alias — ${a.alias}`,
+    triggerEl:btn,
+    confirmLabel:'Save alias',
+    bodyHtml:`<div class=row style="grid-template-columns:1fr">
+        <div><label for=eaName>Client model alias</label><input id=eaName value="${esc(a.alias)}" autocapitalize=none autocorrect=off></div>
+        <div><label for=eaTarget>Target 9router model</label><select id=eaTarget onchange="document.getElementById('eaCustomWrap').classList.toggle('hide',this.value!=='__custom__')">${aliasTargetOptionsHtml(a.target)}</select></div>
+        <div id=eaCustomWrap class="${isCustom?'':'hide'}"><label for=eaTargetCustom>Custom 9router model ID</label><input id=eaTargetCustom value="${esc(isCustom?a.target:'')}" placeholder="e.g. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off></div>
+      </div>`,
+    onConfirm:async()=>{
+      const nextAlias=$('#eaName').value.trim();
+      const target=$('#eaTarget').value==='__custom__'?$('#eaTargetCustom').value.trim():$('#eaTarget').value;
+      if(!nextAlias||!target){announce('Alias name and target 9router model are required','err');return}
+      try{
+        await api('/admin/api/aliases/'+encodeURIComponent(a.alias),{method:'PATCH',body:JSON.stringify({alias:nextAlias,target})});
+        closeModal();announce(`Alias updated: ${nextAlias} → ${target}`,'ok');await load();
+      }catch(e){announce(e.message,'err')}
+    }
+  });
 }
 async function saveAlias(btn){
   const alias=$('#aName').value.trim();
@@ -961,7 +1004,7 @@ async function createPlan(btn){
   const combined=[...new Set([...checked,...typed])];
   const allowance=mToTokens($('#pAllow'), false);
   if(!Number.isFinite(allowance)||allowance<1){announce('Enter a valid monthly quota in millions (e.g. 1 for 1M)','err');return}
-  const body={name:$('#pName').value.trim(),monthly_token_allowance:allowance,rpm:$('#pRpm').value?+$('#pRpm').value:null,
+  const body={name:$('#pName').value.trim(),monthly_token_allowance:allowance,rpm:$('#pRpm').value.trim()?+$('#pRpm').value:defaultRpm,
     allowed_models:combined};
   await withBusy(btn,'Creating…',async()=>{
     try{
@@ -994,7 +1037,7 @@ function editPlan(id,btn){
             <button type=button class=preset-btn onclick="setM('#epAllow','#epAllowPrev',50)">50M</button>
           </div>
         </div>
-        <div><label for=epRpm>Account RPM (blank = unlimited)</label><input id=epRpm type=number inputmode=numeric min=1 value="${esc(p.rpm??'')}"></div>
+        <div><label for=epRpm>Account RPM (blank = default ${defaultRpm})</label><input id=epRpm type=number inputmode=numeric min=1 placeholder="${defaultRpm}" value="${esc(p.rpm??'')}"></div>
       </div>
       <div class=row style="grid-template-columns:1fr">
         <div>
@@ -1021,7 +1064,7 @@ function editPlan(id,btn){
       try{
         await api('/admin/api/plans/'+id,{method:'PATCH',body:JSON.stringify({
           monthly_token_allowance:allowance,
-          rpm:$('#epRpm').value.trim()?+$('#epRpm').value:null,
+          rpm:$('#epRpm').value.trim()?+$('#epRpm').value:defaultRpm,
           allowed_models:combined
         })});
         closeModal();announce('New plan version created for '+p.name,'ok');await load();
@@ -1050,7 +1093,7 @@ async function mintLegacy(btn){
   if(Number.isNaN(qTok)){announce('Enter a valid quota in millions (or leave blank for unlimited)','err');return}
   const body={name:$('#nName').value.trim()||'unnamed',quota_tokens:qTok,
     quota_period:$('#nPeriod').value,tps:$('#nTps').value?+$('#nTps').value:null,
-    rpm:$('#nRpm').value?+$('#nRpm').value:null,allowed_models:pickedModels('#nModels')};
+    rpm:$('#nRpm').value.trim()?+$('#nRpm').value:defaultRpm,allowed_models:pickedModels('#nModels')};
   await withBusy(btn,'Creating…',async()=>{
     try{
       const r=await api('/admin/api/keys',{method:'POST',body:JSON.stringify(body)});
@@ -1092,7 +1135,7 @@ function editKey(id,btn){
       </div>
       <div class=row>
         <div><label for=ekTps>TPS</label><input id=ekTps type=number inputmode=numeric min=1 value="${esc(k.tps??'')}"></div>
-        <div><label for=ekRpm>RPM</label><input id=ekRpm type=number inputmode=numeric min=1 value="${esc(k.rpm??'')}"></div>
+        <div><label for=ekRpm>RPM (blank = default ${defaultRpm})</label><input id=ekRpm type=number inputmode=numeric min=1 placeholder="${defaultRpm}" value="${esc(k.rpm??'')}"></div>
       </div>
       <div class=row style="grid-template-columns:1fr">
         <div>
@@ -1122,7 +1165,7 @@ function editKey(id,btn){
           quota_tokens:qTok,
           quota_period:$('#ekPeriod').value,
           tps:$('#ekTps').value.trim()?+$('#ekTps').value:null,
-          rpm:$('#ekRpm').value.trim()?+$('#ekRpm').value:null,
+          rpm:$('#ekRpm').value.trim()?+$('#ekRpm').value:defaultRpm,
           allowed_models:combined
         })});
         closeModal();announce('Key updated: '+($('#ekName').value.trim()||k.name),'ok');await load();

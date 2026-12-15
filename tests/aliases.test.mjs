@@ -64,17 +64,20 @@ test("model aliases, live upstream meta options, and whitelist enforcement", asy
   assert.ok(metaWithAlias.json.selectable_models.includes("fast-a"),
     `expected fast-a in selectable_models: ${metaWithAlias.json.selectable_models}`);
 
-  // Plans & legacy keys may put custom aliases directly in allowed_models
+  // Plans & legacy keys may put custom aliases directly in allowed_models; omitting rpm applies default 60 RPM
   const aliasPlan = await a.post("/admin/api/plans", {
     name: "alias-only-plan", monthly_token_allowance: 50000, allowed_models: ["fast-a"],
   });
   assert.equal(aliasPlan.status, 201, aliasPlan.text);
   assert.deepEqual(aliasPlan.json.allowed_models, ["fast-a"]);
+  assert.equal(aliasPlan.json.rpm, 60);
 
   const keyAliasOnly = await a.post("/admin/api/keys", {
     name: "alias-only-key", quota_tokens: 100000, quota_period: "lifetime", allowed_models: ["fast-a"],
   });
   assert.equal(keyAliasOnly.status, 201, keyAliasOnly.text);
+  const keyListRows = await a.get("/admin/api/keys");
+  assert.equal(keyListRows.json.find((k) => k.id === keyAliasOnly.json.id)?.rpm, 60);
   const aliasModels = await request(base, "/v1/models", {
     headers: { authorization: `Bearer ${keyAliasOnly.json.key}` },
   });
@@ -93,6 +96,26 @@ test("model aliases, live upstream meta options, and whitelist enforcement", asy
     body: { model: "model-a", max_tokens: 16, messages: [{ role: "user", content: "hi" }] },
   });
   assert.equal(rawBlocked.status, 403);
+
+  // Edit alias via PATCH: change target model and rename alias cleanly
+  const patchedTarget = await a.patch("/admin/api/aliases/" + encodeURIComponent("fast-a"), {
+    target: "model-b",
+  });
+  assert.equal(patchedTarget.status, 200, patchedTarget.text);
+  assert.equal(patchedTarget.json.alias, "fast-a");
+  assert.equal(patchedTarget.json.target, "model-b");
+  const renamed = await a.patch("/admin/api/aliases/" + encodeURIComponent("fast-a"), {
+    alias: "fast-b",
+    target: "model-b",
+  });
+  assert.equal(renamed.status, 200, renamed.text);
+  assert.equal(renamed.json.alias, "fast-b");
+  assert.equal(renamed.json.target, "model-b");
+  const renameBack = await a.patch("/admin/api/aliases/" + encodeURIComponent("fast-b"), {
+    alias: "fast-a",
+    target: "model-a",
+  });
+  assert.equal(renameBack.status, 200, renameBack.text);
 
   // Mint key allowed on model-a only and key allowed on model-b only
   const keyA = await a.post("/admin/api/keys", {

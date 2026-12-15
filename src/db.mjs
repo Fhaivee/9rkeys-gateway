@@ -495,6 +495,41 @@ export function upsertModelAlias(rawAlias, rawTarget) {
   return getModelAlias(alias);
 }
 
+export function updateModelAlias(oldAlias, rawNewAlias, rawTarget) {
+  const prev = String(oldAlias || "").trim();
+  const next = String(rawNewAlias ?? prev).trim();
+  const target = String(rawTarget || "").trim();
+  if (!prev) throw Object.assign(new Error("alias is required"), { status: 400 });
+  if (!getModelAlias(prev)) throw Object.assign(new Error("alias not found"), { status: 404 });
+  if (!next || next.length > 200) {
+    throw Object.assign(new Error("alias must be 1..200 characters"), { status: 400 });
+  }
+  if (!target || target.length > 200) {
+    throw Object.assign(new Error("target model must be 1..200 characters"), { status: 400 });
+  }
+  if (next === target) {
+    throw Object.assign(new Error("alias and target cannot be identical"), { status: 400 });
+  }
+  if (getModelAlias(target)) {
+    throw Object.assign(new Error(`target "${target}" is already an alias (chaining is not allowed)`), { status: 400 });
+  }
+  const pointingHere = q("SELECT alias FROM model_aliases WHERE target=? AND alias!=?").get(next, prev);
+  if (pointingHere) {
+    throw Object.assign(new Error(`"${next}" is already used as a target by alias "${pointingHere.alias}"`), { status: 400 });
+  }
+  if (next !== prev && getModelAlias(next)) {
+    throw Object.assign(new Error(`alias "${next}" already exists`), { status: 409 });
+  }
+  const now = new Date().toISOString();
+  transaction(() => {
+    if (next !== prev) q("DELETE FROM model_aliases WHERE alias=?").run(prev);
+    q(`INSERT INTO model_aliases(alias, target, updated_at) VALUES (?,?,?)
+       ON CONFLICT(alias) DO UPDATE SET target=excluded.target, updated_at=excluded.updated_at`)
+      .run(next, target, now);
+  });
+  return getModelAlias(next);
+}
+
 export const deleteModelAlias = (alias) =>
   (q("DELETE FROM model_aliases WHERE alias=?").run(String(alias || "").trim()).changes || 0) > 0;
 

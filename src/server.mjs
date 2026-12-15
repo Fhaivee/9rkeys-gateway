@@ -22,7 +22,7 @@ import {
   approveUser, ensureCurrentCycle, schedulePlan, listUserCycles, getLatestCycle,
   createSession, getSession, revokeSession, hashToken,
   createOAuthTransaction, takeOAuthTransaction,
-  listModelAliases, upsertModelAlias, deleteModelAlias, resolveModelAlias,
+  listModelAliases, upsertModelAlias, updateModelAlias, deleteModelAlias, resolveModelAlias,
 } from "./db.mjs";
 import { buckets, windows, WindowCounter } from "./ratelimit.mjs";
 import { proxyRequest, reserved as importedReserved, reserve, release } from "./proxy.mjs";
@@ -68,6 +68,7 @@ if (MAX_OUTPUT_TOKEN_BOUND < DEFAULT_OUTPUT_TOKEN_BOUND) {
   throw new Error("MAX_OUTPUT_TOKEN_BOUND must be >= DEFAULT_OUTPUT_TOKEN_BOUND");
 }
 const ADMIN_LOGIN_RPM = safeInt("ADMIN_LOGIN_RPM", 10);
+const DEFAULT_RPM = safeInt("DEFAULT_RPM", 60);
 const TRUSTED_PROXIES = parseTrustedProxies();
 const loginWindows = new WindowCounter({ maxEntries: 5000 });
 const SUPPORTED_MODEL_ROUTES = new Set([
@@ -433,6 +434,7 @@ async function adminApi(req, res, url, session) {
       upstream_models,
       selectable_models,
       aliases,
+      default_rpm: DEFAULT_RPM,
     });
   }
 
@@ -449,9 +451,20 @@ async function adminApi(req, res, url, session) {
     return json(res, 201, saved);
   }
   const am = p.match(/^\/admin\/api\/aliases\/(.+)$/);
-  if (am && method === "DELETE") {
+  if (am && (method === "PATCH" || method === "DELETE")) {
     let alias;
     try { alias = decodeURIComponent(am[1]); } catch { return json(res, 400, { error: "invalid alias encoding" }); }
+    if (method === "PATCH") {
+      const nextAlias = String(payload.alias ?? alias).trim();
+      const target = String(payload.target || "").trim();
+      if (target) assertMasterTargetAllowed(target);
+      const upstreamModels = await fetchUpstreamModels();
+      if (upstreamModels.includes(nextAlias)) {
+        return json(res, 400, { error: "alias name conflicts with an existing upstream model" });
+      }
+      const saved = updateModelAlias(alias, nextAlias, target);
+      return json(res, 200, saved);
+    }
     if (!deleteModelAlias(alias)) return json(res, 404, { error: "alias not found" });
     return json(res, 200, { ok: true });
   }
@@ -475,7 +488,7 @@ async function adminApi(req, res, url, session) {
     if (!VALID_PERIODS.has(period)) return json(res, 400, { error: "invalid quota_period" });
     const quotaTokens = owner ? null : posIntOrNull(payload.quota_tokens, "quota_tokens");
     const tps = posIntOrNull(payload.tps, "tps");
-    const rpm = owner ? null : posIntOrNull(payload.rpm, "rpm");
+    const rpm = owner ? null : (payload.rpm === undefined ? DEFAULT_RPM : posIntOrNull(payload.rpm, "rpm"));
     const models = normModelsArray(payload.allowed_models);
     assertPlanModelsAllowed(models);
     const k = {
@@ -535,7 +548,7 @@ async function adminApi(req, res, url, session) {
     assertPlanModelsAllowed(models);
     const plan = createPlan({
       name: payload.name, allowance: payload.monthly_token_allowance,
-      allowedModels: models, rpm: payload.rpm ?? null,
+      allowedModels: models, rpm: payload.rpm === undefined ? DEFAULT_RPM : payload.rpm,
     });
     return json(res, 201, planView(plan));
   }

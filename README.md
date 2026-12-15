@@ -55,7 +55,7 @@ docker-compose.yml  gateway + caddy
 | `POST /admin/login` | — | admin HMAC cookie + CSRF token |
 | `GET/POST /admin/api/keys`, `PATCH/DELETE /admin/api/keys/:id` | admin session | legacy key CRUD |
 | `GET /admin/api/meta` | admin session | `master_allowed`, live 9router `upstream_models` (`?refresh=1` bypasses 60s cache), `selectable_models`, and `aliases` |
-| `GET/POST /admin/api/aliases`, `DELETE /admin/api/aliases/:alias` | admin session | custom client model alias mapping to allowed upstream targets |
+| `GET/POST /admin/api/aliases`, `PATCH/DELETE /admin/api/aliases/:alias` | admin session | custom client model alias mapping to allowed upstream targets |
 | `GET/POST /admin/api/plans`, `PATCH/DELETE /admin/api/plans/:id` | admin session | plan CRUD; edits create a new immutable version |
 | `GET /admin/api/users`, `GET /admin/api/users/:id` | admin session | account, cycle, key detail |
 | `POST /admin/api/users/:id/{approve,reject,suspend,unsuspend,expire,plan}` | admin session | approval, status and scheduled plan changes |
@@ -224,6 +224,7 @@ Fill in `.env`:
 | `CYCLE_TIMEZONE` | `Asia/Jakarta` (default) or `UTC` |
 | `TRUST_PROXY_CIDRS` | comma-separated proxy peer CIDRs allowed to set `X-9Rkeys-Client-IP`; empty = trust none |
 | `ADMIN_LOGIN_RPM` | admin login attempts per client IP per minute (default 10) |
+| `DEFAULT_RPM` | default account/key RPM applied when RPM is omitted/blank (default `60`) |
 | `DEFAULT_OUTPUT_TOKEN_BOUND` | injected and reserved output bound when a generation request omits its limit (default 8192) |
 | `MAX_OUTPUT_TOKEN_BOUND` | reject requested output above this bound (default 131072) |
 | `NINEKEYS_SUBNET` | compose network subnet, default `10.250.250.0/24` |
