@@ -86,16 +86,27 @@ function intersectModels(a, b) {
   if (!b) return new Set(a);
   return new Set([...a].filter((m) => b.has(m)));
 }
+const inMasterCeiling = (m) => {
+  if (!MASTER_SET) return true;
+  if (MASTER_SET.has(m)) return true;
+  const r = resolveModelAlias(m);
+  return !!(r.aliased && MASTER_SET.has(r.target));
+};
+function applyMasterCeiling(setOrNull) {
+  if (!MASTER_SET) return setOrNull;
+  if (!setOrNull) return new Set(MASTER_SET);
+  return new Set([...setOrNull].filter(inMasterCeiling));
+}
 const planModels = (cycle) => allowedSet(cycle);
 const keyModels = (key) => allowedSet(key);
 function accountAllowed(cycle, key) {
-  return intersectModels(intersectModels(planModels(cycle), MASTER_SET), keyModels(key));
+  return applyMasterCeiling(intersectModels(planModels(cycle), keyModels(key)));
 }
 function legacyAllowed(key) {
-  return intersectModels(keyModels(key), MASTER_SET);
+  return applyMasterCeiling(keyModels(key));
 }
 function modelsForCycle(cycle) {
-  return intersectModels(planModels(cycle), MASTER_SET);
+  return applyMasterCeiling(planModels(cycle));
 }
 
 const UPSTREAM_MODELS_TIMEOUT_MS = Number(process.env.UPSTREAM_MODELS_TIMEOUT_MS || 15_000);
@@ -164,9 +175,19 @@ const normModelsArray = (v) => {
   const clean = [...new Set(arr.map((x) => String(x).trim()).filter(Boolean))];
   return clean.length ? clean : null;
 };
+const assertMasterTargetAllowed = (target) => {
+  if (!target || !MASTER_ALLOWED.size) return;
+  if (!MASTER_ALLOWED.has(target)) {
+    throw Object.assign(new Error(`models outside MASTER_ALLOWED_MODELS: ${target}`), { status: 400 });
+  }
+};
 const assertPlanModelsAllowed = (models) => {
   if (!models || !MASTER_ALLOWED.size) return;
-  const outside = models.filter((m) => !MASTER_ALLOWED.has(m));
+  const outside = models.filter((m) => {
+    if (MASTER_ALLOWED.has(m)) return false;
+    const r = resolveModelAlias(m);
+    return !(r.aliased && MASTER_ALLOWED.has(r.target));
+  });
   if (outside.length) {
     throw Object.assign(new Error(`models outside MASTER_ALLOWED_MODELS: ${outside.join(", ")}`), { status: 400 });
   }
@@ -400,14 +421,18 @@ async function adminApi(req, res, url, session) {
   if (p === "/admin/api/session" && method === "GET") return json(res, 200, { ok: true, csrf: session.csrf });
   if (p === "/admin/api/meta") {
     const upstream_models = await fetchUpstreamModels({ force: url.searchParams.get("refresh") === "1" });
+    const aliases = listModelAliases();
+    const alias_models = aliases
+      .filter((a) => !MASTER_ALLOWED.size || MASTER_ALLOWED.has(a.target))
+      .map((a) => a.alias);
     const selectable_models = MASTER_ALLOWED.size
-      ? [...new Set([...MASTER_ALLOWED, ...upstream_models.filter((m) => MASTER_ALLOWED.has(m))])].sort()
-      : upstream_models;
+      ? [...new Set([...MASTER_ALLOWED, ...upstream_models.filter((m) => MASTER_ALLOWED.has(m)), ...alias_models])].sort()
+      : [...new Set([...upstream_models, ...alias_models])].sort();
     return json(res, 200, {
       master_allowed: [...MASTER_ALLOWED],
       upstream_models,
       selectable_models,
-      aliases: listModelAliases(),
+      aliases,
     });
   }
 
@@ -415,7 +440,7 @@ async function adminApi(req, res, url, session) {
   if (p === "/admin/api/aliases" && method === "POST") {
     const alias = String(payload.alias || "").trim();
     const target = String(payload.target || "").trim();
-    if (target) assertPlanModelsAllowed([target]);
+    if (target) assertMasterTargetAllowed(target);
     const upstreamModels = await fetchUpstreamModels();
     if (upstreamModels.includes(alias)) {
       return json(res, 400, { error: "alias name conflicts with an existing upstream model" });

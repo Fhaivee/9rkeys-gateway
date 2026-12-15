@@ -58,6 +58,42 @@ test("model aliases, live upstream meta options, and whitelist enforcement", asy
   assert.equal(upstreamConflict.status, 400);
   assert.match(upstreamConflict.json?.error || "", /conflicts with an existing upstream model/i);
 
+  // /admin/api/meta includes saved aliases in selectable_models
+  const metaWithAlias = await a.get("/admin/api/meta");
+  assert.equal(metaWithAlias.status, 200);
+  assert.ok(metaWithAlias.json.selectable_models.includes("fast-a"),
+    `expected fast-a in selectable_models: ${metaWithAlias.json.selectable_models}`);
+
+  // Plans & legacy keys may put custom aliases directly in allowed_models
+  const aliasPlan = await a.post("/admin/api/plans", {
+    name: "alias-only-plan", monthly_token_allowance: 50000, allowed_models: ["fast-a"],
+  });
+  assert.equal(aliasPlan.status, 201, aliasPlan.text);
+  assert.deepEqual(aliasPlan.json.allowed_models, ["fast-a"]);
+
+  const keyAliasOnly = await a.post("/admin/api/keys", {
+    name: "alias-only-key", quota_tokens: 100000, quota_period: "lifetime", allowed_models: ["fast-a"],
+  });
+  assert.equal(keyAliasOnly.status, 201, keyAliasOnly.text);
+  const aliasModels = await request(base, "/v1/models", {
+    headers: { authorization: `Bearer ${keyAliasOnly.json.key}` },
+  });
+  assert.equal(aliasModels.status, 200);
+  assert.deepEqual(aliasModels.json.data.map((m) => m.id), ["fast-a"]);
+  const aliasCall = await request(base, "/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${keyAliasOnly.json.key}` },
+    body: { model: "fast-a", max_tokens: 16, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(aliasCall.status, 200, aliasCall.text);
+  assert.equal(upstream.state.last_body.model, "model-a");
+  const rawBlocked = await request(base, "/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${keyAliasOnly.json.key}` },
+    body: { model: "model-a", max_tokens: 16, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(rawBlocked.status, 403);
+
   // Mint key allowed on model-a only and key allowed on model-b only
   const keyA = await a.post("/admin/api/keys", {
     name: "alias-a", quota_tokens: 100000, quota_period: "lifetime", allowed_models: ["model-a"],

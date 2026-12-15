@@ -662,7 +662,13 @@ async function load(btn){
 function modelCheckboxes(selected=[],idPrefix='m'){
   if(!models.length)return '<span class=mut>No upstream models detected (9router offline or empty) — expand manual input below if needed</span>';
   const sel=new Set(selected||[]);
-  return models.map((x,i)=>`<label for="${idPrefix}-${i}"><input id="${idPrefix}-${i}" type=checkbox value="${esc(x)}" ${sel.has(x)?'checked':''}>${esc(x)}</label>`).join('');
+  const aliasMap=new Map((aliasesCache||[]).map(a=>[a.alias,a.target]));
+  return models.map((x,i)=>{
+    const tgt=aliasMap.get(x);
+    const badge=tgt?`<span class="tag on" style="padding:0 5px;font-size:9px">alias</span>`:'';
+    const title=tgt?` title="${esc(x)} → ${esc(tgt)}"`:'';
+    return `<label for="${idPrefix}-${i}"${title}><input id="${idPrefix}-${i}" type=checkbox value="${esc(x)}" ${sel.has(x)?'checked':''}><span>${esc(x)}</span>${badge}</label>`;
+  }).join('');
 }
 function updatePickCount(sel){
   const el=document.querySelector(`[data-pick-count="${sel}"]`);
@@ -824,12 +830,19 @@ function renderUsers(){
   }).join('')||'<tr><td colspan=6 class=mut>No matching accounts</td></tr>';
 }
 
+const modelChip=(m)=>{
+  const hit=(aliasesCache||[]).find(a=>a.alias===m);
+  return hit
+    ? `<span class="tag on" title="${esc(m)} → ${esc(hit.target)}">${esc(m)}</span>`
+    : `<span class=tag title="${esc(m)}">${esc(m)}</span>`;
+};
+
 function renderPlans(){
   $('#plans').innerHTML=plansCache.map(p=>`<tr>
     <td><b>${esc(p.name)}</b><div class=mut>v${p.current_version}${p.active?'':' · inactive'}</div></td>
     <td class=r num data-l=Allowance>${tok(p.monthly_token_allowance)}</td>
     <td class=r num data-l=RPM>${p.rpm??'—'}</td>
-    <td data-l=Models><div class=chips>${p.allowed_models?p.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>master ceiling</span>'}</div></td>
+    <td data-l=Models><div class=chips>${p.allowed_models?p.allowed_models.map(modelChip).join(''):'<span class=tag>master ceiling</span>'}</div></td>
     <td style="text-align:right;white-space:nowrap">
       <button class=sm aria-label="Edit plan ${esc(p.name)}" onclick="editPlan('${p.id}',this)">New version</button>
       ${p.active?`<button class="danger sm" aria-label="Deactivate plan ${esc(p.name)}" onclick="deactivatePlan('${p.id}',this)">Deactivate</button>`:''}
@@ -843,7 +856,7 @@ function renderKeys(){
   $('#keys').innerHTML=rows.map(k=>{
     const isArmed=armed.has(k.id);
     return `<tr>
-    <td><b>${esc(k.name)}</b><div class=kk title="${esc(k.prefix)}">${esc(k.prefix)}</div><div class=chips>${k.allowed_models?k.allowed_models.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>all master models</span>'}</div></td>
+    <td><b>${esc(k.name)}</b><div class=kk title="${esc(k.prefix)}">${esc(k.prefix)}</div><div class=chips>${k.allowed_models?k.allowed_models.map(modelChip).join(''):'<span class=tag>all master models</span>'}</div></td>
     <td class=r num data-l=Quota>${k.user_id?'account plan':(k.quota_tokens?tok(k.quota_tokens)+' / '+k.quota_period:'unlimited')}</td>
     <td class=r num data-l=Used>${tok(k.used_tokens)}</td>
     <td data-l=Owner>${esc(k.user_email||'legacy')}</td>
