@@ -879,6 +879,7 @@ const server = createServer(async (req, res) => {
     if (p === "/" || p === "/portal" || p === "/portal/") return serveStatic(req, res, "portal.html", "text/html; charset=utf-8");
     if (p === "/app.css") return serveStatic(req, res, "app.css", "text/css; charset=utf-8");
     if (p === "/prism.js") return serveStatic(req, res, "prism.js", "application/javascript; charset=utf-8");
+    if (p === "/favicon.svg" || p === "/favicon.ico") return serveStatic(req, res, "favicon.svg", "image/svg+xml; charset=utf-8", "public, max-age=3600");
 
     if (p.startsWith("/admin/api/")) {
       const authority = adminAuthority(req);
