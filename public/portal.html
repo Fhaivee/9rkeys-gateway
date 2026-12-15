@@ -11,8 +11,9 @@
 </head><body class="bg-void text-bone-white antialiased">
 <div id=announcer class=sr-only role=status aria-live=polite></div>
 
+<canvas id=ambientCanvas class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden=true></canvas>
+
 <main id=login class="relative min-h-dvh flex flex-col bg-void overflow-x-hidden">
-  <canvas id=ambientCanvas class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden=true></canvas>
   <div id=prismStage class="hidden lg:block lg:fixed lg:inset-0 pointer-events-none z-[1]" aria-hidden=true>
     <canvas id=heroCanvasDesk class="w-full h-full block"></canvas>
   </div>
@@ -105,7 +106,8 @@
   </footer>
 </main>
 
-<div id=app class=hide>
+<div id=app class="hide relative overflow-x-hidden">
+  <div class=dash-aurora aria-hidden=true></div>
   <header class=topbar>
     <div class="max-w-[1280px] mx-auto px-24 py-12 flex items-center justify-between gap-18 flex-wrap">
       <div class="flex items-center gap-18 min-w-0 flex-wrap">
@@ -113,6 +115,7 @@
           <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG2 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,20 2,20" fill="none" stroke="url(#triG2)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12,8 17,18 7,18" fill="url(#triG2)" opacity="0.35"/></svg>
           <span>9rkeys portal</span>
         </div>
+        <span class=pill-live><i></i>Gateway live</span>
         <span id=statusPill class="tag on">active</span>
         <span id=meta class="text-[12px] font-extralight text-ash-gray truncate max-w-[340px]">Loading…</span>
       </div>
@@ -125,6 +128,16 @@
   </header>
 
   <main class="relative z-10 max-w-[1280px] mx-auto px-24 pt-30 pb-96">
+    <section class=dash-hero aria-label="Workspace telemetry">
+      <div class=min-w-0>
+        <p class="eyebrow mb-6">Developer Workspace · /v1</p>
+        <h1 id=dashTitle class="text-[24px] sm:text-[28px] font-normal tracking-[-0.03em] leading-[1.15] text-bone-white m-0">Gateway workspace</h1>
+        <p id=dashSub class="mut m-0 mt-6">Checking plan allocation, active keys, and model routing…</p>
+      </div>
+      <div class=dash-hero-prism aria-hidden=true>
+        <canvas id=dashPrism width=112 height=88 class="w-[112px] h-[88px] block"></canvas>
+      </div>
+    </section>
     <div id=statuspanel class="panel hide"></div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-18 mb-24" id=cards></div>
 
@@ -313,8 +326,20 @@ async function api(path,opts={}){
   if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
   return j;
 }
+let firstApp=true;
 function showLogin(){$('#login').classList.remove('hide');$('#app').classList.add('hide')}
-function showApp(){$('#login').classList.add('hide');$('#app').classList.remove('hide')}
+function showApp(){
+  $('#login').classList.add('hide');
+  const app=$('#app');
+  const wasHidden=app.classList.contains('hide');
+  app.classList.remove('hide');
+  if(wasHidden||firstApp){
+    firstApp=false;
+    app.classList.remove('app-enter');
+    void app.offsetWidth;
+    app.classList.add('app-enter');
+  }
+}
 
 async function load(btn,{throwOnErr=false}={}){
   return withBusy(btn,'Refreshing…',async()=>{
@@ -324,6 +349,13 @@ async function load(btn,{throwOnErr=false}={}){
       logsCache=usage.logs||[];
       const u=me.user, c=me.cycle;
       $('#meta').textContent=`${u.email} · updated ${new Date().toLocaleTimeString()}`;
+      const activeKeys=(me.keys||[]).filter(k=>k.active).length;
+      const modelCount=(me.allowed_models===null||me.allowed_models===undefined)?'all master':String((me.allowed_models||[]).length);
+      const greet=u.name?`Welcome back, ${u.name.split(' ')[0]}`:'Gateway workspace';
+      $('#dashTitle').textContent=greet;
+      $('#dashSub').textContent=c
+        ? `${me.plan?.name||'Active'} plan · ${activeKeys} active key${activeKeys===1?'':'s'} · ${modelCount} models · ${c.rpm??'unlimited'} RPM`
+        : `${u.status} account · ${activeKeys} key${activeKeys===1?'':'s'} configured`;
       const sp=$('#statusPill');
       sp.textContent=u.status;
       sp.className='tag '+(u.status==='active'?'on':u.status==='pending'?'warn':'off');
@@ -372,7 +404,7 @@ async function load(btn,{throwOnErr=false}={}){
       renderKeys(me.keys||[]);
       renderLogs();
       showApp();
-      if(btn)announce('Portal refreshed','ok');
+      if(btn){if(window.pulsePrism)window.pulsePrism();announce('Portal refreshed','ok');}
     }catch(e){
       if(throwOnErr)throw e;
       if(e.message!=='unauthorized')announce(e.message,'err');
@@ -404,6 +436,7 @@ async function mint(btn){
       const r=await api('/api/keys',{method:'POST',body:JSON.stringify({name})});
       lastKey=r.key||'';
       $('#newkey').classList.remove('hide');$('#newkeyval').textContent=r.key;$('#keyname').value='';
+      if(window.pulsePrism)window.pulsePrism();
       announce('Key created: '+name,'ok');await load();
     }catch(e){announce(e.message,'err')}
   });

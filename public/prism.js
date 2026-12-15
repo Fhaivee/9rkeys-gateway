@@ -21,11 +21,13 @@
   function initPrism3D() {
     const deskCv = document.getElementById("heroCanvasDesk");
     const heroCv = document.getElementById("heroCanvas");
+    const dashCv = document.getElementById("dashPrism");
     const amb = document.getElementById("ambientCanvas");
     const loginEl = document.getElementById("login");
+    const appEl = document.getElementById("app");
     const secModels = document.getElementById("models");
     const secQuotas = document.getElementById("quotas");
-    if (!deskCv && !heroCv) return;
+    if (!deskCv && !heroCv && !dashCv && !amb) return;
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const coarse = matchMedia("(hover: none), (pointer: coarse)").matches;
@@ -128,6 +130,10 @@
     let ptrX = 0, ptrY = 0, rx = 0.42, ry = -0.46, lx = -0.4, ly = -0.35;
     let morph = 0, stageX = 0.72, stageY = 0.52, stageOp = 1, pulseBoost = 0, t = 0, raf = 0;
 
+    window.pulsePrism = () => {
+      pulseBoost = 1;
+    };
+
     if (!coarse && !reduce) {
       window.addEventListener("pointermove", (e) => {
         if (e.pointerType && e.pointerType !== "mouse") return;
@@ -168,22 +174,25 @@
     }
 
     function getActiveCanvas() {
-      const cv = isDesktop() ? deskCv : heroCv;
-      if (!cv) return null;
-      const ctx = cv.getContext("2d");
-      if (!ctx) return null;
-      const rect = cv.getBoundingClientRect();
+      const loginVisible = !loginEl || !loginEl.classList.contains("hide");
+      const cv = loginVisible ? (isDesktop() ? deskCv : heroCv) : dashCv;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(300, Math.round((rect.width || 680) * dpr));
-      const h = Math.max(260, Math.round((rect.height || 560) * dpr));
-      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       if (amb) {
         const adpr = Math.min(dpr, 1.5);
         const aw = Math.round(innerWidth * adpr);
         const ah = Math.round(innerHeight * adpr);
         if (amb.width !== aw || amb.height !== ah) { amb.width = aw; amb.height = ah; }
       }
-      return { cv, ctx, w, h, dpr };
+      if (!cv) return null;
+      const ctx = cv.getContext("2d");
+      if (!ctx) return null;
+      const rect = cv.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
+      const isDash = cv === dashCv;
+      const w = Math.max(isDash ? 90 : 300, Math.round(rect.width * dpr));
+      const h = Math.max(isDash ? 80 : 260, Math.round(rect.height * dpr));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      return { cv, ctx, w, h, dpr, isDash };
     }
 
     function projectMesh(mesh, mRx, mRy, mRz, cx, cy, scale, fov, yOff) {
@@ -393,77 +402,87 @@
 
     function draw() {
       const active = getActiveCanvas();
-      if (!active) return;
-      const { ctx, w, h, dpr } = active;
-      const targ = targetScrollState();
-      morph += (targ.morph - morph) * (reduce ? 1 : 0.08);
-      stageX += (targ.xFrac - stageX) * (reduce ? 1 : 0.08);
-      stageY += (targ.yFrac - stageY) * (reduce ? 1 : 0.08);
-      stageOp += (targ.op - stageOp) * (reduce ? 1 : 0.1);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const loginVisible = !loginEl || !loginEl.classList.contains("hide");
       pulseBoost *= 0.93;
 
-      const cx = w * stageX, cy = h * stageY;
-      const baseDim = isDesktop() ? Math.min(w * 0.42, h * 0.62) : Math.min(w, h);
-      const scale = baseDim * 0.24;
-      const floatY = reduce ? 0 : Math.sin(t * 0.024) * 0.075;
+      if (active) {
+        const { ctx, w, h, isDash } = active;
+        const targ = isDash ? { morph: 0.28 + Math.sin(t * 0.01) * 0.25, xFrac: 0.5, yFrac: 0.5, op: 1 } : targetScrollState();
+        morph += (targ.morph - morph) * (reduce ? 1 : 0.08);
+        stageX += (targ.xFrac - stageX) * (reduce ? 1 : 0.08);
+        stageY += (targ.yFrac - stageY) * (reduce ? 1 : 0.08);
+        stageOp += (targ.op - stageOp) * (reduce ? 1 : 0.1);
 
-      const idleRx = 0.40 + (reduce ? 0 : Math.sin(t * 0.014) * 0.12);
-      const idleRy = -0.46 + (reduce ? 0 : t * (0.0065 + pulseBoost * 0.025)) + morph * 0.65;
-      const targRx = coarse || reduce ? idleRx : idleRx + ptrY * 0.48;
-      const targRy = coarse || reduce ? idleRy : idleRy + ptrX * 0.85;
-      rx += (targRx - rx) * (reduce ? 1 : 0.07);
-      ry += (targRy - ry) * (reduce ? 1 : 0.07);
-      lx += (-0.45 + ptrX * 0.75 - lx) * (reduce ? 1 : 0.08);
-      ly += (-0.38 + ptrY * 0.65 - ly) * (reduce ? 1 : 0.08);
-      const L = norm([lx, ly, 0.88]);
+        const cx = w * stageX, cy = h * stageY;
+        const baseDim = isDash ? Math.min(w, h) * 1.12 : (isDesktop() ? Math.min(w * 0.42, h * 0.62) : Math.min(w, h));
+        const scale = baseDim * 0.24;
+        const floatY = reduce ? 0 : Math.sin(t * 0.024) * 0.075;
 
-      ctx.clearRect(0, 0, w, h);
-      ctx.save();
-      ctx.globalAlpha = stageOp;
+        const idleRx = 0.40 + (reduce ? 0 : Math.sin(t * 0.014) * 0.12);
+        const idleRy = -0.46 + (reduce ? 0 : t * (0.0065 + pulseBoost * 0.025)) + morph * 0.65;
+        const targRx = coarse || reduce ? idleRx : idleRx + ptrY * (isDash ? 0.34 : 0.48);
+        const targRy = coarse || reduce ? idleRy : idleRy + ptrX * (isDash ? 0.62 : 0.85);
+        rx += (targRx - rx) * (reduce ? 1 : 0.07);
+        ry += (targRy - ry) * (reduce ? 1 : 0.07);
+        lx += (-0.45 + ptrX * 0.75 - lx) * (reduce ? 1 : 0.08);
+        ly += (-0.38 + ptrY * 0.65 - ly) * (reduce ? 1 : 0.08);
+        const L = norm([lx, ly, 0.88]);
 
-      const aura = ctx.createRadialGradient(cx, cy, scale * 0.1, cx, cy, scale * 2.25);
-      aura.addColorStop(0, `rgba(128,82,255,${(0.17 + pulseBoost * 0.12).toFixed(3)})`);
-      aura.addColorStop(0.5, "rgba(21,132,110,0.06)");
-      aura.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = aura;
-      ctx.fillRect(0, 0, w, h);
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+        ctx.globalAlpha = stageOp;
 
-      drawRefraction(ctx, cx, cy, scale, rx - 0.4, ry + 0.46);
+        const aura = ctx.createRadialGradient(cx, cy, scale * 0.1, cx, cy, scale * 2.25);
+        aura.addColorStop(0, `rgba(128,82,255,${(0.17 + pulseBoost * 0.14).toFixed(3)})`);
+        aura.addColorStop(0.5, "rgba(21,132,110,0.06)");
+        aura.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, w, h);
 
-      const outerMesh = buildMorphMesh(morph, false);
-      const innerMesh = buildMorphMesh(morph, true);
-      const out = projectMesh(outerMesh, rx, ry, -0.16 + morph * 0.12, cx, cy, scale, 4.5, floatY);
-      const core = projectMesh(innerMesh, -rx * 0.85, ry * 1.25 + 0.6, 0.22, cx, cy, scale, 4.5, floatY);
+        drawRefraction(ctx, cx, cy, scale, rx - 0.4, ry + 0.46);
 
-      drawMeshFaces(ctx, innerMesh, core.rv, core.pv, L, true, cx, cy);
-      drawMeshEdges(ctx, innerMesh, core.pv, true);
-      drawMeshFaces(ctx, outerMesh, out.rv, out.pv, L, false, cx, cy);
-      drawMeshEdges(ctx, outerMesh, out.pv, false);
-      drawSatellites(ctx, cx, cy + floatY * scale, scale, morph, dpr);
+        const outerMesh = buildMorphMesh(morph, false);
+        const innerMesh = buildMorphMesh(morph, true);
+        const out = projectMesh(outerMesh, rx, ry, -0.16 + morph * 0.12, cx, cy, scale, 4.5, floatY);
+        const core = projectMesh(innerMesh, -rx * 0.85, ry * 1.25 + 0.6, 0.22, cx, cy, scale, 4.5, floatY);
 
-      for (const m of motes) {
-        const ang = m.a + t * m.sp * (reduce ? 0 : 1);
-        const mp = rotVec([Math.cos(ang) * m.rad, m.y, Math.sin(ang) * m.rad], rx * 0.4 + m.tilt, ry * 0.3, 0);
-        const p = 4.5 / (4.5 - mp[2]);
-        const sx = cx + mp[0] * scale * p, sy = cy + (mp[1] + floatY) * scale * p;
-        tri(ctx, sx, sy, m.r * dpr * p, ang * 1.6, m.col, mp[2] > 0 ? 0.72 : 0.24, 1.1 * dpr);
+        drawMeshFaces(ctx, innerMesh, core.rv, core.pv, L, true, cx, cy);
+        drawMeshEdges(ctx, innerMesh, core.pv, true);
+        drawMeshFaces(ctx, outerMesh, out.rv, out.pv, L, false, cx, cy);
+        drawMeshEdges(ctx, outerMesh, out.pv, false);
+        if (!isDash) drawSatellites(ctx, cx, cy + floatY * scale, scale, morph, dpr);
+
+        const moteCap = isDash ? 8 : motes.length;
+        for (let i = 0; i < moteCap; i++) {
+          const m = motes[i];
+          const ang = m.a + t * m.sp * (reduce ? 0 : 1);
+          const mp = rotVec([Math.cos(ang) * m.rad, m.y, Math.sin(ang) * m.rad], rx * 0.4 + m.tilt, ry * 0.3, 0);
+          const p = 4.5 / (4.5 - mp[2]);
+          const sx = cx + mp[0] * scale * p, sy = cy + (mp[1] + floatY) * scale * p;
+          tri(ctx, sx, sy, m.r * dpr * p * (isDash ? 0.52 : 1), ang * 1.6, m.col, mp[2] > 0 ? 0.72 : 0.24, 1.1 * dpr);
+        }
+
+        ctx.restore();
       }
 
-      ctx.restore();
-
       if (actx && amb) {
+        const appMode = !loginVisible && appEl && !appEl.classList.contains("hide");
+        const ambDim = appMode ? 0.52 : 1;
         actx.clearRect(0, 0, amb.width, amb.height);
         for (const p of ambPts) {
           const dx = reduce ? 0 : Math.sin(t * p.sp + p.ph) * 9;
           const dy = reduce ? 0 : Math.cos(t * p.sp + p.ph) * 9;
-          tri(actx, p.x * amb.width + dx, p.y * amb.height + dy, p.r * dpr * 0.65, p.rot + t * p.vr, p.col, p.op, p.lw);
+          tri(actx, p.x * amb.width + dx, p.y * amb.height + dy, p.r * dpr * 0.65, p.rot + t * p.vr, p.col, p.op * ambDim, p.lw);
         }
       }
       t += 1;
     }
 
     function tick() {
-      if (document.hidden || (loginEl && loginEl.classList.contains("hide"))) {
+      const loginVisible = !loginEl || !loginEl.classList.contains("hide");
+      const appVisible = appEl && !appEl.classList.contains("hide");
+      if (document.hidden || (!loginVisible && !appVisible)) {
         raf = 0;
         return;
       }
@@ -477,12 +496,11 @@
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden && !raf) raf = requestAnimationFrame(tick);
       });
-      if (loginEl) {
-        const obs = new MutationObserver(() => {
-          if (!loginEl.classList.contains("hide") && !raf) raf = requestAnimationFrame(tick);
-        });
-        obs.observe(loginEl, { attributes: true, attributeFilter: ["class"] });
-      }
+      const obs = new MutationObserver(() => {
+        if (!raf) raf = requestAnimationFrame(tick);
+      });
+      if (loginEl) obs.observe(loginEl, { attributes: true, attributeFilter: ["class"] });
+      if (appEl) obs.observe(appEl, { attributes: true, attributeFilter: ["class"] });
     }
   }
 

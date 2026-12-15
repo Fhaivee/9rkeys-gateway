@@ -222,6 +222,31 @@
   .nav-ghost:hover::after {
     transform: scaleX(1);
   }
+  .kpi:hover,
+  .risk-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(128, 82, 255, 0.36);
+    box-shadow: 0 14px 34px -18px rgba(128, 82, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  .panel:hover,
+  .dash-hero:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+  tbody tr:hover td {
+    background: rgba(255, 255, 255, 0.024);
+  }
+  .chips .tag:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+    color: var(--color-bone-white);
+  }
+  .chart i:hover {
+    background: rgba(164, 130, 255, 0.85);
+    box-shadow: 0 0 18px -4px rgba(128, 82, 255, 0.6);
+  }
+  .chart i.today:hover {
+    background: #ffd166;
+    box-shadow: 0 0 20px -2px rgba(255, 184, 41, 0.72);
+  }
 }
 
 @media (pointer: coarse) {
@@ -436,11 +461,115 @@
   }
 
   .pill-live i {
+    position: relative;
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: currentColor;
     display: block;
+  }
+
+  .pill-live i::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    opacity: 0;
+    animation: pulseRing 2.6s var(--ease-out) infinite;
+  }
+
+  @keyframes pulseRing {
+    0% {
+      transform: scale(0.7);
+      opacity: 0.7;
+    }
+    70%,
+    100% {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
+
+  .dash-aurora {
+    position: fixed;
+    top: -120px;
+    left: 50%;
+    width: min(1100px, 120vw);
+    height: 440px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 46% 62% at 30% 34%, rgba(128, 82, 255, 0.14), transparent 72%),
+      radial-gradient(ellipse 40% 56% at 72% 38%, rgba(21, 132, 110, 0.10), transparent 74%),
+      radial-gradient(ellipse 30% 44% at 52% 24%, rgba(255, 184, 41, 0.05), transparent 70%);
+  }
+
+  .dash-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    background:
+      radial-gradient(circle at 86% 50%, rgba(128, 82, 255, 0.14), transparent 52%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 55%),
+      var(--color-void-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3xl);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: border-color 180ms var(--ease-out);
+  }
+
+  .dash-hero-prism {
+    position: relative;
+    width: 112px;
+    height: 88px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @keyframes enterDash {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .app-enter .dash-hero {
+    animation: enterDash 280ms var(--ease-out) both;
+  }
+
+  .app-enter #cards .kpi {
+    animation: enterDash 300ms var(--ease-out) both;
+  }
+
+  .app-enter #cards .kpi:nth-child(1) { animation-delay: 20ms; }
+  .app-enter #cards .kpi:nth-child(2) { animation-delay: 55ms; }
+  .app-enter #cards .kpi:nth-child(3) { animation-delay: 90ms; }
+  .app-enter #cards .kpi:nth-child(4) { animation-delay: 125ms; }
+  .app-enter #cards .kpi:nth-child(5) { animation-delay: 160ms; }
+
+  .app-enter .panel {
+    animation: enterDash 340ms var(--ease-out) 110ms both;
+  }
+
+  .sec-enter {
+    animation: enterDash 220ms var(--ease-out) both;
+  }
+
+  tbody td {
+    transition: background-color 140ms var(--ease-out);
   }
 
   .topbar {
@@ -479,7 +608,11 @@
   }
 
   .kpi {
-    background: var(--color-void-panel);
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 48%),
+      var(--color-void-panel);
     border: 1px solid var(--border);
     border-radius: var(--radius-3xl);
     padding: 24px;
@@ -488,6 +621,8 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 200ms var(--ease-out);
   }
 
   .kpi .lab {
@@ -508,12 +643,16 @@
   }
 
   .panel {
-    background: var(--color-void-panel);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 32%),
+      var(--color-void-panel);
     border: 1px solid var(--border);
     border-radius: var(--radius-3xl);
     padding: 24px;
     margin-bottom: 24px;
     min-width: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: border-color 180ms var(--ease-out);
   }
 
   .panel-head {
@@ -649,7 +788,9 @@
   }
 
   .risk-card {
-    background: var(--color-void-input);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 46%),
+      var(--color-void-input);
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 18px;
@@ -657,6 +798,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 200ms var(--ease-out);
   }
 
   .risk-card.crit {
@@ -712,17 +854,51 @@
   }
 
   .bar {
+    position: relative;
+    overflow: hidden;
     height: 100%;
-    background: var(--color-electric-iris);
+    background: linear-gradient(90deg, var(--color-electric-iris), #9f7aff);
     border-radius: var(--radius-full);
+    transform-origin: left center;
+    animation: barGrowX 420ms var(--ease-out) both;
+  }
+
+  .bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    animation: sheenX 2.8s var(--ease-in-out) infinite;
   }
 
   .bar.warn {
-    background: var(--color-saffron-spark);
+    background: linear-gradient(90deg, #d99012, var(--color-saffron-spark));
   }
 
   .bar.bad {
-    background: var(--color-crimson-alert);
+    background: linear-gradient(90deg, #d9385a, var(--color-crimson-alert));
+  }
+
+  @keyframes barGrowX {
+    from {
+      transform: scaleX(0.06);
+      opacity: 0.4;
+    }
+    to {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes sheenX {
+    0% {
+      transform: translateX(-120%);
+    }
+    65%,
+    100% {
+      transform: translateX(320%);
+    }
   }
 
   .chips {
@@ -869,24 +1045,67 @@
     margin: 18px 0;
   }
 
+  .chart-wrap {
+    position: relative;
+  }
+
+  .chart-tip {
+    position: absolute;
+    top: -10px;
+    left: 0;
+    transform: translate(-50%, -100%);
+    background: var(--color-void-elevated);
+    border: 1px solid rgba(128, 82, 255, 0.45);
+    border-radius: 10px;
+    padding: 5px 9px;
+    font-size: 11px;
+    line-height: 1.35;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out);
+    z-index: 5;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  }
+
+  .chart-tip[data-show="true"] {
+    opacity: 1;
+  }
+
   .chart {
     display: flex;
     align-items: flex-end;
-    gap: 4px;
-    height: 96px;
+    gap: 5px;
+    height: 104px;
     margin-top: 12px;
   }
 
   .chart i {
     flex: 1;
-    background: rgba(128, 82, 255, 0.45);
-    border-radius: 4px 4px 0 0;
-    min-height: 3px;
+    background: linear-gradient(180deg, rgba(164, 130, 255, 0.72), rgba(128, 82, 255, 0.28));
+    border-radius: 5px 5px 2px 2px;
+    min-height: 4px;
     display: block;
+    transform-origin: bottom center;
+    animation: barGrowY 360ms var(--ease-out) calc(var(--i, 0) * 18ms) both;
+    transition: background-color 140ms var(--ease-out), box-shadow 160ms var(--ease-out);
+    cursor: pointer;
   }
 
   .chart i.today {
-    background: var(--color-saffron-spark);
+    background: linear-gradient(180deg, var(--color-saffron-spark), rgba(255, 184, 41, 0.48));
+    box-shadow: 0 0 16px -4px rgba(255, 184, 41, 0.48);
+  }
+
+  @keyframes barGrowY {
+    from {
+      transform: scaleY(0.12);
+      opacity: 0.25;
+    }
+    to {
+      transform: scaleY(1);
+      opacity: 1;
+    }
   }
 
   .chart-x {
@@ -1190,6 +1409,20 @@
   .modal-backdrop,
   .modal {
     transition: opacity 120ms linear;
+    transform: none !important;
+  }
+  .pill-live i::after,
+  .bar,
+  .bar::after,
+  .chart i,
+  .app-enter .dash-hero,
+  .app-enter #cards .kpi,
+  .app-enter .panel,
+  .sec-enter {
+    animation: none !important;
+  }
+  .kpi:hover,
+  .risk-card:hover {
     transform: none !important;
   }
 }

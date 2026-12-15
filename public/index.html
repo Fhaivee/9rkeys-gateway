@@ -11,8 +11,9 @@
 </head><body class="bg-void text-bone-white antialiased">
 <div id=announcer class=sr-only role=status aria-live=polite></div>
 
+<canvas id=ambientCanvas class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden=true></canvas>
+
 <main id=login class="relative min-h-dvh flex flex-col bg-void overflow-x-hidden">
-  <canvas id=ambientCanvas class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden=true></canvas>
   <header class="relative z-10 max-w-[1280px] w-full mx-auto px-24 py-24 flex items-center justify-between gap-18 flex-wrap">
     <a class="inline-flex items-center gap-12 text-bone-white no-underline text-[15px] tracking-[-0.02em]" href="/admin">
       <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG1 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,12 12,22 2,12" fill="url(#triG1)" opacity="0.25"/><polygon points="12,2 22,19 2,19" fill="none" stroke="url(#triG1)" stroke-width="2" stroke-linejoin="round"/><polygon points="12,7 17,17 7,17" fill="url(#triG1)" opacity="0.65"/></svg>
@@ -51,7 +52,8 @@
   </section>
 </main>
 
-<div id=app class=hide>
+<div id=app class="hide relative overflow-x-hidden">
+  <div class=dash-aurora aria-hidden=true></div>
   <header class=topbar>
     <div class="max-w-[1280px] mx-auto px-24 py-12 flex items-center justify-between gap-18 flex-wrap">
       <div class="flex items-center gap-18 min-w-0">
@@ -78,13 +80,26 @@
     </nav>
   </header>
 
-  <main class="max-w-[1280px] mx-auto px-24 pt-30 pb-120">
+  <main class="relative z-10 max-w-[1280px] mx-auto px-24 pt-30 pb-120">
+    <section class=dash-hero aria-label="Control plane telemetry">
+      <div class=min-w-0>
+        <p class="eyebrow mb-6">9rkeys · Control Plane</p>
+        <h1 class="text-[24px] sm:text-[28px] font-normal tracking-[-0.03em] leading-[1.15] text-bone-white m-0">Gateway Control Plane</h1>
+        <p id=dashSub class="mut m-0 mt-6">Syncing active accounts, plan ceilings, and 9router traffic…</p>
+      </div>
+      <div class=dash-hero-prism aria-hidden=true>
+        <canvas id=dashPrism width=112 height=88 class="w-[112px] h-[88px] block"></canvas>
+      </div>
+    </section>
     <div id=sec-overview data-sec=overview>
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-18 mb-24" id=cards></div>
       <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-24 mb-24">
         <section class="panel mb-0" aria-labelledby=chart-h>
           <div class=panel-head><h2 id=chart-h class=panel-title>Tokens per day · 14d</h2></div>
-          <div class=chart id=chart role=img aria-label="daily token usage, last 14 days"></div>
+          <div class=chart-wrap>
+            <div id=chartTip class=chart-tip aria-hidden=true></div>
+            <div class=chart id=chart role=img aria-label="daily token usage, last 14 days"></div>
+          </div>
           <div class=chart-x id=chartx aria-hidden=true></div>
         </section>
         <section class="panel mb-0" aria-labelledby=risk-h>
@@ -303,7 +318,13 @@ function setTab(tab,btn){
   activeTab=tab;
   document.querySelectorAll('.tab-btn').forEach(b=>b.setAttribute('aria-selected',String(b===btn)));
   document.querySelectorAll('[data-sec]').forEach(el=>{
-    el.classList.toggle('hide',tab!=='all'&&el.dataset.sec!==tab);
+    const hide=tab!=='all'&&el.dataset.sec!==tab;
+    el.classList.toggle('hide',hide);
+    if(!hide){
+      el.classList.remove('sec-enter');
+      void el.offsetWidth;
+      el.classList.add('sec-enter');
+    }
   });
 }
 function setLogFilter(f,btn){
@@ -375,8 +396,20 @@ async function api(path,opts={}){
   if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
   return j;
 }
+let firstApp=true;
 function showLogin(){$('#login').classList.remove('hide');$('#app').classList.add('hide')}
-function showApp(){$('#login').classList.add('hide');$('#app').classList.remove('hide')}
+function showApp(){
+  $('#login').classList.add('hide');
+  const app=$('#app');
+  const wasHidden=app.classList.contains('hide');
+  app.classList.remove('hide');
+  if(wasHidden||firstApp){
+    firstApp=false;
+    app.classList.remove('app-enter');
+    void app.offsetWidth;
+    app.classList.add('app-enter');
+  }
+}
 
 async function doLogin(btn){
   $('#lerr').textContent='';
@@ -420,7 +453,7 @@ async function load(btn){
       usersCache=us; plansCache=ps; keysCache=ks; logsCache=o.logs||[];
       renderModels(); renderAliases(); renderOverview(o); renderRisk(o.risk); renderPending(); renderUsers(); renderPlans(); renderKeys(); renderLogs(logsCache);
       showApp();
-      if(btn)announce('Dashboard refreshed','ok');
+      if(btn){if(window.pulsePrism)window.pulsePrism();announce('Dashboard refreshed','ok');}
     }catch(e){if(e.message!=='unauthorized')announce(e.message,'err')}
   });
 }
@@ -546,6 +579,7 @@ async function saveAlias(btn){
     try{
       await api('/admin/api/aliases',{method:'POST',body:JSON.stringify({alias,target})});
       $('#aName').value='';if($('#aTargetCustom'))$('#aTargetCustom').value='';
+      if(window.pulsePrism)window.pulsePrism();
       announce(`Alias saved: ${alias} → ${target}`,'ok');await load();
     }catch(e){announce(e.message,'err')}
   });
@@ -567,6 +601,7 @@ const pickedModels=(sel='#nModels')=>[...document.querySelectorAll(sel+' input:c
 
 function renderOverview(o){
   $('#meta').textContent=`${o.users} accounts · ${o.pending_users} pending · ${new Date().toLocaleTimeString()}`;
+  if($('#dashSub'))$('#dashSub').textContent=`${o.active_users} active of ${o.users} accounts · ${upstreamModels.length} 9router models · ${aliasesCache.length} aliases · ${tok(o.tokens_today)} tokens today`;
   $('#cards').innerHTML=[
     ['Active accounts',`${o.active_users} / ${o.users}`],
     ['Pending',n(o.pending_users)],
@@ -575,8 +610,21 @@ function renderOverview(o){
     ['Errors today',n(o.errors_today)]
   ].map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val>${b}</div></div>`).join('');
   const mx=Math.max(...o.series.map(s=>s.tokens),1), today=new Date().toISOString().slice(0,10);
-  $('#chart').setAttribute('aria-label',`daily token usage, last 14 days. highest ${n(mx)} tokens. today ${n(o.tokens_today)} tokens.`);
-  $('#chart').innerHTML=o.series.map(s=>`<i class="${s.day===today?'today':''}" style="height:${Math.max(3,s.tokens/mx*92)}px" title="${s.day}: ${n(s.tokens)} tokens, ${n(s.requests)} req"></i>`).join('')||'<i style="height:3px"></i>';
+  const chartEl=$('#chart'), tip=$('#chartTip');
+  chartEl.setAttribute('aria-label',`daily token usage, last 14 days. highest ${n(mx)} tokens. today ${n(o.tokens_today)} tokens.`);
+  chartEl.innerHTML=o.series.map((s,i)=>`<i class="${s.day===today?'today':''}" style="--i:${i};height:${Math.max(4,s.tokens/mx*98)}px" data-day="${esc(s.day)}" data-tok="${n(s.tokens)}" data-req="${n(s.requests)}" title="${s.day}: ${n(s.tokens)} tokens, ${n(s.requests)} req"></i>`).join('')||'<i style="height:4px"></i>';
+  if(tip&&!chartEl.dataset.tipBound){
+    chartEl.dataset.tipBound='1';
+    chartEl.addEventListener('pointerover',e=>{
+      const bar=e.target.closest('i[data-day]');
+      if(!bar)return;
+      tip.innerHTML=`<b>${esc(bar.dataset.day)}</b><br>${esc(bar.dataset.tok)} tok · ${esc(bar.dataset.req)} req`;
+      const cx=bar.offsetLeft+bar.offsetWidth*0.5;
+      tip.style.left=cx+'px';
+      tip.dataset.show='true';
+    });
+    chartEl.addEventListener('pointerleave',()=>{tip.dataset.show='false'});
+  }
   const every=window.innerWidth<430?4:window.innerWidth<560?3:1;
   $('#chartx').innerHTML=o.series.map((s,i)=>`<span>${i%every===0?s.day.slice(5):''}</span>`).join('');
 }
@@ -772,6 +820,7 @@ async function createPlan(btn){
       await api('/admin/api/plans',{method:'POST',body:JSON.stringify(body)});
       $('#pName').value='';$('#pAllow').value='';$('#pRpm').value='';$('#pModels').value='';$('#pAllowPrev').textContent='';
       pickAll('#pModelPick',false);
+      if(window.pulsePrism)window.pulsePrism();
       announce('Plan created: '+body.name,'ok');await load();
     }catch(e){announce(e.message,'err')}
   });
@@ -862,6 +911,7 @@ async function mintLegacy(btn){
         $('#newkey').classList.remove('hide');$('#newkeyval').textContent=r.key;
         $('#nName').value='';$('#nQuota').value='';$('#nTps').value='';$('#nRpm').value='';$('#nQuotaPrev').textContent='';
         pickAll('#nModels',false);
+        if(window.pulsePrism)window.pulsePrism();
         announce('Legacy key created: '+body.name,'ok');await load();
       }
     }catch(e){announce(e.message,'err')}
