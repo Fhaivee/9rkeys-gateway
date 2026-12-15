@@ -856,6 +856,11 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "text/css; charset=utf-8", "content-length": css.length, "cache-control": "no-cache" });
       return res.end(css);
     }
+    if (p === "/prism.js") {
+      const js = readFileSync(join(PUBLIC_DIR, "prism.js"));
+      res.writeHead(200, { "content-type": "application/javascript; charset=utf-8", "content-length": js.length, "cache-control": "no-cache" });
+      return res.end(js);
+    }
 
     if (p.startsWith("/admin/api/")) {
       const authority = adminAuthority(req);
