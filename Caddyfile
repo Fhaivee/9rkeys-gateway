@@ -48,8 +48,8 @@
 
 # The routes themselves, shared by both listeners so they can never drift apart.
 (9rkeys) {
-	# ── LLM endpoints: stream, never buffer, never compress ──
-	@llm path /v1/*
+	# ── LLM + live telemetry SSE endpoints: stream, never buffer, never compress ──
+	@llm path /v1/* /api/events /admin/api/events
 	handle @llm {
 		reverse_proxy gateway:9100 {
 			flush_interval -1

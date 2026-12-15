@@ -93,6 +93,16 @@
         <canvas id=dashPrism width=112 height=88 class="w-[112px] h-[88px] block"></canvas>
       </div>
     </section>
+    <section id=liveStrip class=live-strip aria-label="Trafik gateway live">
+      <div class=live-head>
+        <div class="flex items-center gap-12 flex-wrap">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.05em] text-bone-white">Live Traffic</span>
+          <span id=liveBadge class=tag>Standby</span>
+        </div>
+        <span class=mut>Pantau request aktif lintas akun secara real-time</span>
+      </div>
+      <div id=liveList class=live-list><div class=mut>Belum ada request aktif.</div></div>
+    </section>
     <div id=sec-overview data-sec=overview>
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-18 mb-24" id=cards></div>
       <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-24 mb-24">
@@ -400,7 +410,106 @@ async function api(path,opts={}){
   return j;
 }
 let firstApp=true;
-function showLogin(){$('#login').classList.remove('hide');$('#app').classList.add('hide')}
+let liveEs=null, liveTick=null, liveActive=new Map(), liveRecent=[];
+function fmtDur(ms){if(!Number.isFinite(ms)||ms<0)return '0.0s';return ms<1000?(ms+'ms'):((ms/1000).toFixed(1)+'s')}
+function renderLiveStrip(){
+  const strip=$('#liveStrip'), listEl=$('#liveList'), badge=$('#liveBadge');
+  if(!strip||!listEl||!badge)return;
+  const activeArr=[...liveActive.values()];
+  const isLive=activeArr.length>0;
+  strip.classList.toggle('is-live',isLive);
+  if(isLive){
+    badge.className='pill-live';
+    badge.innerHTML=`<i></i><span>${activeArr.length} aktif</span>`;
+  }else{
+    badge.className='tag';
+    badge.textContent='Standby';
+  }
+  const rows=[...activeArr, ...liveRecent.slice(0, isLive?3:4)];
+  if(!rows.length){
+    listEl.innerHTML='<div class=mut>Belum ada trafik aktif di gateway.</div>';
+    return;
+  }
+  const now=Date.now();
+  listEl.innerHTML=rows.map(r=>{
+    const active=r.status==='live';
+    const ok=!active&&Number(r.status)<400;
+    const cls=active?'active':(ok?'done':'err');
+    const dur=active?fmtDur(now-(r.started_at||now)):fmtDur(r.latency_ms??0);
+    const stTag=active
+      ? `<span class="tag on">${r.stream?'streaming…':'proses…'}</span>`
+      : `<span class="tag ${ok?'on':'off'}">${esc(r.status)}</span>`;
+    const tilde=active||r.estimated?'~':'';
+    const who=r.user_email?`${r.user_email} · ${r.key_name||'key'}`:(r.key_name||'key');
+    const modelLbl=r.target&&r.target!==r.model?`${r.model} → ${r.target}`:(r.model||'-');
+    return `<div class="live-row ${cls}">
+      <div class=live-flow>
+        <span class=live-node title="${esc(who)}">${esc(who)}</span>
+        <span class=live-wire aria-hidden=true></span>
+        <span class="live-node hub">MAG</span>
+        <span class=live-wire aria-hidden=true></span>
+        <span class="live-node model mono" title="${esc(modelLbl)}">${esc(modelLbl)}</span>
+      </div>
+      <div class="live-stats num">
+        ${stTag}
+        <span class="mut mono">${esc(dur)}</span>
+        <span class="live-tok mono"><span>in</span><b>${tilde}${tok(r.input_tokens||0)}</b><span>·</span><span>out</span><b>${tilde}${tok(r.output_tokens||0)}</b></span>
+      </div>
+    </div>`;
+  }).join('');
+}
+function syncLiveTimer(){
+  if(liveActive.size>0&&!liveTick){
+    liveTick=setInterval(()=>{if(liveActive.size>0&&!document.hidden)renderLiveStrip();else syncLiveTimer()},250);
+  }else if(liveActive.size===0&&liveTick){
+    clearInterval(liveTick);liveTick=null;
+  }
+}
+function stopLive(){
+  if(liveEs){liveEs.close();liveEs=null;}
+  if(liveTick){clearInterval(liveTick);liveTick=null;}
+}
+function startLive(){
+  if(liveEs||document.hidden||$('#app').classList.contains('hide'))return;
+  try{
+    const es=new EventSource('/admin/api/events');
+    liveEs=es;
+    es.addEventListener('init',e=>{
+      try{
+        const d=JSON.parse(e.data);
+        liveActive=new Map((d.active||[]).map(x=>[x.id,x]));
+        liveRecent=d.recent||[];
+        renderLiveStrip();syncLiveTimer();
+      }catch{}
+    });
+    es.addEventListener('start',e=>{
+      try{
+        const x=JSON.parse(e.data);
+        liveActive.set(x.id,x);
+        if(window.pulsePrism)window.pulsePrism();
+        renderLiveStrip();syncLiveTimer();
+      }catch{}
+    });
+    es.addEventListener('progress',e=>{
+      try{
+        const x=JSON.parse(e.data);
+        if(liveActive.has(x.id)){liveActive.set(x.id,x);renderLiveStrip();}
+      }catch{}
+    });
+    es.addEventListener('done',e=>{
+      try{
+        const x=JSON.parse(e.data);
+        liveActive.delete(x.id);
+        liveRecent=[x,...liveRecent.filter(r=>r.id!==x.id)].slice(0,6);
+        if(window.pulsePrism)window.pulsePrism();
+        renderLiveStrip();syncLiveTimer();
+      }catch{}
+    });
+    es.onerror=()=>{if(es.readyState===EventSource.CLOSED)stopLive()};
+  }catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLive();else if(!$('#app').classList.contains('hide'))startLive()});
+function showLogin(){stopLive();$('#login').classList.remove('hide');$('#app').classList.add('hide')}
 function showApp(){
   $('#login').classList.add('hide');
   const app=$('#app');
@@ -412,6 +521,7 @@ function showApp(){
     void app.offsetWidth;
     app.classList.add('app-enter');
   }
+  startLive();
 }
 
 async function doLogin(btn){

@@ -515,4 +515,45 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
   });
   assert.equal(directAdmin.status, 200, directAdmin.text);
   assert.equal((await request(base, "/admin/api/session", { jar: directAdminJar })).status, 200);
+
+  // ── live SSE telemetry (/api/events & /admin/api/events) ──────────────────
+  assert.equal((await request(base, "/api/events")).status, 401);
+  assert.equal((await request(base, "/admin/api/events")).status, 401);
+
+  const ac = new AbortController();
+  const custEvRes = await fetch(base + "/api/events", {
+    headers: { cookie: loginJar.header() },
+    signal: ac.signal,
+  });
+  assert.equal(custEvRes.status, 200);
+  assert.match(custEvRes.headers.get("content-type") || "", /text\/event-stream/);
+  const reader = custEvRes.body.getReader();
+  const dec = new TextDecoder();
+  let sseText = "";
+  const readUntil = async (needle) => {
+    const deadline = Date.now() + 5000;
+    while (!sseText.includes(needle) && Date.now() < deadline) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      sseText += dec.decode(value, { stream: true });
+    }
+  };
+  await readUntil("event: init");
+  assert.ok(sseText.includes("event: init"));
+
+  // Trigger a live completion with localKey and verify start + done events arrive.
+  const liveCall = await request(base, "/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${localKey.json.key}` },
+    body: { model: "model-a", max_tokens: 64, messages: [{ role: "user", content: "ping live" }] },
+  });
+  assert.equal(liveCall.status, 200, liveCall.text);
+  await readUntil("event: done");
+  ac.abort();
+  await reader.cancel().catch(() => {});
+  assert.ok(sseText.includes("event: start"), "expected start event in SSE stream");
+  assert.ok(sseText.includes("event: done"), "expected done event in SSE stream");
+  assert.ok(sseText.includes('"model":"model-a"'));
+  assert.ok(sseText.includes('"input_tokens":'));
+  assert.ok(sseText.includes('"output_tokens":'));
 });

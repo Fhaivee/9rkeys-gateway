@@ -26,7 +26,7 @@ import {
   listModelAliases, upsertModelAlias, updateModelAlias, deleteModelAlias, resolveModelAlias,
 } from "./db.mjs";
 import { buckets, windows, WindowCounter } from "./ratelimit.mjs";
-import { proxyRequest, reserved as importedReserved, reserve, release } from "./proxy.mjs";
+import { proxyRequest, reserved as importedReserved, reserve, release, liveBus, snapshotLive, sanitizeLiveFor } from "./proxy.mjs";
 import { estimateRequest } from "./estimate.mjs";
 import { clientIp, parseTrustedProxies } from "./net.mjs";
 import * as auth from "./auth.mjs";
@@ -452,6 +452,7 @@ async function adminApi(req, res, url, session) {
   const payload = (method === "POST" || method === "PATCH" || method === "PUT") ? await readJson(req) : {};
 
   if (p === "/admin/api/session" && method === "GET") return json(res, 200, { ok: true, csrf: session.csrf });
+  if (p === "/admin/api/events" && method === "GET") return streamLiveEvents(req, res, { admin: true });
   if (p === "/admin/api/meta") {
     const upstream_models = await fetchUpstreamModels({ force: url.searchParams.get("refresh") === "1" });
     const aliases = listModelAliases();
@@ -768,6 +769,7 @@ async function customerApi(req, res, url, s) {
       logs: recentLogs(50, s.user.id),
     });
   }
+  if (p === "/api/events" && method === "GET") return streamLiveEvents(req, res, { userId: s.user.id, admin: false });
 
   if (p === "/api/account/credentials" && method === "POST") {
     const body = await readJson(req);
@@ -815,6 +817,51 @@ async function customerApi(req, res, url, s) {
   }
 
   return json(res, 404, { error: "not found" });
+}
+
+// ── Live SSE event stream ───────────────────────────────────────────────────
+const sseClients = new Map();
+function streamLiveEvents(req, res, { userId = null, admin = false } = {}) {
+  const scope = admin ? "admin" : `user:${userId}`;
+  const limit = admin ? 20 : 5;
+  const cur = sseClients.get(scope) || 0;
+  if (cur >= limit) return json(res, 429, { error: "too many live streams" });
+  sseClients.set(scope, cur + 1);
+
+  res.writeHead(200, {
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-cache, no-transform",
+    connection: "keep-alive",
+    "x-accel-buffering": "no",
+  });
+  const send = (event, data) => {
+    if (res.writableEnded || res.destroyed) return;
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+  send("init", snapshotLive({ userId, admin }));
+
+  const onLive = (evt) => {
+    if (!admin && evt.item.user_id !== userId) return;
+    send(evt.type, sanitizeLiveFor(evt.item, admin));
+  };
+  liveBus.on("live", onLive);
+  const ping = setInterval(() => {
+    if (!res.writableEnded && !res.destroyed) res.write(": ping\n\n");
+  }, 25_000);
+  ping.unref();
+
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    clearInterval(ping);
+    liveBus.off("live", onLive);
+    const n = (sseClients.get(scope) || 1) - 1;
+    if (n > 0) sseClients.set(scope, n); else sseClients.delete(scope);
+  };
+  req.on("close", cleanup);
+  res.on("close", cleanup);
+  res.on("error", cleanup);
 }
 
 // ── OAuth ───────────────────────────────────────────────────────────────────
@@ -1156,6 +1203,8 @@ const server = createServer(async (req, res) => {
       const held = gate.reservedTokens || 0;
       gate.parsedBody = parsed;
       gate.upstreamPath = p + url.search;
+      gate.requestedModel = typeof requestedModel === "string" ? requestedModel : null;
+      gate.userEmail = prepared.user?.email ?? null;
 
       try {
         const out = await proxyRequest(req, res, gate, bodyBuf);

@@ -8,9 +8,40 @@
 // per-key usage and request_log in ONE transaction. The reservation itself is
 // released exactly once by the caller's finally block.
 
+import { EventEmitter } from "node:events";
+import { randomUUID } from "node:crypto";
 import { settleUsage } from "./db.mjs";
 import { buckets } from "./ratelimit.mjs";
 import { estimateCompletionTokens } from "./estimate.mjs";
+
+export const liveBus = new EventEmitter();
+liveBus.setMaxListeners(200);
+const activeRequests = new Map();
+const recentLive = [];
+
+const sanitizeLiveFor = (item, includeAdminFields) => includeAdminFields ? { ...item } : {
+  id: item.id,
+  key_name: item.key_name,
+  model: item.model,
+  stream: item.stream,
+  started_at: item.started_at,
+  finished_at: item.finished_at ?? null,
+  status: item.status,
+  input_tokens: item.input_tokens,
+  output_tokens: item.output_tokens,
+  total_tokens: item.total_tokens ?? (item.input_tokens + item.output_tokens),
+  latency_ms: item.latency_ms ?? null,
+  estimated: !!item.estimated,
+};
+
+export function snapshotLive({ userId = null, admin = false } = {}) {
+  const filter = (r) => admin || (userId && r.user_id === userId);
+  return {
+    active: [...activeRequests.values()].filter(filter).map((r) => sanitizeLiveFor(r, admin)),
+    recent: recentLive.filter(filter).slice(0, 6).map((r) => sanitizeLiveFor(r, admin)),
+  };
+}
+export { sanitizeLiveFor };
 
 const UPSTREAM = process.env.UPSTREAM_URL || "http://127.0.0.1:20128";
 const MASTER_KEY = process.env.NINE_ROUTER_KEY || "";
@@ -99,26 +130,63 @@ const hasTokenUsage = (u) => {
  */
 export async function proxyRequest(req, res, gate, bodyBuf) {
   const started = Date.now();
+  const reqId = randomUUID();
   const key = gate.key;
   const { url, init, parsed } = buildUpstreamRequest(req, bodyBuf, gate.parsedBody, gate.upstreamPath);
   const isStream = parsed?.stream === true;
   const model = parsed?.model ?? null;
+  const displayModel = gate.requestedModel || model || "unknown";
   const reservedInput = Math.max(1, gate.inputTokens || 1);
   const extraTake = Math.max(0, reservedInput - (gate.tpsPreTaken || 0));
   const preTps = buckets.take(key.id, key.tps, extraTake);
   const tpsReserved = (gate.tpsPreTaken || 0) + extraTake;
 
+  const liveItem = {
+    id: reqId,
+    user_id: gate.userId ?? null,
+    user_email: gate.userEmail ?? null,
+    key_name: key.name || key.key_prefix || "key",
+    model: displayModel,
+    target: model || displayModel,
+    stream: isStream,
+    started_at: started,
+    status: "live",
+    input_tokens: reservedInput,
+    output_tokens: 0,
+    estimated: true,
+  };
+  activeRequests.set(reqId, liveItem);
+  liveBus.emit("live", { type: "start", item: { ...liveItem } });
+
   let settled = false;
   const settle = (usage, { status, error = null, estimated = false } = {}) => {
     if (settled) return;
     settled = true;
+    activeRequests.delete(reqId);
+    const latency = Date.now() - started;
     settleUsage({
       key, userId: gate.userId ?? null, cycleId: gate.cycleId ?? null, usage,
-      status, model, stream: isStream, latency_ms: Date.now() - started,
+      status, model, stream: isStream, latency_ms: latency,
       error, estimated,
     });
     if (key.tps) buckets.settle(key.id, key.tps,
       Math.max(tpsReserved, usage?.total_tokens || 0), tpsReserved);
+    const inTok = usage?.prompt_tokens ?? usage?.input_tokens ?? 0;
+    const outTok = usage?.completion_tokens ?? usage?.output_tokens ?? 0;
+    const doneItem = {
+      ...liveItem,
+      status: status ?? 200,
+      input_tokens: inTok,
+      output_tokens: outTok,
+      total_tokens: usage?.total_tokens ?? (inTok + outTok),
+      latency_ms: latency,
+      estimated: !!estimated,
+      error: error || null,
+      finished_at: Date.now(),
+    };
+    recentLive.unshift(doneItem);
+    if (recentLive.length > 20) recentLive.length = 20;
+    liveBus.emit("live", { type: "done", item: doneItem });
   };
 
   let upstream;
@@ -181,6 +249,7 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
   let tail = "";
   let sseBuf = "";
   let outChars = 0;
+  let lastProgressAt = 0;
   let hasEmitted = false;
   let aborted = false;
   let clientGone = false;
@@ -194,6 +263,16 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
       const c = j?.choices?.[0]?.delta?.content;
       if (typeof c === "string") outChars += c.length;
     } catch { /* partial */ }
+  };
+  const maybeEmitProgress = () => {
+    const now = Date.now();
+    if (now - lastProgressAt < 250) return;
+    lastProgressAt = now;
+    const estOut = outChars ? Math.ceil(outChars / 4) : 0;
+    if (estOut !== liveItem.output_tokens) {
+      liveItem.output_tokens = estOut;
+      liveBus.emit("live", { type: "progress", item: { ...liveItem } });
+    }
   };
   const onClose = () => {
     if (res.writableEnded) return;
@@ -218,6 +297,7 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
       const lines = sseBuf.split("\n");
       sseBuf = lines.pop();
       for (const line of lines) scanSseLine(line);
+      maybeEmitProgress();
     }
   } catch {
     aborted = true;
