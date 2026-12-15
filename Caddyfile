@@ -109,7 +109,7 @@
 # ── tailnet / local HTTPS ────────────────────────────────────────────────────
 # Direct clients: Caddy overwrites the dedicated client-IP header with the TCP
 # peer address, so a client-supplied copy can never reach the gateway.
-https://127.0.0.1:8443, https://gateway.example.com:8443 {
+https://127.0.0.1:8443, {$CADDY_TAILSCALE_SITE:https://localhost:8443}, {$CADDY_PUBLIC_SITE:https://gateway.example.com:8443} {
 	# Explicit IP site addresses: a bare `:8443` has no name to issue a cert for,
 	# so the handshake fails with "tlsv1 alert internal error". Listing the IPs
 	# makes Caddy mint IP-SAN certs from its internal CA.
