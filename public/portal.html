@@ -361,12 +361,14 @@ async function load(btn,{throwOnErr=false}={}){
       const statusId={active:'aktif',pending:'pending',suspended:'suspended',rejected:'ditolak',expired:'kedaluwarsa'}[u.status]||u.status;
       sp.innerHTML=u.status==='active'?'<i></i><span>aktif</span>':esc(statusId);
       sp.className=u.status==='active'?'pill-live':'tag '+(u.status==='pending'?'warn':'off');
-      $('#adminlink').classList.toggle('hide', !u.is_admin);
+      $('#adminlink').classList.toggle('hide', !(u.is_admin || me.has_admin_session));
       const stp=$('#statuspanel');
       stp.className='panel hide';
-      if(u.is_admin){
-        const planNote=u.status==='active'?'':' Status akun user lo saat ini <b>'+esc(u.status)+'</b>; admin tetap bisa masuk meski belum ambil paket.';
-        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Akses Admin</h2><a href="/admin" style="text-decoration:none"><button type=button class="primary sm">Buka Dashboard Admin →</button></a></div><p class=mut style="margin:0">Akun Google lo punya akses admin penuh di My AI Guah (MAG).${planNote}</p>`;
+      if(u.is_admin || me.has_admin_session){
+        const note=u.is_admin
+          ? `Akun Google lo punya akses admin penuh di My AI Guah (MAG).${u.status==='active'?'':' Status akun user lo saat ini <b>'+esc(u.status)+'</b>; admin tetap bisa masuk meski belum ambil paket.'}`
+          : 'Sesi admin lagi aktif. Lo bisa bolak-balik antara portal akun biasa sama Dashboard Admin tanpa login ulang.';
+        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Akses Admin</h2><a href="/admin" style="text-decoration:none"><button type=button class="primary sm">Buka Dashboard Admin →</button></a></div><p class=mut style="margin:0">${note}</p>`;
         stp.className='panel status-admin';
       } else if(u.status!=='active'){
         const msg={pending:'Akun lo masih nunggu di-ACC sama admin.',suspended:'Akun lo lagi di-suspend.',rejected:'Pendaftaran akun lo ditolak.',expired:'Masa aktif akun lo udah habis.'}[u.status]||('Status akun: '+u.status);

@@ -11,6 +11,7 @@ const ADMIN_USER = process.env.ADMIN_USER || "admin";
 const ADMIN_PASS = process.env.ADMIN_PASS || "";
 const SECRET = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
 const ADMIN_COOKIE = "gw_admin";
+const ADMIN_USER_COOKIE = "gw_admin_user";
 const LEGACY_ADMIN_COOKIE = "gw_session";   // accepted so an upgrade does not log admins out
 const USER_COOKIE = "gw_user";
 const OAUTH_COOKIE = "gw_oauth_tx";
@@ -105,12 +106,17 @@ export const userCookie = (token, maxAgeSeconds = 7 * 24 * 3600) =>
   `${USER_COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSeconds}${secureSuffix()}`;
 export const clearUserCookie = () =>
   `${USER_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureSuffix()}`;
+export const adminUserCookie = (token, maxAgeSeconds = Math.floor(TTL_MS / 1000)) =>
+  `${ADMIN_USER_COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSeconds}${secureSuffix()}`;
+export const clearAdminUserCookie = () =>
+  `${ADMIN_USER_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureSuffix()}`;
 export const oauthTxCookie = (token) =>
   `${OAUTH_COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/auth/google; Max-Age=600${secureSuffix()}`;
 export const clearOauthTxCookie = () =>
   `${OAUTH_COOKIE}=; HttpOnly; SameSite=Lax; Path=/auth/google; Max-Age=0${secureSuffix()}`;
 
 export const userTokenFrom = (req) => parseCookies(req.headers.cookie)[USER_COOKIE] || null;
+export const adminUserTokenFrom = (req) => parseCookies(req.headers.cookie)[ADMIN_USER_COOKIE] || null;
 export const oauthTxFrom = (req) => parseCookies(req.headers.cookie)[OAUTH_COOKIE] || null;
 export const oauthNextFrom = (req) => parseCookies(req.headers.cookie)[OAUTH_NEXT_COOKIE] || null;
 export const clearOauthNextCookies = () => [

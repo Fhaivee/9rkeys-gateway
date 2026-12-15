@@ -304,4 +304,51 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
   const cbUser = await request(base, new URL(cbUrlUser).pathname + new URL(cbUrlUser).search, { jar: userJar });
   assert.equal(cbUser.status, 302);
   assert.equal(cbUser.location, "/portal?auth_error=admin_required");
+
+  // ── dual-account back-and-forth without re-login ──────────────────────────
+  // 1) Normal customer signed into /portal logs into /admin as Google admin:
+  //    /portal keeps the normal customer session and gains has_admin_session=true,
+  //    while /admin stays authenticated as Google admin.
+  const dualSwitch = await signIn(base, oidc, {
+    sub: "google-normal-sub", email: "normal@example.com", name: "Normal",
+  });
+  dualSwitch.jar.cookies.set("gw_oauth_next", "/admin");
+  await request(oidc.url, "/control", { method: "POST", body: { profile: { sub: "google-admin-sub", email: "owner@example.com", name: "Owner" } } });
+  const startDualAdmin = await request(base, "/auth/google/start", { jar: dualSwitch.jar });
+  const authDualAdmin = await fetch(startDualAdmin.location, { redirect: "manual" });
+  const cbDualAdminUrl = new URL(authDualAdmin.headers.get("location"));
+  const cbDualAdmin = await request(base, cbDualAdminUrl.pathname + cbDualAdminUrl.search, { jar: dualSwitch.jar });
+  assert.equal(cbDualAdmin.status, 302);
+  assert.equal(cbDualAdmin.location, "/admin");
+  assert.ok(dualSwitch.jar.cookies.has("gw_admin_user"));
+
+  const portalView = await request(base, "/api/me", { jar: dualSwitch.jar });
+  assert.equal(portalView.status, 200);
+  assert.equal(portalView.json.user.email, "normal@example.com");
+  assert.equal(portalView.json.has_admin_session, true);
+
+  const adminView = await request(base, "/admin/api/session", { jar: dualSwitch.jar });
+  assert.equal(adminView.status, 200);
+  assert.ok(adminView.json.csrf);
+
+  // Signing out of /portal only clears gw_user, keeping /admin active.
+  await request(base, "/api/logout", {
+    method: "POST", jar: dualSwitch.jar, headers: { "x-csrf-token": portalView.json.csrf },
+  });
+  assert.equal((await request(base, "/api/me", { jar: dualSwitch.jar })).status, 401);
+  assert.equal((await request(base, "/admin/api/session", { jar: dualSwitch.jar })).status, 200);
+
+  // Signing out of /admin revokes gw_admin_user too.
+  await request(base, "/admin/logout", {
+    method: "POST", jar: dualSwitch.jar, headers: { "x-csrf-token": adminView.json.csrf },
+  });
+  assert.equal((await request(base, "/admin/api/session", { jar: dualSwitch.jar })).status, 401);
+
+  // 2) Password admin login when a single Google admin user exists also opens /portal.
+  const passAdmin = await adminLogin(base);
+  const passMe = await request(base, "/api/me", { jar: passAdmin.jar });
+  assert.equal(passMe.status, 200);
+  assert.equal(passMe.json.user.email, "owner@example.com");
+  assert.equal(passMe.json.has_admin_session, true);
+  assert.equal((await request(base, "/admin/api/session", { jar: passAdmin.jar })).status, 200);
 });

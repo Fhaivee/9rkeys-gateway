@@ -418,17 +418,20 @@ function adminKeyRows() {
 // flagged is_admin. The Google path re-reads the user row on every request, so
 // removing the role or suspending the account revokes access immediately.
 const ADMIN_DENIED_STATUS = new Set(["suspended", "rejected", "expired"]);
-function adminAuthority(req) {
-  const legacy = auth.readSession(req.headers.cookie);
-  if (legacy) return { kind: "legacy", csrf: legacy.csrf, session: legacy };
-  const token = auth.userTokenFrom(req);
+const ADMIN_GOOGLE_TTL_MS = Number(process.env.ADMIN_GOOGLE_TTL_MS || 12 * 3600_000);
+function validGoogleAdminSession(token) {
   if (!token) return null;
   const s = getSession(token);
   if (!s?.user || s.user.is_admin !== 1) return null;
   const createdAt = Date.parse(s.session.created_at);
-  if (!Number.isFinite(createdAt) || Date.now() >= createdAt + 12 * 3600_000) return null;
+  if (!Number.isFinite(createdAt) || Date.now() >= createdAt + ADMIN_GOOGLE_TTL_MS) return null;
   if (ADMIN_DENIED_STATUS.has(s.user.status)) return null;
   return { kind: "google", csrf: s.session.csrf_token, session: s.session, user: s.user, token };
+}
+function adminAuthority(req) {
+  const legacy = auth.readSession(req.headers.cookie);
+  if (legacy) return { kind: "legacy", csrf: legacy.csrf, session: legacy };
+  return validGoogleAdminSession(auth.adminUserTokenFrom(req)) || validGoogleAdminSession(auth.userTokenFrom(req));
 }
 
 // ── admin API ───────────────────────────────────────────────────────────────
@@ -723,6 +726,7 @@ async function customerApi(req, res, url, s) {
     const view = accountView(s.user, { roll: s.user.status === "active" });
     return json(res, 200, {
       ...view,
+      has_admin_session: Boolean(adminAuthority(req)),
       csrf: s.session.csrf_token,
       keys: listUserKeys(s.user.id).map(safeKey),
     });
@@ -798,7 +802,14 @@ const server = createServer(async (req, res) => {
         return json(res, 401, { error: "wrong username or password" });
       }
       const sess = auth.issueSession();
-      res.setHeader("set-cookie", auth.sessionCookie(sess.token));
+      const cookies = [auth.sessionCookie(sess.token)];
+      if (!customer(req)) {
+        const admins = listUsers().filter((u) => u.is_admin === 1 && !ADMIN_DENIED_STATUS.has(u.status));
+        if (admins.length === 1) {
+          cookies.push(auth.userCookie(createSession(admins[0].id).token));
+        }
+      }
+      res.setHeader("set-cookie", cookies);
       return json(res, 200, { ok: true, csrf: sess.csrf });
     }
     if (p === "/admin/logout") {
@@ -816,9 +827,10 @@ const server = createServer(async (req, res) => {
       }
       // Revoke any valid presented Google session after an authorized logout,
       // including GET logout and requests with both admin and Google cookies.
-      const token = auth.userTokenFrom(req);
-      if (token && getSession(token)) revokeSession(token);
-      res.setHeader("set-cookie", [...auth.clearCookie(), auth.clearUserCookie()]);
+      for (const token of [auth.adminUserTokenFrom(req), auth.userTokenFrom(req)]) {
+        if (token && getSession(token)) revokeSession(token);
+      }
+      res.setHeader("set-cookie", [...auth.clearCookie(), auth.clearAdminUserCookie(), auth.clearUserCookie()]);
       res.writeHead(302, { location: "/admin" }); return res.end();
     }
 
@@ -860,12 +872,23 @@ const server = createServer(async (req, res) => {
         });
         const sess = createSession(user.id);
         const wantAdmin = auth.oauthNextFrom(req) === "/admin";
-        const dest = wantAdmin
-          ? (user.is_admin === 1 && !ADMIN_DENIED_STATUS.has(user.status) ? "/admin" : "/portal?auth_error=admin_required")
-          : "/portal";
-        return redirect(res, dest, [
-          auth.userCookie(sess.token), auth.clearOauthTxCookie(), ...auth.clearOauthNextCookies(),
-        ]);
+        const adminAllowed = user.is_admin === 1 && !ADMIN_DENIED_STATUS.has(user.status);
+        const existingCustomer = customer(req);
+        const cookies = [auth.clearOauthTxCookie(), ...auth.clearOauthNextCookies()];
+        let dest = "/portal";
+        if (wantAdmin) {
+          if (adminAllowed) {
+            cookies.unshift(auth.adminUserCookie(sess.token));
+            if (!existingCustomer) cookies.unshift(auth.userCookie(sess.token));
+            dest = "/admin";
+          } else {
+            if (!existingCustomer) cookies.unshift(auth.userCookie(sess.token));
+            dest = "/portal?auth_error=admin_required";
+          }
+        } else {
+          cookies.unshift(auth.userCookie(sess.token));
+        }
+        return redirect(res, dest, cookies);
       } catch (err) {
         if (err?.code === "EMAIL_CONFLICT") {
           return redirect(res, "/portal?auth_error=email_conflict", [auth.clearOauthTxCookie(), ...auth.clearOauthNextCookies()]);
