@@ -1,8 +1,8 @@
-<!doctype html><html lang=en><head><meta charset=utf-8>
+<!doctype html><html lang=id><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name=color-scheme content="dark">
 <meta name=theme-color content="#000000">
-<title>9rkeys — Admin Console</title>
+<title>MAG — Admin Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -18,32 +18,32 @@
   <header class="relative z-10 max-w-[1280px] w-full mx-auto px-24 py-24 flex items-center justify-between gap-18 flex-wrap">
     <a class="inline-flex items-center gap-12 text-bone-white no-underline text-[15px] tracking-[-0.02em]" href="/admin">
       <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG1 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,12 12,22 2,12" fill="url(#triG1)" opacity="0.25"/><polygon points="12,2 22,19 2,19" fill="none" stroke="url(#triG1)" stroke-width="2" stroke-linejoin="round"/><polygon points="12,7 17,17 7,17" fill="url(#triG1)" opacity="0.65"/></svg>
-      <span>9rkeys</span>
+      <span>MAG</span>
     </a>
-    <nav class="flex items-center gap-24 flex-wrap" aria-label="Admin links">
-      <span class=pill-live><i></i>Gateway online</span>
-      <a class=nav-ghost href="/portal">Open user portal →</a>
+    <nav class="flex items-center gap-24 flex-wrap" aria-label="Menu admin">
+      <span class=pill-live><i></i>Gateway nyala</span>
+      <a class=nav-ghost href="/portal">Buka portal user →</a>
     </nav>
   </header>
 
   <section class="relative z-10 flex-1 max-w-[1280px] w-full mx-auto px-24 pt-24 pb-60 grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-36 items-center" aria-labelledby=login-h>
     <div class="max-w-[520px] min-w-0">
-      <h1 id=login-h class="hero-title-admin hero-lead">Sign in to Admin Console</h1>
-      <p class="eyebrow hero-support-1">9rkeys · Control Plane</p>
-      <p class="hero-sub hero-support-1">Manage customer accounts, plan quotas, model ceilings, custom aliases, and live gateway logs.</p>
+      <h1 id=login-h class="hero-title-admin hero-lead">Masuk ke Admin Console</h1>
+      <p class="eyebrow hero-support-1">MAG · My AI Guah Control Plane</p>
+      <p class="hero-sub hero-support-1">Atur akun user, jatah paket, whitelist model, alias custom, dan pantau log gateway live.</p>
       <div class=hero-support-2>
-        <a href="/auth/google/start" class="btn-link primary w-full max-w-[380px]" onclick="document.cookie='gw_oauth_next=/admin;Path=/;Max-Age=600;SameSite=Lax'">Continue with Google Admin</a>
-        <p class="mut mt-12">Google admin authority lasts 12 hours per sign-in.</p>
+        <a href="/auth/google/start" class="btn-link primary w-full max-w-[380px]" onclick="document.cookie='gw_oauth_next=/admin;Path=/;Max-Age=600;SameSite=Lax'">Lanjut pakai Google Admin</a>
+        <p class="mut mt-12">Sesi admin Google aktif 12 jam per login.</p>
       </div>
       <div class="hero-support-3 max-w-[380px]">
-        <div class=divider>or password</div>
+        <div class=divider>atau password</div>
         <div class=row><div><label for=luser>Username</label><input id=luser autocomplete=username autocapitalize=none autocorrect=off placeholder="admin"></div></div>
         <div class=row><div><label for=lpass>Password</label><input id=lpass type=password autocomplete=current-password enterkeyhint=go placeholder="••••••••"></div></div>
-        <button id=lbtn class="btn-stable w-full" onclick="doLogin(this)">Sign in</button>
+        <button id=lbtn class="btn-stable w-full" onclick="doLogin(this)">Masuk</button>
         <div id=lerr class=err role=alert></div>
         <div class="mt-24 flex items-center gap-12 flex-wrap text-[13px] text-ash-gray">
-          <span>Customer account?</span>
-          <a class="text-saffron-spark no-underline font-semibold" href="/portal">Open user portal →</a>
+          <span>Akun user biasa?</span>
+          <a class="text-saffron-spark no-underline font-semibold" href="/portal">Buka portal user →</a>
         </div>
       </div>
     </div>
@@ -60,33 +60,33 @@
       <div class="flex items-center gap-18 min-w-0">
         <div class="inline-flex items-center gap-12 text-bone-white text-[16px] tracking-[-0.02em]">
           <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG2 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,20 2,20" fill="none" stroke="url(#triG2)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12,8 17,18 7,18" fill="url(#triG2)" opacity="0.35"/></svg>
-          <span>9rkeys</span>
+          <span>MAG</span>
         </div>
         <span class=pill-live><i></i>Admin</span>
-        <span id=meta class="text-[12px] font-extralight text-ash-gray truncate">Loading…</span>
+        <span id=meta class="text-[12px] font-extralight text-ash-gray truncate">Memuat…</span>
       </div>
       <div class="flex items-center gap-12 flex-wrap">
         <a href="/portal" class="no-underline"><button type=button class=sm>Portal</button></a>
         <button id=refreshbtn class="sm btn-stable" onclick="load(this)">Refresh</button>
-        <button class="sm btn-stable" onclick="logout(this)">Sign out</button>
+        <button class="sm btn-stable" onclick="logout(this)">Keluar</button>
       </div>
     </div>
-    <nav class="flex gap-6 overflow-x-auto max-w-[1280px] mx-auto px-24 pb-12" role=tablist aria-label="Console sections">
-      <button class=tab-btn role=tab aria-selected=true data-tab=all onclick="setTab('all',this)">All</button>
-      <button class=tab-btn role=tab aria-selected=false data-tab=overview onclick="setTab('overview',this)">Overview</button>
-      <button class=tab-btn role=tab aria-selected=false data-tab=accounts onclick="setTab('accounts',this)">Accounts <span id=tabPending></span></button>
-      <button class=tab-btn role=tab aria-selected=false data-tab=plans onclick="setTab('plans',this)">Plans</button>
-      <button class=tab-btn role=tab aria-selected=false data-tab=keys onclick="setTab('keys',this)">API Keys</button>
-      <button class=tab-btn role=tab aria-selected=false data-tab=logs onclick="setTab('logs',this)">Logs</button>
+    <nav class="flex gap-6 overflow-x-auto max-w-[1280px] mx-auto px-24 pb-12" role=tablist aria-label="Menu console">
+      <button class=tab-btn role=tab aria-selected=true data-tab=all onclick="setTab('all',this)">Semua</button>
+      <button class=tab-btn role=tab aria-selected=false data-tab=overview onclick="setTab('overview',this)">Ringkasan</button>
+      <button class=tab-btn role=tab aria-selected=false data-tab=accounts onclick="setTab('accounts',this)">Akun <span id=tabPending></span></button>
+      <button class=tab-btn role=tab aria-selected=false data-tab=plans onclick="setTab('plans',this)">Paket</button>
+      <button class=tab-btn role=tab aria-selected=false data-tab=keys onclick="setTab('keys',this)">API Key</button>
+      <button class=tab-btn role=tab aria-selected=false data-tab=logs onclick="setTab('logs',this)">Log</button>
     </nav>
   </header>
 
   <main class="relative z-10 max-w-[1280px] mx-auto px-24 pt-30 pb-120">
-    <section class=dash-hero aria-label="Control plane telemetry">
+    <section class=dash-hero aria-label="Telemetri control plane">
       <div class=min-w-0>
-        <p class="eyebrow mb-6">9rkeys · Control Plane</p>
-        <h1 class="text-[24px] sm:text-[28px] font-normal tracking-[-0.03em] leading-[1.15] text-bone-white m-0">Gateway Control Plane</h1>
-        <p id=dashSub class="mut m-0 mt-6">Syncing active accounts, plan ceilings, and 9router traffic…</p>
+        <p class="eyebrow mb-6">MAG · Control Plane</p>
+        <h1 class="text-[24px] sm:text-[28px] font-normal tracking-[-0.03em] leading-[1.15] text-bone-white m-0">My AI Guah Control Plane</h1>
+        <p id=dashSub class="mut m-0 mt-6">Lagi nyinkronin akun aktif, kuota paket, sama trafik gateway…</p>
       </div>
       <div class=dash-hero-prism aria-hidden=true>
         <canvas id=dashPrism width=112 height=88 class="w-[112px] h-[88px] block"></canvas>
@@ -96,15 +96,15 @@
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-18 mb-24" id=cards></div>
       <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-24 mb-24">
         <section class="panel mb-0" aria-labelledby=chart-h>
-          <div class=panel-head><h2 id=chart-h class=panel-title>Tokens per day · 14d</h2></div>
+          <div class=panel-head><h2 id=chart-h class=panel-title>Token per hari · 14h</h2></div>
           <div class=chart-wrap>
             <div id=chartTip class=chart-tip aria-hidden=true></div>
-            <div class=chart id=chart role=img aria-label="daily token usage, last 14 days"></div>
+            <div class=chart id=chart role=img aria-label="pemakaian token harian, 14 hari terakhir"></div>
           </div>
           <div class=chart-x id=chartx aria-hidden=true></div>
         </section>
         <section class="panel mb-0" aria-labelledby=risk-h>
-          <div class=panel-head><h2 id=risk-h class=panel-title>Closest to allowance</h2></div>
+          <div class=panel-head><h2 id=risk-h class=panel-title>Paling mepet kuota</h2></div>
           <div class=risk-grid id=risk></div>
         </section>
       </div>
@@ -113,29 +113,29 @@
     <div id=sec-accounts data-sec=accounts class=mt-24>
       <section id=pendingPanel class=panel aria-labelledby=pending-h>
         <div class=panel-head>
-          <h2 id=pending-h class=panel-title>Pending approvals <span id=pendingBadge class="tag warn hide">0</span></h2>
+          <h2 id=pending-h class=panel-title>Antrean approval <span id=pendingBadge class="tag warn hide">0</span></h2>
         </div>
-        <div id=pending class=mut>Loading…</div>
+        <div id=pending class=mut>Memuat…</div>
       </section>
 
       <section class=panel aria-labelledby=users-h>
         <div class=panel-head>
-          <h2 id=users-h class=panel-title>Accounts <span class=mut id=usercount></span></h2>
-          <input id=qUsers class=search-in type=search placeholder="Filter email, name, status…" oninput="renderUsers()" aria-label="Filter accounts">
+          <h2 id=users-h class=panel-title>Semua akun <span class=mut id=usercount></span></h2>
+          <input id=qUsers class=search-in type=search placeholder="Cari email, nama, status…" oninput="renderUsers()" aria-label="Cari akun">
         </div>
-        <table class=min><thead><tr><th>Account</th><th>Status</th><th>Plan</th><th class=r>Used</th><th>Cycle reset</th><th></th></tr></thead>
+        <table class=min><thead><tr><th>Akun</th><th>Status</th><th>Paket</th><th class=r>Kepake</th><th>Reset siklus</th><th></th></tr></thead>
           <tbody id=users></tbody></table>
       </section>
     </div>
 
     <div id=sec-plans data-sec=plans>
       <section class=panel aria-labelledby=plans-h>
-        <div class=panel-head><h2 id=plans-h class=panel-title>Plans &amp; model limits</h2></div>
+        <div class=panel-head><h2 id=plans-h class=panel-title>Paket &amp; limit model</h2></div>
         <div class=row style="align-items:start">
-          <div><label for=pName>Plan name</label><input id=pName placeholder="starter" autocapitalize=none autocorrect=off></div>
+          <div><label for=pName>Nama paket</label><input id=pName placeholder="starter" autocapitalize=none autocorrect=off></div>
           <div>
-            <label for=pAllow>Monthly quota (M tokens) <span id=pAllowPrev class=mut></span></label>
-            <input id=pAllow type=number step=any inputmode=decimal min=0.001 placeholder="e.g. 1 = 1M" oninput="updateMPrev('#pAllow','#pAllowPrev')">
+            <label for=pAllow>Kuota bulanan (Juta token) <span id=pAllowPrev class=mut></span></label>
+            <input id=pAllow type=number step=any inputmode=decimal min=0.001 placeholder="mis. 1 = 1M" oninput="updateMPrev('#pAllow','#pAllowPrev')">
             <div class=presets>
               <button type=button class=preset-btn onclick="setM('#pAllow','#pAllowPrev',0.5)">0.5M</button>
               <button type=button class=preset-btn onclick="setM('#pAllow','#pAllowPrev',1)">1M</button>
@@ -144,41 +144,41 @@
               <button type=button class=preset-btn onclick="setM('#pAllow','#pAllowPrev',50)">50M</button>
             </div>
           </div>
-          <div><label for=pRpm id=pRpmLab>RPM (blank = default 60)</label><input id=pRpm type=number inputmode=numeric min=1 placeholder="60"></div>
-          <div style="padding-top:20px"><button class="primary btn-stable-lg" onclick="createPlan(this)">Create plan</button></div>
+          <div><label for=pRpm id=pRpmLab>RPM (kosong = default 60)</label><input id=pRpm type=number inputmode=numeric min=1 placeholder="60"></div>
+          <div style="padding-top:20px"><button class="primary btn-stable-lg" onclick="createPlan(this)">Bikin paket</button></div>
         </div>
         <div class=row style="grid-template-columns:1fr;align-items:end">
           <div>
             <div class=pick-bar>
-              <span class=mut id=pModelsLab>Allowed models from 9router · <b data-pick-count="#pModelPick">All master models</b></span>
+              <span class=mut id=pModelsLab>Model dari 9router · <b data-pick-count="#pModelPick">Semua model master</b></span>
               <div class=pick-actions>
-                <button type=button class=preset-btn onclick="pickAll('#pModelPick',true)">Select all</button>
-                <button type=button class=preset-btn onclick="pickAll('#pModelPick',false)">Clear (master)</button>
-                <button type=button class=preset-btn onclick="refreshModels(this)">Refresh 9router</button>
+                <button type=button class=preset-btn onclick="pickAll('#pModelPick',true)">Pilih semua</button>
+                <button type=button class=preset-btn onclick="pickAll('#pModelPick',false)">Reset (master)</button>
+                <button type=button class=preset-btn onclick="refreshModels(this)">Sync 9router</button>
               </div>
             </div>
             <div id=pModelPick class=modelpick role=group aria-labelledby=pModelsLab onchange="updatePickCount('#pModelPick')"></div>
-            <details style="margin-top:8px"><summary class=mut style="cursor:pointer">Or add unlisted model IDs manually (optional)</summary>
-              <input id=pModels style="margin-top:6px" placeholder="comma-separated, e.g. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off>
+            <details style="margin-top:8px"><summary class=mut style="cursor:pointer">Atau tambah ID model manual (opsional)</summary>
+              <input id=pModels style="margin-top:6px" placeholder="pisahin koma, mis. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off>
             </details>
           </div>
         </div>
-        <table class=min><thead><tr><th>Plan</th><th class=r>Allowance</th><th class=r>RPM</th><th>Allowed models</th><th></th></tr></thead>
+        <table class=min><thead><tr><th>Paket</th><th class=r>Kuota</th><th class=r>RPM</th><th>Model diizinkan</th><th></th></tr></thead>
           <tbody id=plans></tbody></table>
       </section>
 
       <section class=panel aria-labelledby=alias-h>
         <div class=panel-head>
-          <h2 id=alias-h class=panel-title>Model aliases <span class=mut id=aliascount></span></h2>
-          <span class=mut>Map a clean client model name to a 9router upstream model ID</span>
+          <h2 id=alias-h class=panel-title>Alias model <span class=mut id=aliascount></span></h2>
+          <span class=mut>Map nama model rapi buat user ke ID upstream 9router</span>
         </div>
         <div class=row style="align-items:end">
-          <div><label for=aName>Client model alias</label><input id=aName placeholder="e.g. deepseek-4.1-flash" autocapitalize=none autocorrect=off></div>
-          <div><label for=aTarget>Target 9router model</label><select id=aTarget onchange="toggleAliasCustom()"></select></div>
-          <div id=aCustomWrap class=hide><label for=aTargetCustom>Custom 9router model ID</label><input id=aTargetCustom placeholder="e.g. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off></div>
-          <div><button class="primary btn-stable-lg" onclick="saveAlias(this)">Save alias</button></div>
+          <div><label for=aName>Alias model client</label><input id=aName placeholder="mis. deepseek-4.1-flash" autocapitalize=none autocorrect=off></div>
+          <div><label for=aTarget>Target model 9router</label><select id=aTarget onchange="toggleAliasCustom()"></select></div>
+          <div id=aCustomWrap class=hide><label for=aTargetCustom>Custom ID model 9router</label><input id=aTargetCustom placeholder="mis. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off></div>
+          <div><button class="primary btn-stable-lg" onclick="saveAlias(this)">Simpan alias</button></div>
         </div>
-        <table class=min><thead><tr><th>Client alias</th><th>Target 9router model</th><th>Updated</th><th></th></tr></thead>
+        <table class=min><thead><tr><th>Alias client</th><th>Target 9router</th><th>Update</th><th></th></tr></thead>
           <tbody id=aliases></tbody></table>
       </section>
     </div>
@@ -186,13 +186,13 @@
     <div id=sec-keys data-sec=keys>
       <section class=panel aria-labelledby=keys-h>
         <div class=panel-head>
-          <h2 id=keys-h class=panel-title>API keys <span class=mut id=keycount></span></h2>
-          <input id=qKeys class=search-in type=search placeholder="Filter key, owner, model…" oninput="renderKeys()" aria-label="Filter API keys">
+          <h2 id=keys-h class=panel-title>API Key <span class=mut id=keycount></span></h2>
+          <input id=qKeys class=search-in type=search placeholder="Cari key, owner, model…" oninput="renderKeys()" aria-label="Cari API key">
         </div>
         <div class="row creategrid" style="align-items:start">
-          <div><label for=nName>Legacy key name</label><input id=nName placeholder="e.g. fai-laptop" autocapitalize=none autocorrect=off></div>
+          <div><label for=nName>Nama legacy key</label><input id=nName placeholder="mis. fai-laptop" autocapitalize=none autocorrect=off></div>
           <div>
-            <label for=nQuota>Quota (M tokens) <span id=nQuotaPrev class=mut></span></label>
+            <label for=nQuota>Kuota (Juta token) <span id=nQuotaPrev class=mut></span></label>
             <input id=nQuota type=number step=any inputmode=decimal min=0.001 placeholder="unlimited" oninput="updateMPrev('#nQuota','#nQuotaPrev')">
             <div class=presets>
               <button type=button class=preset-btn onclick="setM('#nQuota','#nQuotaPrev',0.5)">0.5M</button>
@@ -201,32 +201,32 @@
               <button type=button class=preset-btn onclick="setM('#nQuota','#nQuotaPrev',10)">10M</button>
             </div>
           </div>
-          <div><label for=nPeriod>Period</label><select id=nPeriod><option value=lifetime>lifetime</option><option value=daily>daily</option><option value=monthly>monthly</option></select></div>
-          <div><label for=nTps>TPS</label><input id=nTps type=number inputmode=numeric min=1 placeholder="tok/sec"></div>
-          <div><label for=nRpm id=nRpmLab>RPM (blank = default 60)</label><input id=nRpm type=number inputmode=numeric min=1 placeholder="60"></div>
-          <div style="padding-top:20px"><button class="primary btn-stable-lg" onclick="mintLegacy(this)">Create legacy key</button></div>
+          <div><label for=nPeriod>Periode</label><select id=nPeriod><option value=lifetime>lifetime</option><option value=daily>harian</option><option value=monthly>bulanan</option></select></div>
+          <div><label for=nTps>TPS</label><input id=nTps type=number inputmode=numeric min=1 placeholder="tok/detik"></div>
+          <div><label for=nRpm id=nRpmLab>RPM (kosong = default 60)</label><input id=nRpm type=number inputmode=numeric min=1 placeholder="60"></div>
+          <div style="padding-top:20px"><button class="primary btn-stable-lg" onclick="mintLegacy(this)">Bikin legacy key</button></div>
         </div>
         <div class=row style="grid-template-columns:1fr;align-items:end">
           <div>
             <div class=pick-bar>
-              <span class=mut id=nModelsLab>Allowed models from 9router · <b data-pick-count="#nModels">All master models</b></span>
+              <span class=mut id=nModelsLab>Model dari 9router · <b data-pick-count="#nModels">Semua model master</b></span>
               <div class=pick-actions>
-                <button type=button class=preset-btn onclick="pickAll('#nModels',true)">Select all</button>
-                <button type=button class=preset-btn onclick="pickAll('#nModels',false)">Clear (master)</button>
-                <button type=button class=preset-btn onclick="refreshModels(this)">Refresh 9router</button>
+                <button type=button class=preset-btn onclick="pickAll('#nModels',true)">Pilih semua</button>
+                <button type=button class=preset-btn onclick="pickAll('#nModels',false)">Reset (master)</button>
+                <button type=button class=preset-btn onclick="refreshModels(this)">Sync 9router</button>
               </div>
             </div>
             <div id=nModels class=modelpick role=group aria-labelledby=nModelsLab onchange="updatePickCount('#nModels')"></div>
           </div>
         </div>
         <div id=newkey class="hide reveal">
-          <div class="text-[12px] font-semibold text-electric-iris mb-6">Copy this key now — shown once, never stored</div>
+          <div class="text-[12px] font-semibold text-electric-iris mb-6">Simpen key ini sekarang — cuma ditampilin sekali, gak disimpan di server</div>
           <div class=keybox>
             <div class=code id=newkeyval></div>
-            <button type=button id=copykeybtn class="primary btn-stable" onclick="copyText($('#newkeyval').textContent,this)">Copy key</button>
+            <button type=button id=copykeybtn class="primary btn-stable" onclick="copyText($('#newkeyval').textContent,this)">Salin key</button>
           </div>
         </div>
-        <table class=min><thead><tr><th>Key</th><th class=r>Quota</th><th class=r>Used</th><th>Owner</th><th class=r>Limits</th><th></th></tr></thead>
+        <table class=min><thead><tr><th>Key</th><th class=r>Kuota</th><th class=r>Kepake</th><th>Pemilik</th><th class=r>Limit</th><th></th></tr></thead>
           <tbody id=keys></tbody></table>
       </section>
     </div>
@@ -234,14 +234,14 @@
     <div id=sec-logs data-sec=logs>
       <section class=panel aria-labelledby=logs-h>
         <div class=panel-head>
-          <h2 id=logs-h class=panel-title>Recent requests</h2>
-          <div class=seg role=group aria-label="Filter request status">
-            <button type=button aria-pressed=true onclick="setLogFilter('all',this)">All</button>
+          <h2 id=logs-h class=panel-title>Request terbaru</h2>
+          <div class=seg role=group aria-label="Filter status request">
+            <button type=button aria-pressed=true onclick="setLogFilter('all',this)">Semua</button>
             <button type=button aria-pressed=false onclick="setLogFilter('ok',this)">2xx</button>
             <button type=button aria-pressed=false onclick="setLogFilter('err',this)">4xx/5xx</button>
           </div>
         </div>
-        <table class=min><thead><tr><th>Time</th><th>Account / Key</th><th>Model</th><th class=r>In</th><th class=r>Out</th><th class=r>Status</th></tr></thead>
+        <table class=min><thead><tr><th>Waktu</th><th>Akun / Key</th><th>Model</th><th class=r>In</th><th class=r>Out</th><th class=r>Status</th></tr></thead>
           <tbody id=logs></tbody></table>
       </section>
     </div>
@@ -250,16 +250,16 @@
 
 <div id=toast class=toast data-open=false aria-hidden=true role=status aria-live=polite>
   <span id=toastmsg style="flex:1"></span>
-  <button type=button aria-label="Dismiss notification" onclick="hideToast()">×</button>
+  <button type=button aria-label="Tutup notifikasi" onclick="hideToast()">×</button>
 </div>
 
 <div id=modal class=modal-backdrop data-open=false aria-hidden=true role=dialog aria-modal=true aria-labelledby=mtitle>
   <div class=modal>
-    <h2 id=mtitle>Dialog</h2>
+    <h2 id=mtitle>Konfirmasi</h2>
     <div id=mbody></div>
     <div class=modal-foot>
-      <button type=button id=mcancel onclick="closeModal()">Cancel</button>
-      <button type=button id=mok class="primary btn-stable">Confirm</button>
+      <button type=button id=mcancel onclick="closeModal()">Batal</button>
+      <button type=button id=mok class="primary btn-stable">Simpan</button>
     </div>
   </div>
 </div>
@@ -354,10 +354,10 @@ async function copyText(text,btn){
     }catch{}
   }
   if(copied){
-    if(btn){const prev=btn.textContent;btn.textContent='Copied!';setTimeout(()=>btn.textContent=prev,1800)}
-    announce('API key copied to clipboard','ok');
+    if(btn){const prev=btn.textContent;btn.textContent='Kesalin!';setTimeout(()=>btn.textContent=prev,1800)}
+    announce('API key kesalin ke clipboard','ok');
   }else{
-    announce('Could not auto-copy — select and copy manually','err');
+    announce('Gagal salin otomatis — blok terus copy manual aja','err');
   }
 }
 
@@ -415,15 +415,15 @@ function showApp(){
 
 async function doLogin(btn){
   $('#lerr').textContent='';
-  await withBusy(btn,'Signing in…',async()=>{
+  await withBusy(btn,'Masuk…',async()=>{
     const r=await fetch('/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({user:$('#luser').value,pass:$('#lpass').value})});
     if(r.ok){const j=await r.json();csrf=j.csrf;await load()}
-    else{$('#lerr').textContent=(await r.json().catch(()=>({}))).error||'login failed'}
+    else{$('#lerr').textContent=(await r.json().catch(()=>({}))).error||'login gagal'}
   });
 }
 async function logout(btn){
-  await withBusy(btn,'Signing out…',async()=>{
+  await withBusy(btn,'Keluar…',async()=>{
     await fetch('/admin/logout',{method:'POST',credentials:'same-origin',headers:{'x-csrf-token':csrf}});
     csrf='';showLogin();
   });
@@ -434,11 +434,11 @@ function riskInfo(a){
   let g='ok'; if(!c) g='off'; else if(pct>=95)g='crit'; else if(pct>=75)g='warn';
   return {pct,g,used:c?c.total_tokens:0,quota:c?c.monthly_token_allowance:0};
 }
-const gradeLabel={crit:'CRITICAL',warn:'WARN',ok:'OK',off:'NO PLAN'};
+const gradeLabel={crit:'KRITIS',warn:'MEPET',ok:'AMAN',off:'BELUM ADA PAKET'};
 const gradeTag=g=>`<span class="grade ${g}">${gradeLabel[g]}</span>`;
 
 async function load(btn){
-  await withBusy(btn,'Refreshing…',async()=>{
+  await withBusy(btn,'Nyegerin…',async()=>{
     try{
       const s=await api('/admin/api/session'); csrf=s.csrf;
       const [o,m,ks,us,ps]=await Promise.all([
@@ -449,20 +449,20 @@ async function load(btn){
       upstreamModels=m.upstream_models||[];
       aliasesCache=m.aliases||[];
       defaultRpm=m.default_rpm||60;
-      $('#pRpmLab').textContent=`RPM (blank = default ${defaultRpm})`;
+      $('#pRpmLab').textContent=`RPM (kosong = default ${defaultRpm})`;
       $('#pRpm').placeholder=String(defaultRpm);
-      $('#nRpmLab').textContent=`RPM (blank = default ${defaultRpm})`;
+      $('#nRpmLab').textContent=`RPM (kosong = default ${defaultRpm})`;
       $('#nRpm').placeholder=String(defaultRpm);
       usersCache=us; plansCache=ps; keysCache=ks; logsCache=o.logs||[];
       renderModels(); renderAliases(); renderOverview(o); renderRisk(o.risk); renderPending(); renderUsers(); renderPlans(); renderKeys(); renderLogs(logsCache);
       showApp();
-      if(btn){if(window.pulsePrism)window.pulsePrism();announce('Dashboard refreshed','ok');}
+      if(btn){if(window.pulsePrism)window.pulsePrism();announce('Dashboard udah disegerin','ok');}
     }catch(e){if(e.message!=='unauthorized')announce(e.message,'err')}
   });
 }
 
 function modelCheckboxes(selected=[],idPrefix='m'){
-  if(!models.length)return '<span class=mut>No upstream models detected (9router offline or empty) — expand manual input below if needed</span>';
+  if(!models.length)return '<span class=mut>Belum ada model dari 9router (offline/kosong) — buka input manual di bawah kalau butuh</span>';
   const sel=new Set(selected||[]);
   const aliasMap=new Map((aliasesCache||[]).map(a=>[a.alias,a.target]));
   return models.map((x,i)=>{
@@ -476,7 +476,7 @@ function updatePickCount(sel){
   const el=document.querySelector(`[data-pick-count="${sel}"]`);
   if(!el)return;
   const count=pickedModels(sel).length;
-  el.textContent=count?`${count} of ${models.length} selected`:'All master models';
+  el.textContent=count?`${count} dari ${models.length} kepilih`:'Semua model master';
 }
 function pickAll(sel,checked){
   document.querySelectorAll(sel+' input[type=checkbox]').forEach(i=>{i.checked=checked});
@@ -491,9 +491,9 @@ async function refreshModels(btn){
       upstreamModels=m.upstream_models||[];
       aliasesCache=m.aliases||[];
       defaultRpm=m.default_rpm||60;
-      $('#pRpmLab').textContent=`RPM (blank = default ${defaultRpm})`;
+      $('#pRpmLab').textContent=`RPM (kosong = default ${defaultRpm})`;
       $('#pRpm').placeholder=String(defaultRpm);
-      $('#nRpmLab').textContent=`RPM (blank = default ${defaultRpm})`;
+      $('#nRpmLab').textContent=`RPM (kosong = default ${defaultRpm})`;
       $('#nRpm').placeholder=String(defaultRpm);
       renderModels();renderAliases();
       if($('#epModelPick')){
@@ -504,7 +504,7 @@ async function refreshModels(btn){
         $('#ekModelPick').innerHTML=modelCheckboxes(pickedModels('#ekModelPick'),'ekm');
         updatePickCount('#ekModelPick');
       }
-      announce(`Synced ${upstreamModels.length} 9router models`,'ok');
+      announce(`Ke-sync ${upstreamModels.length} model 9router`,'ok');
     }catch(e){announce(e.message,'err')}
   });
 }
@@ -520,7 +520,7 @@ function aliasTargetOptionsHtml(selected){
   const inOpts=selected&&opts.includes(selected);
   return (opts.length
     ? opts.map(m=>`<option value="${esc(m)}" ${m===selected?'selected':''}>${esc(m)}</option>`).join('')
-    : '') + `<option value="__custom__" ${selected&&!inOpts?'selected':''}>Custom model ID…</option>`;
+    : '') + `<option value="__custom__" ${selected&&!inOpts?'selected':''}>Custom ID model…</option>`;
 }
 function renderModels(){
   const keepN=pickedModels('#nModels');
@@ -546,34 +546,34 @@ function renderAliases(){
   $('#aliascount').textContent=`· ${aliasesCache.length}`;
   $('#aliases').innerHTML=aliasesCache.map(a=>`<tr>
     <td class=mono><b>${esc(a.alias)}</b></td>
-    <td class=mono data-l="9router target">${esc(a.target)}</td>
-    <td class="num mut" data-l=Updated>${esc(dt(a.updated_at))}</td>
+    <td class=mono data-l="Target 9router">${esc(a.target)}</td>
+    <td class="num mut" data-l=Update>${esc(dt(a.updated_at))}</td>
     <td style="text-align:right;white-space:nowrap">
       <button class=sm aria-label="Edit alias ${esc(a.alias)}" data-alias="${esc(a.alias)}" onclick="editAlias(this.dataset.alias,this)">Edit</button>
-      <button class="danger sm" aria-label="Delete alias ${esc(a.alias)}" data-alias="${esc(a.alias)}" onclick="delAlias(this.dataset.alias,this)">Delete</button>
+      <button class="danger sm" aria-label="Hapus alias ${esc(a.alias)}" data-alias="${esc(a.alias)}" onclick="delAlias(this.dataset.alias,this)">Hapus</button>
     </td>
-  </tr>`).join('')||'<tr><td colspan=4 class=mut>No custom aliases yet — e.g. map <code>deepseek-4.1-flash</code> → <code>commandcode/deepseek/deepseek-v4.1-flash</code>.</td></tr>';
+  </tr>`).join('')||'<tr><td colspan=4 class=mut>Belum ada alias custom — mis. map <code>deepseek-4.1-flash</code> → <code>commandcode/deepseek/deepseek-v4.1-flash</code>.</td></tr>';
 }
 function editAlias(alias,btn){
   const a=aliasesCache.find(x=>x.alias===alias); if(!a)return;
   const opts=aliasTargetList();
   const isCustom=!opts.includes(a.target);
   openModal({
-    title:`Edit model alias — ${a.alias}`,
+    title:`Edit alias model — ${a.alias}`,
     triggerEl:btn,
-    confirmLabel:'Save alias',
+    confirmLabel:'Simpan alias',
     bodyHtml:`<div class=row style="grid-template-columns:1fr">
-        <div><label for=eaName>Client model alias</label><input id=eaName value="${esc(a.alias)}" autocapitalize=none autocorrect=off></div>
-        <div><label for=eaTarget>Target 9router model</label><select id=eaTarget onchange="document.getElementById('eaCustomWrap').classList.toggle('hide',this.value!=='__custom__')">${aliasTargetOptionsHtml(a.target)}</select></div>
-        <div id=eaCustomWrap class="${isCustom?'':'hide'}"><label for=eaTargetCustom>Custom 9router model ID</label><input id=eaTargetCustom value="${esc(isCustom?a.target:'')}" placeholder="e.g. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off></div>
+        <div><label for=eaName>Alias model client</label><input id=eaName value="${esc(a.alias)}" autocapitalize=none autocorrect=off></div>
+        <div><label for=eaTarget>Target model 9router</label><select id=eaTarget onchange="document.getElementById('eaCustomWrap').classList.toggle('hide',this.value!=='__custom__')">${aliasTargetOptionsHtml(a.target)}</select></div>
+        <div id=eaCustomWrap class="${isCustom?'':'hide'}"><label for=eaTargetCustom>Custom ID model 9router</label><input id=eaTargetCustom value="${esc(isCustom?a.target:'')}" placeholder="mis. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off></div>
       </div>`,
     onConfirm:async()=>{
       const nextAlias=$('#eaName').value.trim();
       const target=$('#eaTarget').value==='__custom__'?$('#eaTargetCustom').value.trim():$('#eaTarget').value;
-      if(!nextAlias||!target){announce('Alias name and target 9router model are required','err');return}
+      if(!nextAlias||!target){announce('Nama alias sama target 9router wajib diisi','err');return}
       try{
         await api('/admin/api/aliases/'+encodeURIComponent(a.alias),{method:'PATCH',body:JSON.stringify({alias:nextAlias,target})});
-        closeModal();announce(`Alias updated: ${nextAlias} → ${target}`,'ok');await load();
+        closeModal();announce(`Alias keupdate: ${nextAlias} → ${target}`,'ok');await load();
       }catch(e){announce(e.message,'err')}
     }
   });
@@ -581,25 +581,25 @@ function editAlias(alias,btn){
 async function saveAlias(btn){
   const alias=$('#aName').value.trim();
   const target=$('#aTarget').value==='__custom__'?$('#aTargetCustom').value.trim():$('#aTarget').value;
-  if(!alias||!target){announce('Alias name and target 9router model are required','err');return}
-  await withBusy(btn,'Saving…',async()=>{
+  if(!alias||!target){announce('Nama alias sama target 9router wajib diisi','err');return}
+  await withBusy(btn,'Nyimpan…',async()=>{
     try{
       await api('/admin/api/aliases',{method:'POST',body:JSON.stringify({alias,target})});
       $('#aName').value='';if($('#aTargetCustom'))$('#aTargetCustom').value='';
       if(window.pulsePrism)window.pulsePrism();
-      announce(`Alias saved: ${alias} → ${target}`,'ok');await load();
+      announce(`Alias kesimpan: ${alias} → ${target}`,'ok');await load();
     }catch(e){announce(e.message,'err')}
   });
 }
 function delAlias(alias,btn){
   openModal({
-    title:'Delete model alias',
+    title:'Hapus alias model',
     triggerEl:btn,
-    confirmLabel:'Delete alias',
+    confirmLabel:'Hapus alias',
     confirmClass:'danger',
-    bodyHtml:`<p style="margin:0">Remove alias <b>${esc(alias)}</b>? Clients using that alias name will need to use the real model ID.</p>`,
+    bodyHtml:`<p style="margin:0">Hapus alias <b>${esc(alias)}</b>? Client yang pakai nama alias ini nanti harus pakai ID model aslinya.</p>`,
     onConfirm:async()=>{
-      try{await api('/admin/api/aliases/'+encodeURIComponent(alias),{method:'DELETE'});closeModal();announce('Deleted alias '+alias,'ok');await load()}
+      try{await api('/admin/api/aliases/'+encodeURIComponent(alias),{method:'DELETE'});closeModal();announce('Alias '+alias+' dihapus','ok');await load()}
       catch(e){announce(e.message,'err')}
     }
   });
@@ -607,19 +607,19 @@ function delAlias(alias,btn){
 const pickedModels=(sel='#nModels')=>[...document.querySelectorAll(sel+' input:checked')].map(i=>i.value);
 
 function renderOverview(o){
-  $('#meta').textContent=`${o.users} accounts · ${o.pending_users} pending · ${new Date().toLocaleTimeString()}`;
-  if($('#dashSub'))$('#dashSub').textContent=`${o.active_users} active of ${o.users} accounts · ${upstreamModels.length} 9router models · ${aliasesCache.length} aliases · ${tok(o.tokens_today)} tokens today`;
+  $('#meta').textContent=`${o.users} akun · ${o.pending_users} pending · ${new Date().toLocaleTimeString()}`;
+  if($('#dashSub'))$('#dashSub').textContent=`${o.active_users} aktif dari ${o.users} akun · ${upstreamModels.length} model 9router · ${aliasesCache.length} alias · ${tok(o.tokens_today)} token hari ini`;
   $('#cards').innerHTML=[
-    ['Active accounts',`${o.active_users} / ${o.users}`],
+    ['Akun aktif',`${o.active_users} / ${o.users}`],
     ['Pending',n(o.pending_users)],
-    ['Tokens today',tok(o.tokens_today)],
-    ['Requests today',n(o.requests_today)],
-    ['Errors today',n(o.errors_today)]
+    ['Token hari ini',tok(o.tokens_today)],
+    ['Request hari ini',n(o.requests_today)],
+    ['Error hari ini',n(o.errors_today)]
   ].map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val>${b}</div></div>`).join('');
   const mx=Math.max(...o.series.map(s=>s.tokens),1), today=new Date().toISOString().slice(0,10);
   const chartEl=$('#chart'), tip=$('#chartTip');
-  chartEl.setAttribute('aria-label',`daily token usage, last 14 days. highest ${n(mx)} tokens. today ${n(o.tokens_today)} tokens.`);
-  chartEl.innerHTML=o.series.map((s,i)=>`<i class="${s.day===today?'today':''}" style="--i:${i};height:${Math.max(4,s.tokens/mx*98)}px" data-day="${esc(s.day)}" data-tok="${n(s.tokens)}" data-req="${n(s.requests)}" title="${s.day}: ${n(s.tokens)} tokens, ${n(s.requests)} req"></i>`).join('')||'<i style="height:4px"></i>';
+  chartEl.setAttribute('aria-label',`pemakaian token harian 14 hari terakhir. tertinggi ${n(mx)} token. hari ini ${n(o.tokens_today)} token.`);
+  chartEl.innerHTML=o.series.map((s,i)=>`<i class="${s.day===today?'today':''}" style="--i:${i};height:${Math.max(4,s.tokens/mx*98)}px" data-day="${esc(s.day)}" data-tok="${n(s.tokens)}" data-req="${n(s.requests)}" title="${s.day}: ${n(s.tokens)} token, ${n(s.requests)} req"></i>`).join('')||'<i style="height:4px"></i>';
   if(tip&&!chartEl.dataset.tipBound){
     chartEl.dataset.tipBound='1';
     chartEl.addEventListener('pointerover',e=>{
@@ -637,19 +637,19 @@ function renderOverview(o){
 }
 
 function renderRisk(list){
-  if(!list||!list.length){$('#risk').innerHTML='<p class=mut style="margin:0">No accounts are near their allowance.</p>';return}
+  if(!list||!list.length){$('#risk').innerHTML='<p class=mut style="margin:0">Belum ada akun yang mepet kuota.</p>';return}
   $('#risk').innerHTML=list.map(a=>{
     const r=riskInfo(a);
-    return `<article class="risk-card ${r.g}" aria-label="${esc(a.user.email)} — ${gradeLabel[r.g]} — ${r.pct}% used">
+    return `<article class="risk-card ${r.g}" aria-label="${esc(a.user.email)} — ${gradeLabel[r.g]} — ${r.pct}% kepake">
       <div class=rc-h><span class=rc-name title="${esc(a.user.email)}">${esc(a.user.email)}</span>${gradeTag(r.g)}</div>
-      <div class=rc-num>${r.pct}% <span class=mut style="font-size:11px;font-weight:400">used</span></div>
-      <p class=rc-sub>${tok(r.used)} / ${tok(r.quota)} · resets ${esc(a.cycle?dt(a.cycle.period_end):'—')}</p>
+      <div class=rc-num>${r.pct}% <span class=mut style="font-size:11px;font-weight:400">kepake</span></div>
+      <p class=rc-sub>${tok(r.used)} / ${tok(r.quota)} · reset ${esc(a.cycle?dt(a.cycle.period_end):'—')}</p>
       <button class="danger sm" aria-label="Suspend ${esc(a.user.email)}" onclick="suspend('${a.user.id}',this)">Suspend</button>
     </article>`;
   }).join('');
 }
 
-const planLabel=(p)=>`${p.name} — ${tok(p.monthly_token_allowance)} (${p.rpm??'no'} RPM · ${p.allowed_models?p.allowed_models.length+' models':'all master'})`;
+const planLabel=(p)=>`${p.name} — ${tok(p.monthly_token_allowance)} (${p.rpm??'tanpa limit'} RPM · ${p.allowed_models?p.allowed_models.length+' model':'semua master'})`;
 
 function renderPending(){
   const list=usersCache.filter(a=>a.user.status==='pending');
@@ -657,12 +657,12 @@ function renderPending(){
   $('#pendingBadge').classList.toggle('hide',list.length===0);
   $('#tabPending').textContent=list.length?`(${list.length})`:'';
   $('#pendingPanel').classList.toggle('alert-border',list.length>0);
-  if(!list.length){$('#pending').innerHTML='<p class=mut style="margin:0">No pending sign-ups.</p>';return}
+  if(!list.length){$('#pending').innerHTML='<p class=mut style="margin:0">Gak ada akun yang nunggu di-ACC.</p>';return}
   const activePlans=plansCache.filter(p=>p.active);
   $('#pending').innerHTML=list.map(a=>`<div class="row items-end border-b border-white/10 pb-18">
-    <div><b>${esc(a.user.email)}</b><div class=mut>${esc(a.user.name||'')} · applied ${esc(dt(a.user.created_at))}</div></div>
-    <div><label for="ap-${a.user.id}">Assign plan</label><select id="ap-${a.user.id}">${activePlans.length?activePlans.map(p=>`<option value="${p.id}">${esc(planLabel(p))}</option>`).join(''):'<option value="">(create an active plan first)</option>'}</select></div>
-    <div class="flex gap-12"><button class="primary sm" aria-label="Approve ${esc(a.user.email)}" onclick="approve('${a.user.id}',this)">Approve</button><button class="danger sm" aria-label="Reject ${esc(a.user.email)}" onclick="reject('${a.user.id}',this)">Reject</button></div>
+    <div><b>${esc(a.user.email)}</b><div class=mut>${esc(a.user.name||'')} · daftar ${esc(dt(a.user.created_at))}</div></div>
+    <div><label for="ap-${a.user.id}">Pilih paket</label><select id="ap-${a.user.id}">${activePlans.length?activePlans.map(p=>`<option value="${p.id}">${esc(planLabel(p))}</option>`).join(''):'<option value="">(bikin paket aktif dulu)</option>'}</select></div>
+    <div class="flex gap-12"><button class="primary sm" aria-label="ACC ${esc(a.user.email)}" onclick="approve('${a.user.id}',this)">ACC</button><button class="danger sm" aria-label="Tolak ${esc(a.user.email)}" onclick="reject('${a.user.id}',this)">Tolak</button></div>
   </div>`).join('');
 }
 
@@ -670,24 +670,25 @@ function renderUsers(){
   const q=($('#qUsers')?.value||'').trim().toLowerCase();
   const rows=q?usersCache.filter(a=>(a.user.email+' '+(a.user.name||'')+' '+a.user.status+' '+(a.plan?.name||'')).toLowerCase().includes(q)):usersCache;
   $('#usercount').textContent=`· ${rows.length}`;
+  const statusIdMap={active:'aktif',pending:'pending',suspended:'suspended',rejected:'ditolak',expired:'kedaluwarsa'};
   $('#users').innerHTML=rows.map(a=>{
     const u=a.user, r=riskInfo(a), c=a.cycle;
     const cls=r.g==='crit'?'bad':r.g==='warn'?'warn':'';
     const stCls=u.status==='active'?'on':(u.status==='pending'?'warn':'off');
     return `<tr>
-      <td><b>${esc(u.email)}</b><div class=mut>${esc(u.name||'')}</div><div class=chips>${u.next_plan_id?`<span class="tag warn">next: ${esc(u.next_plan_name||u.next_plan_id)}</span>`:''}</div></td>
-      <td data-l=Status><span class="tag ${stCls}">${esc(u.status)}</span></td>
-      <td data-l=Plan>${esc(a.plan?.name||'—')}<div class=mut>${a.allowed_models?a.allowed_models.length+' models':'all models'}</div></td>
-      <td class=r num data-l=Used><div class=used-cell>${c?tok(c.total_tokens)+' / '+tok(c.monthly_token_allowance):'—'}
-        <div class=track role=img aria-label="${c?r.pct+' percent of cycle allowance used':'no active cycle'}"><div class="bar ${cls}" style="width:${r.pct}%"></div></div></div></td>
-      <td data-l="Cycle reset">${c?esc(dt(c.period_end)):'—'}</td>
+      <td><b>${esc(u.email)}</b><div class=mut>${esc(u.name||'')}</div><div class=chips>${u.next_plan_id?`<span class="tag warn">berikutnya: ${esc(u.next_plan_name||u.next_plan_id)}</span>`:''}</div></td>
+      <td data-l=Status><span class="tag ${stCls}">${esc(statusIdMap[u.status]||u.status)}</span></td>
+      <td data-l=Paket>${esc(a.plan?.name||'—')}<div class=mut>${a.allowed_models?a.allowed_models.length+' model':'semua model'}</div></td>
+      <td class=r num data-l=Kepake><div class=used-cell>${c?tok(c.total_tokens)+' / '+tok(c.monthly_token_allowance):'—'}
+        <div class=track role=img aria-label="${c?r.pct+' persen kuota siklus kepake':'belum ada siklus aktif'}"><div class="bar ${cls}" style="width:${r.pct}%"></div></div></div></td>
+      <td data-l="Reset siklus">${c?esc(dt(c.period_end)):'—'}</td>
       <td style="text-align:right;white-space:nowrap">
-        ${u.status==='pending'?`<button class="primary sm" aria-label="Approve ${esc(u.email)}" onclick="approve('${u.id}',this)">Approve</button> <button class="danger sm" aria-label="Reject ${esc(u.email)}" onclick="reject('${u.id}',this)">Reject</button>`:''}
-        ${u.status==='active'?`<button class=sm aria-label="Change plan for ${esc(u.email)}" onclick="changePlan('${u.id}',this)">Change plan</button> <button class=sm aria-label="History for ${esc(u.email)}" onclick="showHistory('${u.id}',this)">History</button> <button class="danger sm" aria-label="Suspend ${esc(u.email)}" onclick="suspend('${u.id}',this)">Suspend</button>`:''}
-        ${u.status==='suspended'?`<button class="primary sm" aria-label="Unsuspend ${esc(u.email)}" onclick="unsuspend('${u.id}',this)">Unsuspend</button> <button class=sm aria-label="History for ${esc(u.email)}" onclick="showHistory('${u.id}',this)">History</button>`:''}
-        ${u.status==='rejected'||u.status==='expired'?`<button class=sm aria-label="History for ${esc(u.email)}" onclick="showHistory('${u.id}',this)">History</button>`:''}
+        ${u.status==='pending'?`<button class="primary sm" aria-label="ACC ${esc(u.email)}" onclick="approve('${u.id}',this)">ACC</button> <button class="danger sm" aria-label="Tolak ${esc(u.email)}" onclick="reject('${u.id}',this)">Tolak</button>`:''}
+        ${u.status==='active'?`<button class=sm aria-label="Ganti paket ${esc(u.email)}" onclick="changePlan('${u.id}',this)">Ganti paket</button> <button class=sm aria-label="Riwayat ${esc(u.email)}" onclick="showHistory('${u.id}',this)">Riwayat</button> <button class="danger sm" aria-label="Suspend ${esc(u.email)}" onclick="suspend('${u.id}',this)">Suspend</button>`:''}
+        ${u.status==='suspended'?`<button class="primary sm" aria-label="Aktifin lagi ${esc(u.email)}" onclick="unsuspend('${u.id}',this)">Aktifin lagi</button> <button class=sm aria-label="Riwayat ${esc(u.email)}" onclick="showHistory('${u.id}',this)">Riwayat</button>`:''}
+        ${u.status==='rejected'||u.status==='expired'?`<button class=sm aria-label="Riwayat ${esc(u.email)}" onclick="showHistory('${u.id}',this)">Riwayat</button>`:''}
       </td></tr>`;
-  }).join('')||'<tr><td colspan=6 class=mut>No matching accounts</td></tr>';
+  }).join('')||'<tr><td colspan=6 class=mut>Gak ada akun yang cocok</td></tr>';
 }
 
 const modelChip=(m)=>{
@@ -699,14 +700,14 @@ const modelChip=(m)=>{
 
 function renderPlans(){
   $('#plans').innerHTML=plansCache.map(p=>`<tr>
-    <td><b>${esc(p.name)}</b><div class=mut>v${p.current_version}${p.active?'':' · inactive'}</div></td>
-    <td class=r num data-l=Allowance>${tok(p.monthly_token_allowance)}</td>
+    <td><b>${esc(p.name)}</b><div class=mut>v${p.current_version}${p.active?'':' · nonaktif'}</div></td>
+    <td class=r num data-l=Kuota>${tok(p.monthly_token_allowance)}</td>
     <td class=r num data-l=RPM>${p.rpm??'—'}</td>
-    <td data-l=Models><div class=chips>${p.allowed_models?p.allowed_models.map(modelChip).join(''):'<span class=tag>master ceiling</span>'}</div></td>
+    <td data-l=Model><div class=chips>${p.allowed_models?p.allowed_models.map(modelChip).join(''):'<span class=tag>batas master</span>'}</div></td>
     <td style="text-align:right;white-space:nowrap">
-      <button class=sm aria-label="Edit plan ${esc(p.name)}" onclick="editPlan('${p.id}',this)">New version</button>
-      ${p.active?`<button class="danger sm" aria-label="Deactivate plan ${esc(p.name)}" onclick="deactivatePlan('${p.id}',this)">Deactivate</button>`:''}
-    </td></tr>`).join('')||'<tr><td colspan=5 class=mut>No plans yet</td></tr>';
+      <button class=sm aria-label="Edit paket ${esc(p.name)}" onclick="editPlan('${p.id}',this)">Versi baru</button>
+      ${p.active?`<button class="danger sm" aria-label="Nonaktifin paket ${esc(p.name)}" onclick="deactivatePlan('${p.id}',this)">Nonaktifin</button>`:''}
+    </td></tr>`).join('')||'<tr><td colspan=5 class=mut>Belum ada paket</td></tr>';
 }
 
 function renderKeys(){
@@ -716,46 +717,46 @@ function renderKeys(){
   $('#keys').innerHTML=rows.map(k=>{
     const isArmed=armed.has(k.id);
     return `<tr>
-    <td><b>${esc(k.name)}</b><div class=kk title="${esc(k.prefix)}">${esc(k.prefix)}</div><div class=chips>${k.allowed_models?k.allowed_models.map(modelChip).join(''):'<span class=tag>all master models</span>'}</div></td>
-    <td class=r num data-l=Quota>${k.user_id?'account plan':(k.quota_tokens?tok(k.quota_tokens)+' / '+k.quota_period:'unlimited')}</td>
-    <td class=r num data-l=Used>${tok(k.used_tokens)}</td>
-    <td data-l=Owner>${esc(k.user_email||'legacy')}</td>
-    <td class=r num data-l=Limits>${k.user_id?'—':(k.tps??'—')+' / '+(k.rpm??'—')}</td>
+    <td><b>${esc(k.name)}</b><div class=kk title="${esc(k.prefix)}">${esc(k.prefix)}</div><div class=chips>${k.allowed_models?k.allowed_models.map(modelChip).join(''):'<span class=tag>semua model master</span>'}</div></td>
+    <td class=r num data-l=Kuota>${k.user_id?'paket akun':(k.quota_tokens?tok(k.quota_tokens)+' / '+k.quota_period:'unlimited')}</td>
+    <td class=r num data-l=Kepake>${tok(k.used_tokens)}</td>
+    <td data-l=Pemilik>${esc(k.user_email||'legacy')}</td>
+    <td class=r num data-l=Limit>${k.user_id?'—':(k.tps??'—')+' / '+(k.rpm??'—')}</td>
     <td style="text-align:right;white-space:nowrap">
       ${k.user_id?'':`<button class=sm aria-label="Edit key ${esc(k.name)}" onclick="editKey('${k.id}',this)">Edit</button> `}
-      <button class="sm ${k.active?'danger':'primary'} ${isArmed?'armed':''}" aria-pressed=${isArmed} aria-label="${k.active?'Disable':'Enable'} key ${esc(k.name)}" onclick="armKey('${k.id}')">${isArmed?'Confirm '+(k.active?'disable':'enable'):(k.active?'Disable':'Enable')}</button>
-      <button class="danger sm" aria-label="Delete key ${esc(k.name)}" onclick="delKey('${k.id}',this)">Delete</button>
-    </td></tr>`}).join('')||'<tr><td colspan=6 class=mut>No matching keys</td></tr>';
+      <button class="sm ${k.active?'danger':'primary'} ${isArmed?'armed':''}" aria-pressed=${isArmed} aria-label="${k.active?'Matikan':'Aktifkan'} key ${esc(k.name)}" onclick="armKey('${k.id}')">${isArmed?'Klik lagi buat '+(k.active?'matiin':'aktifin'):(k.active?'Matiin':'Aktifin')}</button>
+      <button class="danger sm" aria-label="Hapus key ${esc(k.name)}" onclick="delKey('${k.id}',this)">Hapus</button>
+    </td></tr>`}).join('')||'<tr><td colspan=6 class=mut>Gak ada key yang cocok</td></tr>';
 }
 function renderLogs(logs){
   const list=logFilter==='ok'?logs.filter(l=>l.status<400):logFilter==='err'?logs.filter(l=>l.status>=400):logs;
   $('#logs').innerHTML=list.map(l=>`<tr>
-    <td class="num mono" data-l=Time>${esc(dt(l.ts))}</td><td data-l="Account / Key">${esc(l.user_email||l.key_name||'—')}</td>
+    <td class="num mono" data-l=Waktu>${esc(dt(l.ts))}</td><td data-l="Akun / Key">${esc(l.user_email||l.key_name||'—')}</td>
     <td class=mono data-l=Model>${esc(l.model||'—')}</td><td class="r num mono" data-l=In>${n(l.input_tokens)}</td>
     <td class="r num mono" data-l=Out>${n(l.output_tokens)}</td><td class=r data-l=Status><span class="tag ${l.status<400?'on':'off'}">${l.status}</span></td>
-  </tr>`).join('')||'<tr><td colspan=6 class=mut>No matching requests</td></tr>';
+  </tr>`).join('')||'<tr><td colspan=6 class=mut>Belum ada request yang cocok</td></tr>';
 }
 
 async function approve(id,btn){
   const sel=document.getElementById('ap-'+id);
   const activePlans=plansCache.filter(p=>p.active);
-  if(!activePlans.length){announce('Create an active plan first','err');return}
+  if(!activePlans.length){announce('Bikin paket aktif dulu ya','err');return}
   if(sel&&sel.value){
-    await withBusy(btn,'Approving…',async()=>{
-      try{await api('/admin/api/users/'+id+'/approve',{method:'POST',body:JSON.stringify({plan_id:sel.value})});announce('Account approved','ok');await load()}
+    await withBusy(btn,'ACC…',async()=>{
+      try{await api('/admin/api/users/'+id+'/approve',{method:'POST',body:JSON.stringify({plan_id:sel.value})});announce('Akun berhasil di-ACC','ok');await load()}
       catch(e){announce(e.message,'err')}
     });
     return;
   }
   const a=usersCache.find(x=>x.user.id===id);
   openModal({
-    title:'Approve account',
+    title:'ACC akun',
     triggerEl:btn,
-    bodyHtml:`<p class="mut mb-18">Assign an active plan for <b>${esc(a?.user?.email||id)}</b>.</p>
-      <div><label for=mPlan>Plan</label><select id=mPlan>${activePlans.map(p=>`<option value="${p.id}">${esc(planLabel(p))}</option>`).join('')}</select></div>`,
-    confirmLabel:'Approve',
+    bodyHtml:`<p class="mut mb-18">Pilih paket aktif buat <b>${esc(a?.user?.email||id)}</b>.</p>
+      <div><label for=mPlan>Paket</label><select id=mPlan>${activePlans.map(p=>`<option value="${p.id}">${esc(planLabel(p))}</option>`).join('')}</select></div>`,
+    confirmLabel:'ACC',
     onConfirm:async()=>{
-      try{await api('/admin/api/users/'+id+'/approve',{method:'POST',body:JSON.stringify({plan_id:$('#mPlan').value})});closeModal();announce('Account approved','ok');await load()}
+      try{await api('/admin/api/users/'+id+'/approve',{method:'POST',body:JSON.stringify({plan_id:$('#mPlan').value})});closeModal();announce('Akun berhasil di-ACC','ok');await load()}
       catch(e){announce(e.message,'err')}
     }
   });
@@ -764,13 +765,13 @@ async function approve(id,btn){
 function reject(id,btn){
   const a=usersCache.find(x=>x.user.id===id);
   openModal({
-    title:'Reject sign-up',
+    title:'Tolak pendaftaran',
     triggerEl:btn,
-    confirmLabel:'Reject sign-up',
+    confirmLabel:'Tolak akun',
     confirmClass:'danger',
-    bodyHtml:`<p style="margin:0">Reject pending sign-up for <b>${esc(a?.user?.email||id)}</b>?</p>`,
+    bodyHtml:`<p style="margin:0">Tolak pendaftaran akun <b>${esc(a?.user?.email||id)}</b>?</p>`,
     onConfirm:async()=>{
-      try{await api('/admin/api/users/'+id+'/reject',{method:'POST'});closeModal();announce('Sign-up rejected','ok');await load()}
+      try{await api('/admin/api/users/'+id+'/reject',{method:'POST'});closeModal();announce('Pendaftaran ditolak','ok');await load()}
       catch(e){announce(e.message,'err')}
     }
   });
@@ -779,44 +780,44 @@ function reject(id,btn){
 function suspend(id,btn){
   const a=usersCache.find(x=>x.user.id===id);
   openModal({
-    title:'Suspend account',
+    title:'Suspend akun',
     triggerEl:btn,
-    confirmLabel:'Suspend account',
+    confirmLabel:'Suspend akun',
     confirmClass:'danger',
-    bodyHtml:`<p style="margin:0">Suspend <b>${esc(a?.user?.email||id)}</b>? Every key under this account is blocked immediately.</p>`,
+    bodyHtml:`<p style="margin:0">Suspend <b>${esc(a?.user?.email||id)}</b>? Semua key di akun ini langsung keblokir.</p>`,
     onConfirm:async()=>{
-      try{await api('/admin/api/users/'+id+'/suspend',{method:'POST'});closeModal();announce('Account suspended','ok');await load()}
+      try{await api('/admin/api/users/'+id+'/suspend',{method:'POST'});closeModal();announce('Akun di-suspend','ok');await load()}
       catch(e){announce(e.message,'err')}
     }
   });
 }
 
 async function unsuspend(id,btn){
-  await withBusy(btn,'Updating…',async()=>{
-    try{await api('/admin/api/users/'+id+'/unsuspend',{method:'POST'});announce('Account unsuspended','ok');await load()}
+  await withBusy(btn,'Update…',async()=>{
+    try{await api('/admin/api/users/'+id+'/unsuspend',{method:'POST'});announce('Akun aktif lagi','ok');await load()}
     catch(e){announce(e.message,'err')}
   });
 }
 
 function changePlan(id,btn){
   const activePlans=plansCache.filter(p=>p.active);
-  if(!activePlans.length){announce('No active plans available','err');return}
+  if(!activePlans.length){announce('Belum ada paket aktif','err');return}
   const a=usersCache.find(x=>x.user.id===id);
   openModal({
-    title:`Change plan — ${a?.user?.email||id}`,
+    title:`Ganti paket — ${a?.user?.email||id}`,
     triggerEl:btn,
-    confirmLabel:'Apply plan',
-    bodyHtml:`<p class="mut mb-18">Current plan: <b>${esc(a?.plan?.name||'—')}</b>${a?.user?.next_plan_name?` · Queued next cycle: <b>${esc(a.user.next_plan_name)}</b>`:''}.</p>
-      <div class=mb-18><label for=mSched>Target plan</label><select id=mSched>${activePlans.map(p=>`<option value="${p.id}" ${a?.user?.next_plan_id===p.id||(!a?.user?.next_plan_id&&a?.plan?.id===p.id)?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</select></div>
+    confirmLabel:'Terapkan paket',
+    bodyHtml:`<p class="mut mb-18">Paket sekarang: <b>${esc(a?.plan?.name||'—')}</b>${a?.user?.next_plan_name?` · Jadwal siklus depan: <b>${esc(a.user.next_plan_name)}</b>`:''}.</p>
+      <div class=mb-18><label for=mSched>Paket tujuan</label><select id=mSched>${activePlans.map(p=>`<option value="${p.id}" ${a?.user?.next_plan_id===p.id||(!a?.user?.next_plan_id&&a?.plan?.id===p.id)?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</select></div>
       <div class="mb-18">
-        <label>When to apply</label>
+        <label>Kapan berlakunya</label>
         <div class="flex flex-col gap-6 text-[13px]">
-          <label class="inline-flex items-center gap-6 normal-case tracking-normal font-normal text-bone-white cursor-pointer m-0"><input type=radio name=mWhen value=now checked style="width:auto" onchange="document.getElementById('mResetWrap').classList.remove('hide')"> Apply immediately (updates current cycle, RPM &amp; models now)</label>
-          <label class="inline-flex items-center gap-6 normal-case tracking-normal font-normal text-bone-white cursor-pointer m-0"><input type=radio name=mWhen value=next style="width:auto" onchange="document.getElementById('mResetWrap').classList.add('hide')"> Schedule for next monthly rollover</label>
+          <label class="inline-flex items-center gap-6 normal-case tracking-normal font-normal text-bone-white cursor-pointer m-0"><input type=radio name=mWhen value=now checked style="width:auto" onchange="document.getElementById('mResetWrap').classList.remove('hide')"> Terapkan langsung sekarang (update kuota, RPM &amp; model siklus ini)</label>
+          <label class="inline-flex items-center gap-6 normal-case tracking-normal font-normal text-bone-white cursor-pointer m-0"><input type=radio name=mWhen value=next style="width:auto" onchange="document.getElementById('mResetWrap').classList.add('hide')"> Jadwalkan buat reset siklus bulan depan</label>
         </div>
       </div>
       <div id=mResetWrap>
-        <label class="inline-flex items-center gap-6 normal-case tracking-normal font-normal text-ash-gray cursor-pointer m-0"><input id=mReset type=checkbox style="width:auto"> Reset tokens used this cycle back to 0</label>
+        <label class="inline-flex items-center gap-6 normal-case tracking-normal font-normal text-ash-gray cursor-pointer m-0"><input id=mReset type=checkbox style="width:auto"> Reset pemakaian token siklus ini jadi 0</label>
       </div>`,
     onConfirm:async()=>{
       const immediate=document.querySelector('input[name="mWhen"]:checked')?.value==='now';
@@ -825,7 +826,7 @@ function changePlan(id,btn){
         await api('/admin/api/users/'+id+'/plan',{method:'POST',body:JSON.stringify({plan_id:$('#mSched').value,immediate,reset_usage})});
         closeModal();
         if(window.pulsePrism)window.pulsePrism();
-        announce(immediate?'Plan updated immediately':'Plan change scheduled for next cycle','ok');
+        announce(immediate?'Paket langsung keganti sekarang':'Perubahan paket dijadwalin buat siklus depan','ok');
         await load();
       }catch(e){announce(e.message,'err')}
     }
@@ -833,25 +834,25 @@ function changePlan(id,btn){
 }
 
 async function showHistory(id,btn){
-  await withBusy(btn,'Loading…',async()=>{
+  await withBusy(btn,'Memuat…',async()=>{
     try{
       const d=await api('/admin/api/users/'+id);
-      const reasonLab={approved:'approved',immediate:'switched now',immediate_reset:'switched + reset',scheduled:'scheduled',rollover:'cycle rollover',cycle:'cycle'};
+      const reasonLab={approved:'disetujui',immediate:'diganti langsung',immediate_reset:'diganti + reset',scheduled:'dijadwalkan',rollover:'siklus baru',cycle:'siklus'};
       const histHtml=(d.plan_history||[]).map(h=>`<div class="flex items-center justify-between gap-12 py-6 border-b border-white/10 last:border-b-0 text-[12px] flex-wrap">
         <div class="flex items-center gap-6 flex-wrap"><b>${esc(h.plan_name)}</b> <span class=tag>v${esc(h.plan_version)}</span> <span class="tag ${h.reason==='scheduled'?'warn':'on'}">${esc(reasonLab[h.reason]||h.reason)}</span></div>
         <span class="mut num">${tok(h.monthly_token_allowance)} · ${h.rpm??'unlimited'} RPM · ${esc(dt(h.created_at))}</span>
-      </div>`).join('')||'<p class="mut m-0">No recorded plan changes yet.</p>';
+      </div>`).join('')||'<p class="mut m-0">Belum ada riwayat ganti paket.</p>';
       const cycHtml=(d.cycles||[]).map(c=>`<div class="flex items-center justify-between gap-12 py-6 border-b border-white/10 last:border-b-0 text-[12px] flex-wrap">
-        <div><b>Cycle #${esc(c.cycle_index)}</b> · ${esc(c.plan_name||'plan')} <span class=tag>v${esc(c.plan_version)}</span></div>
+        <div><b>Siklus #${esc(c.cycle_index)}</b> · ${esc(c.plan_name||'paket')} <span class=tag>v${esc(c.plan_version)}</span></div>
         <span class="mut num">${tok(c.total_tokens)} / ${tok(c.monthly_token_allowance)} · ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))}</span>
-      </div>`).join('')||'<p class="mut m-0">No billing cycles yet.</p>';
+      </div>`).join('')||'<p class="mut m-0">Belum ada siklus bulanan.</p>';
       openModal({
-        title:`Plan & cycle history — ${d.user?.email||id}`,
+        title:`Riwayat paket & siklus — ${d.user?.email||id}`,
         triggerEl:btn,
-        confirmLabel:'Close',
+        confirmLabel:'Tutup',
         hideCancel:true,
-        bodyHtml:`<div class="mb-18"><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Plan history</div>${histHtml}</div>
-          <div><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Monthly cycles</div>${cycHtml}</div>`,
+        bodyHtml:`<div class="mb-18"><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Riwayat paket</div>${histHtml}</div>
+          <div><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Siklus bulanan</div>${cycHtml}</div>`,
         onConfirm:()=>closeModal(),
       });
     }catch(e){announce(e.message,'err')}
@@ -863,16 +864,16 @@ async function createPlan(btn){
   const typed=$('#pModels').value.split(',').map(s=>s.trim()).filter(Boolean);
   const combined=[...new Set([...checked,...typed])];
   const allowance=mToTokens($('#pAllow'), false);
-  if(!Number.isFinite(allowance)||allowance<1){announce('Enter a valid monthly quota in millions (e.g. 1 for 1M)','err');return}
+  if(!Number.isFinite(allowance)||allowance<1){announce('Isi kuota bulanan dalam jutaan ya (mis. 1 = 1M)','err');return}
   const body={name:$('#pName').value.trim(),monthly_token_allowance:allowance,rpm:$('#pRpm').value.trim()?+$('#pRpm').value:defaultRpm,
     allowed_models:combined};
-  await withBusy(btn,'Creating…',async()=>{
+  await withBusy(btn,'Bikin…',async()=>{
     try{
       await api('/admin/api/plans',{method:'POST',body:JSON.stringify(body)});
       $('#pName').value='';$('#pAllow').value='';$('#pRpm').value='';$('#pModels').value='';$('#pAllowPrev').textContent='';
       pickAll('#pModelPick',false);
       if(window.pulsePrism)window.pulsePrism();
-      announce('Plan created: '+body.name,'ok');await load();
+      announce('Paket jadi: '+body.name,'ok');await load();
     }catch(e){announce(e.message,'err')}
   });
 }
@@ -882,13 +883,13 @@ function editPlan(id,btn){
   const current=p.allowed_models||[];
   const extra=current.filter(m=>!models.includes(m));
   openModal({
-    title:`New plan version — ${p.name}`,
+    title:`Versi baru paket — ${p.name}`,
     triggerEl:btn,
-    confirmLabel:'Save new version',
-    bodyHtml:`<p class="mut mb-18">Running cycles keep their current snapshot; changes apply to new approvals and scheduled rollovers.</p>
+    confirmLabel:'Simpan versi baru',
+    bodyHtml:`<p class="mut mb-18">Siklus yang lagi jalan tetep pakai snapshot lama; versi baru berlaku buat ACC baru dan siklus depan (kecuali diganti langsung).</p>
       <div class=row>
         <div>
-          <label for=epAllow>Monthly quota (M tokens) <span id=epAllowPrev class=mut>(= ${n(p.monthly_token_allowance)} tokens)</span></label>
+          <label for=epAllow>Kuota bulanan (Juta token) <span id=epAllowPrev class=mut>(= ${n(p.monthly_token_allowance)} token)</span></label>
           <input id=epAllow type=number step=any inputmode=decimal min=0.001 value="${esc(tokensToM(p.monthly_token_allowance))}" oninput="updateMPrev('#epAllow','#epAllowPrev')">
           <div class=presets>
             <button type=button class=preset-btn onclick="setM('#epAllow','#epAllowPrev',0.5)">0.5M</button>
@@ -898,27 +899,27 @@ function editPlan(id,btn){
             <button type=button class=preset-btn onclick="setM('#epAllow','#epAllowPrev',50)">50M</button>
           </div>
         </div>
-        <div><label for=epRpm>Account RPM (blank = default ${defaultRpm})</label><input id=epRpm type=number inputmode=numeric min=1 placeholder="${defaultRpm}" value="${esc(p.rpm??'')}"></div>
+        <div><label for=epRpm>RPM akun (kosong = default ${defaultRpm})</label><input id=epRpm type=number inputmode=numeric min=1 placeholder="${defaultRpm}" value="${esc(p.rpm??'')}"></div>
       </div>
       <div class=row style="grid-template-columns:1fr">
         <div>
           <div class=pick-bar>
-            <span class=mut>Allowed models · <b data-pick-count="#epModelPick">${current.length?`${current.length} of ${models.length} selected`:'All master models'}</b></span>
+            <span class=mut>Model diizinkan · <b data-pick-count="#epModelPick">${current.length?`${current.length} dari ${models.length} kepilih`:'Semua model master'}</b></span>
             <div class=pick-actions>
-              <button type=button class=preset-btn onclick="pickAll('#epModelPick',true)">Select all</button>
-              <button type=button class=preset-btn onclick="pickAll('#epModelPick',false)">Clear (master)</button>
-              <button type=button class=preset-btn onclick="refreshModels(this)">Refresh 9router</button>
+              <button type=button class=preset-btn onclick="pickAll('#epModelPick',true)">Pilih semua</button>
+              <button type=button class=preset-btn onclick="pickAll('#epModelPick',false)">Reset (master)</button>
+              <button type=button class=preset-btn onclick="refreshModels(this)">Sync 9router</button>
             </div>
           </div>
           <div id=epModelPick class=modelpick onchange="updatePickCount('#epModelPick')">${modelCheckboxes(current,'epm')}</div>
         </div>
       </div>
-      <details ${extra.length?'open':''} style="margin-bottom:0"><summary class=mut style="cursor:pointer">Additional unlisted models (optional)</summary>
-        <input id=epExtra style="margin-top:6px" value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat, glm/glm-4.5" autocapitalize=none autocorrect=off>
+      <details ${extra.length?'open':''} style="margin-bottom:0"><summary class=mut style="cursor:pointer">Model tambahan manual (opsional)</summary>
+        <input id=epExtra style="margin-top:6px" value="${esc(extra.join(', '))}" placeholder="mis. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off>
       </details>`,
     onConfirm:async()=>{
       const allowance=mToTokens($('#epAllow'), false);
-      if(!Number.isFinite(allowance)||allowance<1){announce('Enter a valid monthly quota in millions','err');return}
+      if(!Number.isFinite(allowance)||allowance<1){announce('Isi kuota bulanan dalam jutaan yang valid ya','err');return}
       const checked=[...document.querySelectorAll('#epModelPick input:checked')].map(i=>i.value);
       const typed=$('#epExtra').value.split(',').map(s=>s.trim()).filter(Boolean);
       const combined=[...new Set([...checked,...typed])];
@@ -928,7 +929,7 @@ function editPlan(id,btn){
           rpm:$('#epRpm').value.trim()?+$('#epRpm').value:defaultRpm,
           allowed_models:combined
         })});
-        closeModal();announce('New plan version created for '+p.name,'ok');await load();
+        closeModal();announce('Versi baru paket tersimpan buat '+p.name,'ok');await load();
       }catch(e){announce(e.message,'err')}
     }
   });
@@ -937,13 +938,13 @@ function editPlan(id,btn){
 function deactivatePlan(id,btn){
   const p=plansCache.find(x=>x.id===id);
   openModal({
-    title:'Deactivate plan',
+    title:'Nonaktifin paket',
     triggerEl:btn,
-    confirmLabel:'Deactivate plan',
+    confirmLabel:'Nonaktifin paket',
     confirmClass:'danger',
-    bodyHtml:`<p style="margin:0">Deactivate plan <b>${esc(p?.name||id)}</b>? Existing cycles keep their snapshot, and new approvals cannot select it.</p>`,
+    bodyHtml:`<p style="margin:0">Nonaktifin paket <b>${esc(p?.name||id)}</b>? Siklus yang lagi jalan gak keganggu, cuma paket ini gak bisa dipilih buat akun baru.</p>`,
     onConfirm:async()=>{
-      try{await api('/admin/api/plans/'+id,{method:'DELETE'});closeModal();announce('Plan deactivated','ok');await load()}
+      try{await api('/admin/api/plans/'+id,{method:'DELETE'});closeModal();announce('Paket dinonaktifin','ok');await load()}
       catch(e){announce(e.message,'err')}
     }
   });
@@ -951,11 +952,11 @@ function deactivatePlan(id,btn){
 
 async function mintLegacy(btn){
   const qTok=mToTokens($('#nQuota'), true);
-  if(Number.isNaN(qTok)){announce('Enter a valid quota in millions (or leave blank for unlimited)','err');return}
+  if(Number.isNaN(qTok)){announce('Isi kuota dalam jutaan yang valid (atau kosongin buat unlimited)','err');return}
   const body={name:$('#nName').value.trim()||'unnamed',quota_tokens:qTok,
     quota_period:$('#nPeriod').value,tps:$('#nTps').value?+$('#nTps').value:null,
     rpm:$('#nRpm').value.trim()?+$('#nRpm').value:defaultRpm,allowed_models:pickedModels('#nModels')};
-  await withBusy(btn,'Creating…',async()=>{
+  await withBusy(btn,'Bikin…',async()=>{
     try{
       const r=await api('/admin/api/keys',{method:'POST',body:JSON.stringify(body)});
       if(r.key){
@@ -963,7 +964,7 @@ async function mintLegacy(btn){
         $('#nName').value='';$('#nQuota').value='';$('#nTps').value='';$('#nRpm').value='';$('#nQuotaPrev').textContent='';
         pickAll('#nModels',false);
         if(window.pulsePrism)window.pulsePrism();
-        announce('Legacy key created: '+body.name,'ok');await load();
+        announce('Legacy key jadi: '+body.name,'ok');await load();
       }
     }catch(e){announce(e.message,'err')}
   });
@@ -976,11 +977,11 @@ function editKey(id,btn){
   openModal({
     title:`Edit legacy key — ${k.name}`,
     triggerEl:btn,
-    confirmLabel:'Save changes',
+    confirmLabel:'Simpan perubahan',
     bodyHtml:`<div class=row>
-        <div><label for=ekName>Name</label><input id=ekName value="${esc(k.name)}" autocapitalize=none autocorrect=off></div>
+        <div><label for=ekName>Nama</label><input id=ekName value="${esc(k.name)}" autocapitalize=none autocorrect=off></div>
         <div>
-          <label for=ekQuota>Quota (M tokens) <span id=ekQuotaPrev class=mut>${k.quota_tokens?`(= ${n(k.quota_tokens)} tokens)`:''}</span></label>
+          <label for=ekQuota>Kuota (Juta token) <span id=ekQuotaPrev class=mut>${k.quota_tokens?`(= ${n(k.quota_tokens)} token)`:''}</span></label>
           <input id=ekQuota type=number step=any inputmode=decimal min=0.001 placeholder="unlimited" value="${esc(tokensToM(k.quota_tokens))}" oninput="updateMPrev('#ekQuota','#ekQuotaPrev')">
           <div class=presets>
             <button type=button class=preset-btn onclick="setM('#ekQuota','#ekQuotaPrev',0.5)">0.5M</button>
@@ -989,35 +990,35 @@ function editKey(id,btn){
             <button type=button class=preset-btn onclick="setM('#ekQuota','#ekQuotaPrev',10)">10M</button>
           </div>
         </div>
-        <div><label for=ekPeriod>Period</label><select id=ekPeriod>
+        <div><label for=ekPeriod>Periode</label><select id=ekPeriod>
           <option value=lifetime ${k.quota_period==='lifetime'?'selected':''}>lifetime</option>
-          <option value=daily ${k.quota_period==='daily'?'selected':''}>daily</option>
-          <option value=monthly ${k.quota_period==='monthly'?'selected':''}>monthly</option>
+          <option value=daily ${k.quota_period==='daily'?'selected':''}>harian</option>
+          <option value=monthly ${k.quota_period==='monthly'?'selected':''}>bulanan</option>
         </select></div>
       </div>
       <div class=row>
         <div><label for=ekTps>TPS</label><input id=ekTps type=number inputmode=numeric min=1 value="${esc(k.tps??'')}"></div>
-        <div><label for=ekRpm>RPM (blank = default ${defaultRpm})</label><input id=ekRpm type=number inputmode=numeric min=1 placeholder="${defaultRpm}" value="${esc(k.rpm??'')}"></div>
+        <div><label for=ekRpm>RPM (kosong = default ${defaultRpm})</label><input id=ekRpm type=number inputmode=numeric min=1 placeholder="${defaultRpm}" value="${esc(k.rpm??'')}"></div>
       </div>
       <div class=row style="grid-template-columns:1fr">
         <div>
           <div class=pick-bar>
-            <span class=mut>Allowed models · <b data-pick-count="#ekModelPick">${current.length?`${current.length} of ${models.length} selected`:'All master models'}</b></span>
+            <span class=mut>Model diizinkan · <b data-pick-count="#ekModelPick">${current.length?`${current.length} dari ${models.length} kepilih`:'Semua model master'}</b></span>
             <div class=pick-actions>
-              <button type=button class=preset-btn onclick="pickAll('#ekModelPick',true)">Select all</button>
-              <button type=button class=preset-btn onclick="pickAll('#ekModelPick',false)">Clear (master)</button>
-              <button type=button class=preset-btn onclick="refreshModels(this)">Refresh 9router</button>
+              <button type=button class=preset-btn onclick="pickAll('#ekModelPick',true)">Pilih semua</button>
+              <button type=button class=preset-btn onclick="pickAll('#ekModelPick',false)">Reset (master)</button>
+              <button type=button class=preset-btn onclick="refreshModels(this)">Sync 9router</button>
             </div>
           </div>
           <div id=ekModelPick class=modelpick onchange="updatePickCount('#ekModelPick')">${modelCheckboxes(current,'ekm')}</div>
         </div>
       </div>
-      <details ${extra.length?'open':''} style="margin-bottom:0"><summary class=mut style="cursor:pointer">Additional unlisted models (optional)</summary>
-        <input id=ekExtra style="margin-top:6px" value="${esc(extra.join(', '))}" placeholder="e.g. deepseek/deepseek-chat" autocapitalize=none autocorrect=off>
+      <details ${extra.length?'open':''} style="margin-bottom:0"><summary class=mut style="cursor:pointer">Model tambahan manual (opsional)</summary>
+        <input id=ekExtra style="margin-top:6px" value="${esc(extra.join(', '))}" placeholder="mis. commandcode/deepseek/deepseek-v4.1-flash" autocapitalize=none autocorrect=off>
       </details>`,
     onConfirm:async()=>{
       const qTok=mToTokens($('#ekQuota'), true);
-      if(Number.isNaN(qTok)){announce('Enter a valid quota in millions (or leave blank for unlimited)','err');return}
+      if(Number.isNaN(qTok)){announce('Isi kuota dalam jutaan yang valid (atau kosongin buat unlimited)','err');return}
       const checked=[...document.querySelectorAll('#ekModelPick input:checked')].map(i=>i.value);
       const typed=$('#ekExtra').value.split(',').map(s=>s.trim()).filter(Boolean);
       const combined=[...new Set([...checked,...typed])];
@@ -1030,7 +1031,7 @@ function editKey(id,btn){
           rpm:$('#ekRpm').value.trim()?+$('#ekRpm').value:defaultRpm,
           allowed_models:combined
         })});
-        closeModal();announce('Key updated: '+($('#ekName').value.trim()||k.name),'ok');await load();
+        closeModal();announce('Key keupdate: '+($('#ekName').value.trim()||k.name),'ok');await load();
       }catch(e){announce(e.message,'err')}
     }
   });
@@ -1038,23 +1039,23 @@ function editKey(id,btn){
 
 function armKey(id){
   const k=keysCache.find(x=>x.id===id); if(!k)return;
-  if(!armed.has(id)){armed.set(id,setTimeout(()=>{armed.delete(id);renderKeys()},4000));renderKeys();announce('Press again within 4 seconds to '+(k.active?'disable ':'enable ')+k.name);return}
+  if(!armed.has(id)){armed.set(id,setTimeout(()=>{armed.delete(id);renderKeys()},4000));renderKeys();announce('Klik sekali lagi dalam 4 detik buat '+(k.active?'matiin ':'aktifin ')+k.name);return}
   clearTimeout(armed.get(id));armed.delete(id);
   api('/admin/api/keys/'+id,{method:'PATCH',body:JSON.stringify({active:!k.active})})
-    .then(()=>{announce((k.active?'Disabled ':'Enabled ')+k.name,'ok');return load()})
+    .then(()=>{announce((k.active?'Key dimatiin: ':'Key diaktifin: ')+k.name,'ok');return load()})
     .catch(e=>announce(e.message,'err'));
 }
 
 function delKey(id,btn){
-  const k=keysCache.find(x=>x.id===id);const name=k?k.name:'this key';
+  const k=keysCache.find(x=>x.id===id);const name=k?k.name:'key ini';
   openModal({
-    title:'Delete key',
+    title:'Hapus key',
     triggerEl:btn,
-    confirmLabel:'Delete key',
+    confirmLabel:'Hapus key',
     confirmClass:'danger',
-    bodyHtml:`<p style="margin:0">Delete key <b>${esc(name)}</b>? Usage history remains, and the key stops working immediately.</p>`,
+    bodyHtml:`<p style="margin:0">Hapus key <b>${esc(name)}</b>? Riwayat pemakaian tetap kesimpen, tapi key ini langsung mati total.</p>`,
     onConfirm:async()=>{
-      try{await api('/admin/api/keys/'+id,{method:'DELETE'});closeModal();announce('Deleted '+name,'ok');await load()}
+      try{await api('/admin/api/keys/'+id,{method:'DELETE'});closeModal();announce('Key '+name+' dihapus','ok');await load()}
       catch(e){announce(e.message,'err')}
     }
   });

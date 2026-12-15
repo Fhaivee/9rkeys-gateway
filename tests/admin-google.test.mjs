@@ -45,11 +45,11 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
   assert.match(adminPage.text, /href="\/auth\/google\/start"[^>]*>[^<]*Google/i,
     "admin login must offer direct Google reauthentication");
   for (const copy of [
-    "Sign in or create your account",
-    "Sign in or sign up with Google",
+    "Masuk atau bikin akun dulu",
+    "Masuk / Daftar via Google",
     "pending",
-    "Open the admin dashboard",
-    "Admin dashboard",
+    "Buka Dashboard Admin",
+    "Dashboard Admin",
   ]) assert.ok(portal.text.includes(copy), `portal should explain: ${copy}`);
 
   const adminSignIn = await signIn(base, oidc, {

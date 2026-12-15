@@ -1,8 +1,8 @@
-<!doctype html><html lang=en><head><meta charset=utf-8>
+<!doctype html><html lang=id><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name=color-scheme content="dark">
 <meta name=theme-color content="#000000">
-<title>9rkeys — Developer Portal</title>
+<title>MAG — My AI Guah</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -22,26 +22,26 @@
   <header class="relative z-20 max-w-[1280px] w-full mx-auto px-24 py-24 flex items-center justify-between gap-18 flex-wrap">
     <a class="inline-flex items-center gap-12 text-bone-white no-underline text-[15px] tracking-[-0.02em]" href="/">
       <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG1 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,12 12,22 2,12" fill="url(#triG1)" opacity="0.25"/><polygon points="12,2 22,19 2,19" fill="none" stroke="url(#triG1)" stroke-width="2" stroke-linejoin="round"/><polygon points="12,7 17,17 7,17" fill="url(#triG1)" opacity="0.65"/></svg>
-      <span>9rkeys</span>
+      <span>MAG</span>
     </a>
-    <nav class="flex items-center gap-24 flex-wrap" aria-label="Primary navigation">
-      <a class=nav-ghost href="#models">Models</a>
-      <a class=nav-ghost href="#quotas">Quotas</a>
+    <nav class="flex items-center gap-24 flex-wrap" aria-label="Navigasi utama">
+      <a class=nav-ghost href="#models">Model</a>
+      <a class=nav-ghost href="#quotas">Kuota</a>
       <a class=nav-ghost href="https://fhaive.online" target=_blank rel="noopener noreferrer">fhaive.online</a>
-      <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="btn-link primary sm">Request access</a>
+      <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="btn-link primary sm">Minta akses</a>
     </nav>
   </header>
 
   <section class="relative z-10 min-h-[calc(100dvh-96px)] max-w-[1280px] w-full mx-auto px-24 pt-24 pb-60 grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-24 items-center" aria-labelledby=login-h>
     <div class="max-w-[540px] min-w-0">
-      <h1 id=login-h class="hero-title hero-lead max-w-[9.8ch]">Sign in or create your account</h1>
-      <p class="eyebrow hero-support-1">Stop sharing raw keys. Route them cleanly.</p>
-      <p class="hero-sub hero-support-1">Use your Google account to create API keys, inspect model access, and track your monthly token allowance.</p>
+      <h1 id=login-h class="hero-title hero-lead max-w-[9.8ch]">Masuk atau bikin akun dulu</h1>
+      <p class="eyebrow hero-support-1">My AI Guah · MAG — Rapiin semua AI key lo.</p>
+      <p class="hero-sub hero-support-1">Pakai akun Google buat bikin API key, cek model yang kebuka, dan pantau jatah token bulanan lo.</p>
       <div class="flex items-center gap-18 flex-wrap mb-18 hero-support-2">
-        <a href="/auth/google/start" class="btn-link primary" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Sign in or sign up with Google</a>
-        <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="nav-ghost text-saffron-spark">Request access →</a>
+        <a href="/auth/google/start" class="btn-link primary" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Masuk / Daftar via Google</a>
+        <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="nav-ghost text-saffron-spark">Minta akses →</a>
       </div>
-      <p class="text-[13px] font-extralight text-ash-gray m-0 hero-support-3">New accounts start as <b class="text-bone-white font-normal">pending</b> until approved. Don't have an invite yet? Visit <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="text-saffron-spark hover:text-bone-white no-underline font-normal">fhaive.online</a>.</p>
+      <p class="text-[13px] font-extralight text-ash-gray m-0 hero-support-3">Akun baru statusnya masih <b class="text-bone-white font-normal">pending</b> sampai di-ACC admin. Belum punya akses? Cek <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="text-saffron-spark hover:text-bone-white no-underline font-normal">fhaive.online</a>.</p>
       <div id=lerr class=err role=alert></div>
     </div>
     <div class="hero-prism relative min-h-[300px] lg:min-h-[540px] flex items-center justify-center" aria-hidden=true>
@@ -62,25 +62,25 @@
       </svg>
     </div>
     <div class="max-w-[520px] order-1 lg:order-2">
-      <p class=eyebrow>Curated model ceiling</p>
-      <h2 id=sec-models-h class=section-title>Only the models your workspace approves.</h2>
-      <p class="text-[18px] font-extralight leading-[1.5] text-silver-mist m-0">Every key inherits the exact model whitelist and clean custom aliases configured for your plan—DeepSeek and GLM endpoints routed behind a single OpenAI-compatible <span class="mono text-[15px] text-bone-white">/v1</span> surface.</p>
+      <p class=eyebrow>Model yang dikurasi</p>
+      <h2 id=sec-models-h class=section-title>Cuma model yang udah di-ACC workspace lo.</h2>
+      <p class="text-[18px] font-extralight leading-[1.5] text-silver-mist m-0">Setiap key otomatis ngikutin whitelist model dan alias rapi dari paket lo—endpoint DeepSeek &amp; GLM langsung jalan di satu jalur OpenAI-compatible <span class="mono text-[15px] text-bone-white">/v1</span>.</p>
     </div>
   </section>
 
   <section id=quotas data-reveal class="relative z-10 max-w-[1280px] w-full mx-auto px-24 py-96 grid grid-cols-1 lg:grid-cols-2 gap-60 items-center" aria-labelledby=sec-quotas-h>
     <div class="max-w-[520px]">
-      <p class=eyebrow>Shared per-cycle allowance</p>
-      <h2 id=sec-quotas-h class=section-title>One monthly allowance across every key.</h2>
-      <p class="text-[18px] font-extralight leading-[1.5] text-silver-mist mb-24">Mint separate keys for Cursor, CLI tools, or scripts while tracking usage atomically under one rolling cycle—complete with real-time streaming token metering and instant revocation.</p>
+      <p class=eyebrow>Kuota bareng per siklus</p>
+      <h2 id=sec-quotas-h class=section-title>Satu jatah bulanan buat semua key lo.</h2>
+      <p class="text-[18px] font-extralight leading-[1.5] text-silver-mist mb-24">Bikin key beda-beda buat Cursor, CLI, atau script lo—pemakaian tetep kehitung rapi dalam satu siklus, lengkap sama metering token streaming real-time &amp; revoke instan.</p>
       <div class="flex items-center gap-24 flex-wrap">
-        <a href="/auth/google/start" class="text-saffron-spark hover:text-bone-white no-underline text-[14px] font-semibold uppercase tracking-[0.025em]" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Sign in with Google →</a>
-        <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="nav-ghost">Request access at fhaive.online →</a>
+        <a href="/auth/google/start" class="text-saffron-spark hover:text-bone-white no-underline text-[14px] font-semibold uppercase tracking-[0.025em]" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Masuk pakai Google →</a>
+        <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="nav-ghost">Minta akses di fhaive.online →</a>
       </div>
     </div>
     <div class="grid grid-cols-2 gap-36 max-w-[460px]">
       <div>
-        <div class="text-[12px] font-semibold uppercase tracking-[0.05em] text-saffron-spark mb-6">Default burst</div>
+        <div class="text-[12px] font-semibold uppercase tracking-[0.05em] text-saffron-spark mb-6">Burst bawaan</div>
         <div class="text-[48px] font-normal leading-none tracking-[-0.04em] text-bone-white">60<span class="text-[20px] text-ash-gray ml-6">RPM</span></div>
       </div>
       <div>
@@ -92,16 +92,16 @@
         <div class="text-[48px] font-normal leading-none tracking-[-0.04em] text-bone-white">SSE</div>
       </div>
       <div>
-        <div class="text-[12px] font-semibold uppercase tracking-[0.05em] text-saffron-spark mb-6">Accounting</div>
+        <div class="text-[12px] font-semibold uppercase tracking-[0.05em] text-saffron-spark mb-6">Hitungan</div>
         <div class="text-[48px] font-normal leading-none tracking-[-0.04em] text-bone-white">Atomic</div>
       </div>
     </div>
   </section>
 
   <footer data-reveal class="relative z-10 max-w-[1280px] w-full mx-auto px-24 py-60 flex items-center justify-between gap-18 flex-wrap text-[13px] text-ash-gray">
-    <span>9rkeys gateway</span>
+    <span>MAG · My AI Guah</span>
     <div class="flex items-center gap-12 flex-wrap">
-      <span>Need workspace access?</span>
+      <span>Butuh akses workspace?</span>
       <a class="text-saffron-spark hover:text-bone-white no-underline font-semibold" href="https://fhaive.online" target=_blank rel="noopener noreferrer">fhaive.online →</a>
     </div>
   </footer>
@@ -114,25 +114,25 @@
       <div class="flex items-center gap-18 min-w-0 flex-wrap">
         <div class="inline-flex items-center gap-12 text-bone-white text-[16px] tracking-[-0.02em]">
           <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG2 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,20 2,20" fill="none" stroke="url(#triG2)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12,8 17,18 7,18" fill="url(#triG2)" opacity="0.35"/></svg>
-          <span>9rkeys portal</span>
+          <span>MAG · My AI Guah</span>
         </div>
-        <span id=statusPill class="pill-live"><i></i><span>active</span></span>
-        <span id=meta class="text-[12px] font-extralight text-ash-gray truncate max-w-[340px]">Loading…</span>
+        <span id=statusPill class="pill-live"><i></i><span>aktif</span></span>
+        <span id=meta class="text-[12px] font-extralight text-ash-gray truncate max-w-[340px]">Memuat…</span>
       </div>
       <div class="flex items-center gap-12 flex-wrap">
-        <a id=adminlink class="hide btn-link primary sm" href="/admin">Admin dashboard</a>
+        <a id=adminlink class="hide btn-link primary sm" href="/admin">Dashboard Admin</a>
         <button class="sm btn-stable" onclick="load(this)">Refresh</button>
-        <button class="sm btn-stable" onclick="logout(this)">Sign out</button>
+        <button class="sm btn-stable" onclick="logout(this)">Keluar</button>
       </div>
     </div>
   </header>
 
   <main class="relative z-10 max-w-[1280px] mx-auto px-24 pt-30 pb-96">
-    <section class=dash-hero aria-label="Workspace telemetry">
+    <section class=dash-hero aria-label="Ringkasan workspace">
       <div class=min-w-0>
-        <p class="eyebrow mb-6">Developer Workspace · /v1</p>
-        <h1 id=dashTitle class="text-[24px] sm:text-[28px] font-normal tracking-[-0.03em] leading-[1.15] text-bone-white m-0">Gateway workspace</h1>
-        <p id=dashSub class="mut m-0 mt-6">Checking plan allocation, active keys, and model routing…</p>
+        <p class="eyebrow mb-6">MAG Workspace · /v1</p>
+        <h1 id=dashTitle class="text-[24px] sm:text-[28px] font-normal tracking-[-0.03em] leading-[1.15] text-bone-white m-0">Workspace MAG</h1>
+        <p id=dashSub class="mut m-0 mt-6">Lagi ngecek kuota paket, key aktif, sama routing model…</p>
       </div>
       <div class=dash-hero-prism aria-hidden=true>
         <canvas id=dashPrism width=112 height=88 class="w-[112px] h-[88px] block"></canvas>
@@ -143,15 +143,15 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-24 mb-24">
       <section class="panel mb-0" id=planpanel aria-labelledby=plan-h>
-        <div class=panel-head><h2 id=plan-h class=panel-title>Plan &amp; allowance</h2></div>
-        <div id=planbody class=mut>Loading…</div>
+        <div class=panel-head><h2 id=plan-h class=panel-title>Paket &amp; kuota</h2></div>
+        <div id=planbody class=mut>Memuat…</div>
         <div id=usagebody class=mt-18></div>
       </section>
 
       <section class="panel mb-0" aria-labelledby=qs-h>
         <div class=panel-head>
-          <h2 id=qs-h class=panel-title>Quickstart connect</h2>
-          <div class=seg role=group aria-label="Code snippet language">
+          <h2 id=qs-h class=panel-title>Konek cepat</h2>
+          <div class=seg role=group aria-label="Bahasa snippet kode">
             <button type=button aria-pressed=true onclick="setLang('curl',this)">cURL</button>
             <button type=button aria-pressed=false onclick="setLang('py',this)">Python</button>
             <button type=button aria-pressed=false onclick="setLang('js',this)">Node</button>
@@ -160,41 +160,41 @@
         <div class=baseurl-bar>
           <span class="mut shrink-0">Base URL</span>
           <span id=baseurl class=baseurl-val></span>
-          <button type=button class="sm btn-stable" onclick="copyText($('#baseurl').textContent,this)">Copy URL</button>
+          <button type=button class="sm btn-stable" onclick="copyText($('#baseurl').textContent,this)">Salin URL</button>
         </div>
         <pre id=qscode class=code-pre></pre>
         <div class="flex justify-end mt-12">
-          <button type=button class="sm btn-stable" onclick="copyText($('#qscode').textContent,this)">Copy snippet</button>
+          <button type=button class="sm btn-stable" onclick="copyText($('#qscode').textContent,this)">Salin kode</button>
         </div>
       </section>
     </div>
 
     <section class="panel mt-24" id=keypanel aria-labelledby=keys-h>
-      <div class=panel-head><h2 id=keys-h class=panel-title>API keys</h2></div>
+      <div class=panel-head><h2 id=keys-h class=panel-title>API Key lo</h2></div>
       <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-18 mb-18 items-end">
-        <div><label for=keyname>New key label</label><input id=keyname placeholder="e.g. laptop, cursor, openclaw" autocapitalize=none autocorrect=off enterkeyhint=done></div>
-        <div><button class="primary btn-stable" id=mintbtn onclick="mint(this)">Create key</button></div>
+        <div><label for=keyname>Label key baru</label><input id=keyname placeholder="mis. laptop, cursor, openclaw" autocapitalize=none autocorrect=off enterkeyhint=done></div>
+        <div><button class="primary btn-stable" id=mintbtn onclick="mint(this)">Bikin key</button></div>
       </div>
       <div id=newkey class="hide reveal">
-        <div class="text-[12px] font-semibold text-electric-iris mb-6">Copy this key now — shown once, never stored</div>
+        <div class="text-[12px] font-semibold text-electric-iris mb-6">Simpen key ini sekarang — cuma ditampilin sekali, gak disimpan di server</div>
         <div class=keybox>
           <div class=code id=newkeyval></div>
-          <button type=button class="primary btn-stable" onclick="copyText($('#newkeyval').textContent,this)">Copy key</button>
+          <button type=button class="primary btn-stable" onclick="copyText($('#newkeyval').textContent,this)">Salin key</button>
         </div>
       </div>
-      <table class=min><thead><tr><th>Key</th><th>Created</th><th>Status</th><th></th></tr></thead><tbody id=keys></tbody></table>
+      <table class=min><thead><tr><th>Key</th><th>Dibikin</th><th>Status</th><th></th></tr></thead><tbody id=keys></tbody></table>
     </section>
 
     <section class=panel aria-labelledby=logs-h>
       <div class=panel-head>
-        <h2 id=logs-h class=panel-title>Recent requests</h2>
-        <div class=seg role=group aria-label="Filter request status">
-          <button type=button aria-pressed=true onclick="setLogFilter('all',this)">All</button>
+        <h2 id=logs-h class=panel-title>Request terbaru</h2>
+        <div class=seg role=group aria-label="Filter status request">
+          <button type=button aria-pressed=true onclick="setLogFilter('all',this)">Semua</button>
           <button type=button aria-pressed=false onclick="setLogFilter('ok',this)">2xx</button>
           <button type=button aria-pressed=false onclick="setLogFilter('err',this)">4xx/5xx</button>
         </div>
       </div>
-      <table class=min><thead><tr><th>Time</th><th>Key</th><th>Model</th><th>Tokens</th><th>Status</th></tr></thead><tbody id=logs></tbody></table>
+      <table class=min><thead><tr><th>Waktu</th><th>Key</th><th>Model</th><th>Token</th><th>Status</th></tr></thead><tbody id=logs></tbody></table>
     </section>
   </main>
 </div>
@@ -206,11 +206,11 @@
 
 <div id=modal class=modal-backdrop data-open=false aria-hidden=true role=dialog aria-modal=true aria-labelledby=mtitle>
   <div class=modal>
-    <h2 id=mtitle>Confirm</h2>
+    <h2 id=mtitle>Konfirmasi</h2>
     <div id=mbody></div>
     <div class=modal-foot>
-      <button type=button id=mcancel onclick="closeModal()">Cancel</button>
-      <button type=button id=mok class="danger btn-stable">Revoke</button>
+      <button type=button id=mcancel onclick="closeModal()">Batal</button>
+      <button type=button id=mok class="danger btn-stable">Cabut</button>
     </div>
   </div>
 </div>
@@ -287,10 +287,10 @@ async function copyText(text,btn){
     }catch{}
   }
   if(copied){
-    if(btn){const prev=btn.textContent;btn.textContent='Copied!';setTimeout(()=>btn.textContent=prev,1800)}
-    announce('Copied to clipboard','ok');
+    if(btn){const prev=btn.textContent;btn.textContent='Kesalin!';setTimeout(()=>btn.textContent=prev,1800)}
+    announce('Kesalin ke clipboard','ok');
   }else{
-    announce('Could not auto-copy — select and copy manually','err');
+    announce('Gagal salin otomatis — blok terus copy manual aja','err');
   }
 }
 
@@ -342,42 +342,43 @@ function showApp(){
 }
 
 async function load(btn,{throwOnErr=false}={}){
-  return withBusy(btn,'Refreshing…',async()=>{
+  return withBusy(btn,'Nyegerin…',async()=>{
     try{
       me=await api('/api/me'); csrf=me.csrf;
       const usage=await api('/api/usage');
       logsCache=usage.logs||[];
       const u=me.user, c=me.cycle;
-      $('#meta').textContent=`${u.email} · updated ${new Date().toLocaleTimeString()}`;
+      $('#meta').textContent=`${u.email} · update ${new Date().toLocaleTimeString()}`;
       const activeKeys=(me.keys||[]).filter(k=>k.active).length;
-      const modelCount=(me.allowed_models===null||me.allowed_models===undefined)?'all master':String((me.allowed_models||[]).length);
-      const greet=u.name?`Welcome back, ${u.name.split(' ')[0]}`:'Gateway workspace';
+      const modelCount=(me.allowed_models===null||me.allowed_models===undefined)?'semua master':String((me.allowed_models||[]).length);
+      const greet=u.name?`Halo lagi, ${u.name.split(' ')[0]}`:'Workspace MAG';
       $('#dashTitle').textContent=greet;
       $('#dashSub').textContent=c
-        ? `${me.plan?.name||'Active'} plan · ${activeKeys} active key${activeKeys===1?'':'s'} · ${modelCount} models · ${c.rpm??'unlimited'} RPM`
-        : `${u.status} account · ${activeKeys} key${activeKeys===1?'':'s'} configured`;
+        ? `Paket ${me.plan?.name||'Aktif'} · ${activeKeys} key aktif · ${modelCount} model · ${c.rpm??'unlimited'} RPM`
+        : `Status ${u.status} · ${activeKeys} key`;
       const sp=$('#statusPill');
-      sp.innerHTML=u.status==='active'?'<i></i><span>active</span>':esc(u.status);
+      const statusId={active:'aktif',pending:'pending',suspended:'suspended',rejected:'ditolak',expired:'kedaluwarsa'}[u.status]||u.status;
+      sp.innerHTML=u.status==='active'?'<i></i><span>aktif</span>':esc(statusId);
       sp.className=u.status==='active'?'pill-live':'tag '+(u.status==='pending'?'warn':'off');
       $('#adminlink').classList.toggle('hide', !u.is_admin);
       const stp=$('#statuspanel');
       stp.className='panel hide';
       if(u.is_admin){
-        const planNote=u.status==='active'?'':' Your customer plan status is <b>'+esc(u.status)+'</b>; a customer plan is not required for admin access.';
-        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Administrator access</h2><a href="/admin" style="text-decoration:none"><button type=button class="primary sm">Open the admin dashboard →</button></a></div><p class=mut style="margin:0">Your Google account has administrator privileges for this gateway.${planNote}</p>`;
+        const planNote=u.status==='active'?'':' Status akun user lo saat ini <b>'+esc(u.status)+'</b>; admin tetap bisa masuk meski belum ambil paket.';
+        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Akses Admin</h2><a href="/admin" style="text-decoration:none"><button type=button class="primary sm">Buka Dashboard Admin →</button></a></div><p class=mut style="margin:0">Akun Google lo punya akses admin penuh di My AI Guah (MAG).${planNote}</p>`;
         stp.className='panel status-admin';
       } else if(u.status!=='active'){
-        const msg={pending:'Your account is waiting for admin approval.',suspended:'Your account is suspended.',rejected:'Your account was rejected.',expired:'Your account has expired.'}[u.status]||('Account status: '+u.status);
-        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Account status: ${esc(u.status)}</h2></div><p style="margin:0 0 6px">${esc(msg)}</p><p class=mut style="margin:0">API keys are blocked at the gateway until an administrator activates your account.</p>`;
+        const msg={pending:'Akun lo masih nunggu di-ACC sama admin.',suspended:'Akun lo lagi di-suspend.',rejected:'Pendaftaran akun lo ditolak.',expired:'Masa aktif akun lo udah habis.'}[u.status]||('Status akun: '+u.status);
+        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Status akun: ${esc(statusId)}</h2></div><p style="margin:0 0 6px">${esc(msg)}</p><p class=mut style="margin:0">API key sementara ditahan sampai admin ngaktifin akun lo.</p>`;
         stp.className='panel status-warn';
       }
 
       const rem=c?Math.max(0,c.monthly_token_allowance-c.total_tokens):0;
       $('#cards').innerHTML=c?[
-        ['Tokens used',tok(c.total_tokens)],['Remaining',tok(rem)],['Requests',n(c.requests)],
-        ['Cycle resets',dt(c.period_end)]
-      ].map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val style="font-size:${a==='Cycle resets'?'14px':'26px'}">${esc(b)}</div></div>`).join(''):
-      [['Status',u.status],['Plan','—'],['Allowance','—'],['Next reset','—']]
+        ['Token kepake',tok(c.total_tokens)],['Sisa kuota',tok(rem)],['Total request',n(c.requests)],
+        ['Reset siklus',dt(c.period_end)]
+      ].map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val style="font-size:${a==='Reset siklus'?'14px':'26px'}">${esc(b)}</div></div>`).join(''):
+      [['Status',statusId],['Paket','—'],['Kuota','—'],['Reset berikutnya','—']]
         .map(([a,b])=>`<div class=kpi><div class=lab>${a}</div><div class=val>${esc(b)}</div></div>`).join('');
 
       if(c){
@@ -386,23 +387,23 @@ async function load(btn,{throwOnErr=false}={}){
         const aliasSet=new Set((me.aliases||[]).map(a=>a.alias));
         const aliasChips=(me.aliases&&me.aliases.length)?me.aliases.map(a=>`<span class="tag on" title="${esc(a.alias)} → ${esc(a.target)}">${esc(a.alias)}</span>`).join(''):'';
         const rawModels=(me.allowed_models||[]).filter(m=>!aliasSet.has(m));
-        const modelChips=(me.allowed_models===null||me.allowed_models===undefined)?'<span class=tag>all master models</span>':(me.allowed_models.length?rawModels.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>no models allowed</span>');
+        const modelChips=(me.allowed_models===null||me.allowed_models===undefined)?'<span class=tag>semua model master</span>':(me.allowed_models.length?rawModels.map(m=>`<span class=tag title="${esc(m)}">${esc(m)}</span>`).join(''):'<span class=tag>belum ada model diizinkan</span>');
         $('#planbody').innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-            <div><b style="font-size:15px">${esc(me.plan?.name||'plan')}</b> <span class=tag>v${esc(c.plan_version)}</span></div>
-            <span class=mut>${tok(c.monthly_token_allowance)} / cycle · ${c.rpm??'unlimited'} RPM</span>
+            <div><b style="font-size:15px">${esc(me.plan?.name||'paket')}</b> <span class=tag>v${esc(c.plan_version)}</span></div>
+            <span class=mut>${tok(c.monthly_token_allowance)} / siklus · ${c.rpm??'unlimited'} RPM</span>
           </div>
-          <div class=track role=img aria-label="${pct} percent used"><div class="bar ${cls}" style="width:${pct}%"></div></div>
-          <p class=mut style="margin:6px 0 0">${pct}% used · ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))} (${esc(u.cycle_timezone)})</p>
+          <div class=track role=img aria-label="${pct} persen kepake"><div class="bar ${cls}" style="width:${pct}%"></div></div>
+          <p class=mut style="margin:6px 0 0">${pct}% kepake · ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))} (${esc(u.cycle_timezone)})</p>
           <div class=chips>${aliasChips}${modelChips}</div>`;
         const nextNote=u.next_plan_name
-          ? `<div class="mt-12"><span class="tag warn">Next cycle: ${esc(u.next_plan_name)}</span></div>`
+          ? `<div class="mt-12"><span class="tag warn">Siklus berikutnya: ${esc(u.next_plan_name)}</span></div>`
           : '';
-        const reasonLab={approved:'approved',immediate:'switched now',immediate_reset:'switched + reset',scheduled:'scheduled',rollover:'cycle rollover',cycle:'cycle'};
+        const reasonLab={approved:'disetujui',immediate:'diganti langsung',immediate_reset:'diganti + reset',scheduled:'dijadwalkan',rollover:'siklus baru',cycle:'siklus'};
         const hist=(usage.plan_history||[]);
         const cycList=(usage.cycles||[]);
         const histRows=hist.map(h=>`<div class="flex items-center justify-between gap-12 py-6 border-b border-white/10 last:border-b-0 text-[12px] flex-wrap">
           <div class="flex items-center gap-6 flex-wrap min-w-0">
-            <b>${esc(h.plan_name||'plan')}</b>
+            <b>${esc(h.plan_name||'paket')}</b>
             <span class=tag>v${esc(h.plan_version)}</span>
             <span class="tag ${h.reason==='scheduled'?'warn':'on'}">${esc(reasonLab[h.reason]||h.reason)}</span>
           </div>
@@ -410,27 +411,27 @@ async function load(btn,{throwOnErr=false}={}){
         </div>`).join('');
         const cycRows=cycList.map((cy,idx)=>`<div class="flex items-center justify-between gap-12 py-6 border-b border-white/10 last:border-b-0 text-[12px] flex-wrap">
           <div class="flex items-center gap-6 flex-wrap min-w-0">
-            <b>Cycle #${esc(cy.cycle_index)}</b>
-            <span class=tag>${esc(cy.plan_name||'plan')} v${esc(cy.plan_version)}</span>
-            ${idx===0?'<span class="tag on">current</span>':''}
+            <b>Siklus #${esc(cy.cycle_index)}</b>
+            <span class=tag>${esc(cy.plan_name||'paket')} v${esc(cy.plan_version)}</span>
+            ${idx===0?'<span class="tag on">sekarang</span>':''}
           </div>
           <span class="mut num">${tok(cy.total_tokens)} / ${tok(cy.monthly_token_allowance)} · ${esc(cy.period_start.slice(0,10))} → ${esc(cy.period_end.slice(0,10))}</span>
         </div>`).join('');
-        const histBlock=(hist.length||cycList.length)?`<details class="mt-12" ${hist.length>1||cycList.length>1?'open':''}><summary class="mut cursor-pointer text-[12px]">Plan &amp; cycle history (${hist.length} change${hist.length===1?'':'s'}, ${cycList.length} cycle${cycList.length===1?'':'s'})</summary>
+        const histBlock=(hist.length||cycList.length)?`<details class="mt-12" ${hist.length>1||cycList.length>1?'open':''}><summary class="mut cursor-pointer text-[12px]">Riwayat paket &amp; siklus (${hist.length} perubahan, ${cycList.length} siklus)</summary>
           ${histRows?`<div class="mt-6">${histRows}</div>`:''}
-          ${cycList.length>1?`<div class="mt-12 pt-6 border-t border-white/10"><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Monthly cycles</div>${cycRows}</div>`:''}
+          ${cycList.length>1?`<div class="mt-12 pt-6 border-t border-white/10"><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Siklus bulanan</div>${cycRows}</div>`:''}
         </details>`:'';
-        $('#usagebody').innerHTML=`<p class=mut style="margin:0">All keys under your account share this single cycle allowance.</p>${nextNote}${histBlock}`;
+        $('#usagebody').innerHTML=`<p class=mut style="margin:0">Semua key di akun lo pakai satu kuota siklus yang sama.</p>${nextNote}${histBlock}`;
       }else{
-        $('#planbody').innerHTML='<p class=mut style="margin:0">No active plan yet. An administrator assigns a plan when approving your account.</p>';
-        $('#usagebody').innerHTML='<p class=mut style="margin:0">Usage metrics appear after approval.</p>';
+        $('#planbody').innerHTML='<p class=mut style="margin:0">Belum ada paket aktif. Nanti admin bakal pilih paket pas ACC akun lo.</p>';
+        $('#usagebody').innerHTML='<p class=mut style="margin:0">Statistik pemakaian muncul begitu akun lo di-ACC.</p>';
       }
 
       renderQuickstart();
       renderKeys(me.keys||[]);
       renderLogs();
       showApp();
-      if(btn){if(window.pulsePrism)window.pulsePrism();announce('Portal refreshed','ok');}
+      if(btn){if(window.pulsePrism)window.pulsePrism();announce('Portal udah disegerin','ok');}
     }catch(e){
       if(throwOnErr)throw e;
       if(e.message!=='unauthorized')announce(e.message,'err');
@@ -441,54 +442,54 @@ async function load(btn,{throwOnErr=false}={}){
 function renderKeys(list){
   $('#keys').innerHTML=list.map(k=>`<tr>
     <td><b>${esc(k.name)}</b><div class="mut mono">${esc(k.prefix)}</div></td>
-    <td class="num mono" data-l=Created>${esc(dt(k.created_at))}</td>
-    <td data-l=Status><span class="tag ${k.active?'on':'off'}">${k.active?'active':'revoked'}</span></td>
-    <td style="text-align:right">${k.active?`<button class="danger sm" aria-label="Revoke key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Revoke</button>`:''}</td>
-  </tr>`).join('')||'<tr><td colspan=4 class=mut>No keys yet — create one above.</td></tr>';
+    <td class="num mono" data-l=Dibikin>${esc(dt(k.created_at))}</td>
+    <td data-l=Status><span class="tag ${k.active?'on':'off'}">${k.active?'aktif':'dicabut'}</span></td>
+    <td style="text-align:right">${k.active?`<button class="danger sm" aria-label="Cabut key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Cabut</button>`:''}</td>
+  </tr>`).join('')||'<tr><td colspan=4 class=mut>Belum ada key — bikin satu di atas.</td></tr>';
 }
 
 function renderLogs(){
   const list=logFilter==='ok'?logsCache.filter(l=>l.status<400):logFilter==='err'?logsCache.filter(l=>l.status>=400):logsCache;
   $('#logs').innerHTML=list.map(l=>`<tr>
-    <td class="num mono" data-l=Time>${esc(dt(l.ts))}</td><td data-l=Key>${esc(l.key_name||'—')}</td>
-    <td class=mono data-l=Model>${esc(l.model||'—')}</td><td class="num mono" data-l=Tokens>${n(l.total_tokens)}</td>
-    <td data-l=Status><span class="tag ${l.status<400?'on':'off'}">${l.status}</span></td></tr>`).join('')||'<tr><td colspan=5 class=mut>No matching requests</td></tr>';
+    <td class="num mono" data-l=Waktu>${esc(dt(l.ts))}</td><td data-l=Key>${esc(l.key_name||'—')}</td>
+    <td class=mono data-l=Model>${esc(l.model||'—')}</td><td class="num mono" data-l=Token>${n(l.total_tokens)}</td>
+    <td data-l=Status><span class="tag ${l.status<400?'on':'off'}">${l.status}</span></td></tr>`).join('')||'<tr><td colspan=5 class=mut>Belum ada request yang cocok</td></tr>';
 }
 
 async function mint(btn){
-  const name=$('#keyname').value.trim()||'my-key';
-  await withBusy(btn,'Creating…',async()=>{
+  const name=$('#keyname').value.trim()||'key-guah';
+  await withBusy(btn,'Bikin key…',async()=>{
     try{
       const r=await api('/api/keys',{method:'POST',body:JSON.stringify({name})});
       lastKey=r.key||'';
       $('#newkey').classList.remove('hide');$('#newkeyval').textContent=r.key;$('#keyname').value='';
       if(window.pulsePrism)window.pulsePrism();
-      announce('Key created: '+name,'ok');await load();
+      announce('Key jadi: '+name,'ok');await load();
     }catch(e){announce(e.message,'err')}
   });
 }
 function revoke(id,btn){
   const k=(me?.keys||[]).find(x=>x.id===id);
-  const name=k?k.name:'this key';
+  const name=k?k.name:'key ini';
   openModal({
-    title:'Revoke API key',
+    title:'Cabut API key',
     triggerEl:btn,
-    confirmLabel:'Revoke key',
-    bodyHtml:`<p style="margin:0">Revoke key <b>${esc(name)}</b>? Other keys under your account keep working.</p>`,
+    confirmLabel:'Cabut key',
+    bodyHtml:`<p style="margin:0">Yakin mau cabut key <b>${esc(name)}</b>? Key lain di akun lo tetap jalan kok.</p>`,
     onConfirm:async()=>{
-      try{await api('/api/keys/'+id,{method:'DELETE'});closeModal();announce('Revoked '+name,'ok');await load()}
+      try{await api('/api/keys/'+id,{method:'DELETE'});closeModal();announce('Key '+name+' dicabut','ok');await load()}
       catch(e){announce(e.message,'err')}
     }
   });
 }
 async function logout(btn){
-  await withBusy(btn,'Signing out…',async()=>{
+  await withBusy(btn,'Keluar…',async()=>{
     await api('/api/logout',{method:'POST'}).catch(()=>{});showLogin();
   });
 }
 
 $('#lerr').textContent = new URLSearchParams(location.search).get('auth_error')?(
-  {signin_failed:'Sign-in failed. Please try again.',email_conflict:'That email is already linked to another sign-in.',signin_cancelled:'Sign-in was cancelled.',admin_required:'Your Google account does not have administrator access.'}[new URLSearchParams(location.search).get('auth_error')]||'Sign-in failed.'
+  {signin_failed:'Gagal login nih, coba lagi ya.',email_conflict:'Email ini udah nyambung ke akun lain.',signin_cancelled:'Login dibatalin.',admin_required:'Akun Google lo belum punya akses admin.'}[new URLSearchParams(location.search).get('auth_error')]||'Gagal login.'
 ):'';
 $('#keyname').addEventListener('keydown',e=>{if(e.key==='Enter')mint($('#mintbtn'))});
 load(null,{throwOnErr:true}).catch(e=>{if(e.message!=='unauthorized')$('#lerr').textContent=e.message});
