@@ -111,3 +111,32 @@ test("fresh DB has every v2 table and is idempotent", () => {
   }
   assert.deepEqual(result.fk, []);
 });
+
+test("existing v2 DB without username/password_hash migrates cleanly", () => {
+  const dir = mkdtempSync(join(tmpdir(), "9rkeys-v2-up-"));
+  const dbPath = join(dir, "gateway.db");
+  const v2 = new DatabaseSync(dbPath);
+  v2.exec(`
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
+    INSERT INTO schema_migrations VALUES (2, '2026-12-01T00:00:00.000Z');
+    CREATE TABLE api_keys (id TEXT PRIMARY KEY, name TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, key_prefix TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, expires_at TEXT, quota_tokens INTEGER, quota_period TEXT NOT NULL DEFAULT 'lifetime', tps INTEGER, rpm INTEGER, allowed_models TEXT, note TEXT, user_id TEXT);
+    CREATE TABLE usage_daily (key_id TEXT NOT NULL, period_key TEXT NOT NULL, requests INTEGER NOT NULL DEFAULT 0, input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0, total_tokens INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (key_id, period_key));
+    CREATE TABLE request_log (id INTEGER PRIMARY KEY AUTOINCREMENT, key_id TEXT, ts TEXT NOT NULL, model TEXT, stream INTEGER NOT NULL DEFAULT 0, status INTEGER NOT NULL, input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0, total_tokens INTEGER NOT NULL DEFAULT 0, latency_ms INTEGER, error TEXT, user_id TEXT, cycle_id TEXT, estimated INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE users (id TEXT PRIMARY KEY, google_sub TEXT UNIQUE, email TEXT NOT NULL COLLATE NOCASE UNIQUE, email_verified INTEGER NOT NULL DEFAULT 0, name TEXT, picture TEXT, status TEXT NOT NULL DEFAULT 'pending', is_admin INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, approved_at TEXT, suspended_at TEXT, rejected_at TEXT, anchor_at TEXT, anchor_day INTEGER, cycle_timezone TEXT NOT NULL DEFAULT 'Asia/Jakarta', current_plan_id TEXT, next_plan_id TEXT, current_cycle_index INTEGER NOT NULL DEFAULT -1, last_cycle_id TEXT);
+  `);
+  v2.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  v2.close();
+
+  const script = `
+    import { db } from "./src/db.mjs";
+    const cols = db.prepare("PRAGMA table_info(users)").all().map(c => c.name);
+    console.log(JSON.stringify({ cols }));
+  `;
+  const out = execFileSync(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: ROOT, env: { ...process.env, DB_PATH: dbPath }, encoding: "utf8",
+  });
+  const result = JSON.parse(out.trim().split("\n").at(-1));
+  assert.ok(result.cols.includes("username"));
+  assert.ok(result.cols.includes("password_hash"));
+});

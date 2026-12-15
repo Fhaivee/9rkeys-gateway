@@ -60,8 +60,8 @@ function migrate() {
     addColumn("request_log", "user_id", "user_id TEXT");
     addColumn("request_log", "cycle_id", "cycle_id TEXT");
     addColumn("request_log", "estimated", "estimated INTEGER NOT NULL DEFAULT 0");
-    addColumn("users", "username", "TEXT");
-    addColumn("users", "password_hash", "TEXT");
+    addColumn("users", "username", "username TEXT");
+    addColumn("users", "password_hash", "password_hash TEXT");
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username COLLATE NOCASE) WHERE username IS NOT NULL");
     db.exec("CREATE INDEX IF NOT EXISTS idx_keys_user ON api_keys(user_id, created_at DESC)");
     db.exec("CREATE INDEX IF NOT EXISTS idx_log_user ON request_log(user_id, ts DESC)");
