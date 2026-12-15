@@ -394,7 +394,33 @@ async function load(btn,{throwOnErr=false}={}){
           <div class=track role=img aria-label="${pct} percent used"><div class="bar ${cls}" style="width:${pct}%"></div></div>
           <p class=mut style="margin:6px 0 0">${pct}% used · ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))} (${esc(u.cycle_timezone)})</p>
           <div class=chips>${aliasChips}${modelChips}</div>`;
-        $('#usagebody').innerHTML=`<p class=mut style="margin:0">All keys under your account share this single cycle allowance.</p>`;
+        const nextNote=u.next_plan_name
+          ? `<div class="mt-12"><span class="tag warn">Next cycle: ${esc(u.next_plan_name)}</span></div>`
+          : '';
+        const reasonLab={approved:'approved',immediate:'switched now',immediate_reset:'switched + reset',scheduled:'scheduled',rollover:'cycle rollover',cycle:'cycle'};
+        const hist=(usage.plan_history||[]);
+        const cycList=(usage.cycles||[]);
+        const histRows=hist.map(h=>`<div class="flex items-center justify-between gap-12 py-6 border-b border-white/10 last:border-b-0 text-[12px] flex-wrap">
+          <div class="flex items-center gap-6 flex-wrap min-w-0">
+            <b>${esc(h.plan_name||'plan')}</b>
+            <span class=tag>v${esc(h.plan_version)}</span>
+            <span class="tag ${h.reason==='scheduled'?'warn':'on'}">${esc(reasonLab[h.reason]||h.reason)}</span>
+          </div>
+          <span class="mut num">${tok(h.monthly_token_allowance)} · ${h.rpm??'unlimited'} RPM · ${esc(dt(h.created_at))}</span>
+        </div>`).join('');
+        const cycRows=cycList.map((cy,idx)=>`<div class="flex items-center justify-between gap-12 py-6 border-b border-white/10 last:border-b-0 text-[12px] flex-wrap">
+          <div class="flex items-center gap-6 flex-wrap min-w-0">
+            <b>Cycle #${esc(cy.cycle_index)}</b>
+            <span class=tag>${esc(cy.plan_name||'plan')} v${esc(cy.plan_version)}</span>
+            ${idx===0?'<span class="tag on">current</span>':''}
+          </div>
+          <span class="mut num">${tok(cy.total_tokens)} / ${tok(cy.monthly_token_allowance)} · ${esc(cy.period_start.slice(0,10))} → ${esc(cy.period_end.slice(0,10))}</span>
+        </div>`).join('');
+        const histBlock=(hist.length||cycList.length)?`<details class="mt-12" ${hist.length>1||cycList.length>1?'open':''}><summary class="mut cursor-pointer text-[12px]">Plan &amp; cycle history (${hist.length} change${hist.length===1?'':'s'}, ${cycList.length} cycle${cycList.length===1?'':'s'})</summary>
+          ${histRows?`<div class="mt-6">${histRows}</div>`:''}
+          ${cycList.length>1?`<div class="mt-12 pt-6 border-t border-white/10"><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Monthly cycles</div>${cycRows}</div>`:''}
+        </details>`:'';
+        $('#usagebody').innerHTML=`<p class=mut style="margin:0">All keys under your account share this single cycle allowance.</p>${nextNote}${histBlock}`;
       }else{
         $('#planbody').innerHTML='<p class=mut style="margin:0">No active plan yet. An administrator assigns a plan when approving your account.</p>';
         $('#usagebody').innerHTML='<p class=mut style="margin:0">Usage metrics appear after approval.</p>';

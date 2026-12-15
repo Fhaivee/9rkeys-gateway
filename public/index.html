@@ -361,10 +361,11 @@ async function copyText(text,btn){
   }
 }
 
-function openModal({title,bodyHtml,confirmLabel='Confirm',confirmClass='primary',onConfirm,triggerEl}){
+function openModal({title,bodyHtml,confirmLabel='Confirm',confirmClass='primary',hideCancel=false,onConfirm,triggerEl}){
   lastFocus=triggerEl||document.activeElement;
   $('#mtitle').textContent=title;
   $('#mbody').innerHTML=bodyHtml;
+  $('#mcancel').classList.toggle('hide', !!hideCancel);
   const ok=$('#mok');
   ok.textContent=confirmLabel;
   ok.className=confirmClass+' btn-stable';
@@ -674,7 +675,7 @@ function renderUsers(){
     const cls=r.g==='crit'?'bad':r.g==='warn'?'warn':'';
     const stCls=u.status==='active'?'on':(u.status==='pending'?'warn':'off');
     return `<tr>
-      <td><b>${esc(u.email)}</b><div class=mut>${esc(u.name||'')}</div><div class=chips>${u.next_plan_id?`<span class="tag warn">plan change queued</span>`:''}</div></td>
+      <td><b>${esc(u.email)}</b><div class=mut>${esc(u.name||'')}</div><div class=chips>${u.next_plan_id?`<span class="tag warn">next: ${esc(u.next_plan_name||u.next_plan_id)}</span>`:''}</div></td>
       <td data-l=Status><span class="tag ${stCls}">${esc(u.status)}</span></td>
       <td data-l=Plan>${esc(a.plan?.name||'—')}<div class=mut>${a.allowed_models?a.allowed_models.length+' models':'all models'}</div></td>
       <td class=r num data-l=Used><div class=used-cell>${c?tok(c.total_tokens)+' / '+tok(c.monthly_token_allowance):'—'}
@@ -682,8 +683,9 @@ function renderUsers(){
       <td data-l="Cycle reset">${c?esc(dt(c.period_end)):'—'}</td>
       <td style="text-align:right;white-space:nowrap">
         ${u.status==='pending'?`<button class="primary sm" aria-label="Approve ${esc(u.email)}" onclick="approve('${u.id}',this)">Approve</button> <button class="danger sm" aria-label="Reject ${esc(u.email)}" onclick="reject('${u.id}',this)">Reject</button>`:''}
-        ${u.status==='active'?`<button class=sm aria-label="Schedule plan for ${esc(u.email)}" onclick="schedule('${u.id}',this)">Schedule</button> <button class="danger sm" aria-label="Suspend ${esc(u.email)}" onclick="suspend('${u.id}',this)">Suspend</button>`:''}
-        ${u.status==='suspended'?`<button class="primary sm" aria-label="Unsuspend ${esc(u.email)}" onclick="unsuspend('${u.id}',this)">Unsuspend</button>`:''}
+        ${u.status==='active'?`<button class=sm aria-label="Change plan for ${esc(u.email)}" onclick="changePlan('${u.id}',this)">Change plan</button> <button class=sm aria-label="History for ${esc(u.email)}" onclick="showHistory('${u.id}',this)">History</button> <button class="danger sm" aria-label="Suspend ${esc(u.email)}" onclick="suspend('${u.id}',this)">Suspend</button>`:''}
+        ${u.status==='suspended'?`<button class="primary sm" aria-label="Unsuspend ${esc(u.email)}" onclick="unsuspend('${u.id}',this)">Unsuspend</button> <button class=sm aria-label="History for ${esc(u.email)}" onclick="showHistory('${u.id}',this)">History</button>`:''}
+        ${u.status==='rejected'||u.status==='expired'?`<button class=sm aria-label="History for ${esc(u.email)}" onclick="showHistory('${u.id}',this)">History</button>`:''}
       </td></tr>`;
   }).join('')||'<tr><td colspan=6 class=mut>No matching accounts</td></tr>';
 }
@@ -796,20 +798,63 @@ async function unsuspend(id,btn){
   });
 }
 
-function schedule(id,btn){
+function changePlan(id,btn){
   const activePlans=plansCache.filter(p=>p.active);
   if(!activePlans.length){announce('No active plans available','err');return}
   const a=usersCache.find(x=>x.user.id===id);
   openModal({
-    title:'Schedule plan for next cycle',
+    title:`Change plan — ${a?.user?.email||id}`,
     triggerEl:btn,
-    confirmLabel:'Schedule plan',
-    bodyHtml:`<p class="mut mb-18">Choose the plan that takes effect for <b>${esc(a?.user?.email||id)}</b> at the next cycle rollover.</p>
-      <div><label for=mSched>Next plan</label><select id=mSched>${activePlans.map(p=>`<option value="${p.id}" ${a?.user?.next_plan_id===p.id||(!a?.user?.next_plan_id&&a?.plan?.id===p.id)?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</select></div>`,
+    confirmLabel:'Apply plan',
+    bodyHtml:`<p class="mut mb-18">Current plan: <b>${esc(a?.plan?.name||'—')}</b>${a?.user?.next_plan_name?` · Queued next cycle: <b>${esc(a.user.next_plan_name)}</b>`:''}.</p>
+      <div class=mb-18><label for=mSched>Target plan</label><select id=mSched>${activePlans.map(p=>`<option value="${p.id}" ${a?.user?.next_plan_id===p.id||(!a?.user?.next_plan_id&&a?.plan?.id===p.id)?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</select></div>
+      <div class="mb-18">
+        <label>When to apply</label>
+        <div class="flex flex-col gap-6 text-[13px]">
+          <label class="inline-flex items-center gap-6 normal-case tracking-normal font-normal text-bone-white cursor-pointer m-0"><input type=radio name=mWhen value=now checked style="width:auto" onchange="document.getElementById('mResetWrap').classList.remove('hide')"> Apply immediately (updates current cycle, RPM &amp; models now)</label>
+          <label class="inline-flex items-center gap-6 normal-case tracking-normal font-normal text-bone-white cursor-pointer m-0"><input type=radio name=mWhen value=next style="width:auto" onchange="document.getElementById('mResetWrap').classList.add('hide')"> Schedule for next monthly rollover</label>
+        </div>
+      </div>
+      <div id=mResetWrap>
+        <label class="inline-flex items-center gap-6 normal-case tracking-normal font-normal text-ash-gray cursor-pointer m-0"><input id=mReset type=checkbox style="width:auto"> Reset tokens used this cycle back to 0</label>
+      </div>`,
     onConfirm:async()=>{
-      try{await api('/admin/api/users/'+id+'/plan',{method:'POST',body:JSON.stringify({plan_id:$('#mSched').value})});closeModal();announce('Plan change scheduled for next cycle','ok');await load()}
-      catch(e){announce(e.message,'err')}
+      const immediate=document.querySelector('input[name="mWhen"]:checked')?.value==='now';
+      const reset_usage=immediate && !!$('#mReset')?.checked;
+      try{
+        await api('/admin/api/users/'+id+'/plan',{method:'POST',body:JSON.stringify({plan_id:$('#mSched').value,immediate,reset_usage})});
+        closeModal();
+        if(window.pulsePrism)window.pulsePrism();
+        announce(immediate?'Plan updated immediately':'Plan change scheduled for next cycle','ok');
+        await load();
+      }catch(e){announce(e.message,'err')}
     }
+  });
+}
+
+async function showHistory(id,btn){
+  await withBusy(btn,'Loading…',async()=>{
+    try{
+      const d=await api('/admin/api/users/'+id);
+      const reasonLab={approved:'approved',immediate:'switched now',immediate_reset:'switched + reset',scheduled:'scheduled',rollover:'cycle rollover',cycle:'cycle'};
+      const histHtml=(d.plan_history||[]).map(h=>`<div class="flex items-center justify-between gap-12 py-6 border-b border-white/10 last:border-b-0 text-[12px] flex-wrap">
+        <div class="flex items-center gap-6 flex-wrap"><b>${esc(h.plan_name)}</b> <span class=tag>v${esc(h.plan_version)}</span> <span class="tag ${h.reason==='scheduled'?'warn':'on'}">${esc(reasonLab[h.reason]||h.reason)}</span></div>
+        <span class="mut num">${tok(h.monthly_token_allowance)} · ${h.rpm??'unlimited'} RPM · ${esc(dt(h.created_at))}</span>
+      </div>`).join('')||'<p class="mut m-0">No recorded plan changes yet.</p>';
+      const cycHtml=(d.cycles||[]).map(c=>`<div class="flex items-center justify-between gap-12 py-6 border-b border-white/10 last:border-b-0 text-[12px] flex-wrap">
+        <div><b>Cycle #${esc(c.cycle_index)}</b> · ${esc(c.plan_name||'plan')} <span class=tag>v${esc(c.plan_version)}</span></div>
+        <span class="mut num">${tok(c.total_tokens)} / ${tok(c.monthly_token_allowance)} · ${esc(c.period_start.slice(0,10))} → ${esc(c.period_end.slice(0,10))}</span>
+      </div>`).join('')||'<p class="mut m-0">No billing cycles yet.</p>';
+      openModal({
+        title:`Plan & cycle history — ${d.user?.email||id}`,
+        triggerEl:btn,
+        confirmLabel:'Close',
+        hideCancel:true,
+        bodyHtml:`<div class="mb-18"><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Plan history</div>${histHtml}</div>
+          <div><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Monthly cycles</div>${cycHtml}</div>`,
+        onConfirm:()=>closeModal(),
+      });
+    }catch(e){announce(e.message,'err')}
   });
 }
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  startMockUpstream, startGateway, adminLogin, admin, request,
+  startMockUpstream, startMockOidc, startGateway, adminLogin, admin, signIn, request,
 } from "./helpers.mjs";
 
 test("model aliases, live upstream meta options, and whitelist enforcement", async (t) => {
@@ -231,4 +231,87 @@ test("model aliases, live upstream meta options, and whitelist enforcement", asy
   assert.ok(etag, "app.css must return an ETag");
   const css2 = await fetch(`${base}/app.css`, { headers: { "if-none-match": etag } });
   assert.equal(css2.status, 304);
+});
+
+test("immediate plan change updates active cycle and preserves plan history", async (t) => {
+  const upstream = await startMockUpstream();
+  const oidc = await startMockOidc();
+  const gw = await startGateway({
+    upstreamUrl: upstream.url,
+    oidcClientId: oidc.clientId,
+    oidcClientSecret: "test-secret",
+    oidcIssuer: oidc.url,
+    extra: { MASTER_ALLOWED_MODELS: "model-a,model-b" },
+  });
+  t.after(async () => {
+    await gw.close();
+    await oidc.close();
+    await upstream.close();
+  });
+
+  const { base } = gw;
+  const aSess = await adminLogin(base);
+  const a = admin(base, aSess.jar, aSess.csrf);
+
+  const starter = (await a.post("/admin/api/plans", {
+    name: "starter", monthly_token_allowance: 50000, rpm: 10, allowed_models: ["model-a"],
+  })).json;
+  const pro = (await a.post("/admin/api/plans", {
+    name: "pro", monthly_token_allowance: 500000, rpm: 60, allowed_models: ["model-a", "model-b"],
+  })).json;
+
+  const cust = await signIn(base, oidc, { sub: "hist-sub-1", email: "hist@example.com", name: "Hist User" });
+  const users = (await a.get("/admin/api/users")).json;
+  const userId = users.find((u) => u.user.email === "hist@example.com").user.id;
+  assert.equal((await a.post(`/admin/api/users/${userId}/approve`, { plan_id: starter.id })).status, 200);
+  const custMe = (await request(base, "/api/me", { jar: cust.jar })).json;
+
+  // Mint key & make one request on starter (model-b blocked initially)
+  const keyRes = await request(base, "/api/keys", {
+    method: "POST", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf }, body: { name: "k1" },
+  });
+  assert.equal(keyRes.status, 201);
+  const blockedB = await request(base, "/v1/chat/completions", {
+    method: "POST", headers: { authorization: `Bearer ${keyRes.json.key}` },
+    body: { model: "model-b", max_tokens: 8, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(blockedB.status, 403);
+  const okA = await request(base, "/v1/chat/completions", {
+    method: "POST", headers: { authorization: `Bearer ${keyRes.json.key}` },
+    body: { model: "model-a", max_tokens: 8, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(okA.status, 200);
+
+  // Immediately switch to pro (keeping usage first, then again with reset_usage)
+  const sw1 = await a.post(`/admin/api/users/${userId}/plan`, { plan_id: pro.id, immediate: true });
+  assert.equal(sw1.status, 200);
+  assert.equal(sw1.json.plan.name, "pro");
+  assert.equal(sw1.json.cycle.monthly_token_allowance, 500000);
+  assert.ok(sw1.json.cycle.total_tokens > 0);
+  assert.equal(sw1.json.cycle.rpm, 60);
+
+  // model-b is immediately unlocked on the existing key
+  const okB = await request(base, "/v1/chat/completions", {
+    method: "POST", headers: { authorization: `Bearer ${keyRes.json.key}` },
+    body: { model: "model-b", max_tokens: 8, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(okB.status, 200);
+
+  // Customer portal /api/usage exposes plan_history + cycle plan_name
+  const usage = await request(base, "/api/usage", { jar: cust.jar });
+  assert.equal(usage.status, 200);
+  assert.equal(usage.json.cycles[0].plan_name, "pro");
+  assert.equal(usage.json.plan_history.length, 2);
+  assert.equal(usage.json.plan_history[0].plan_name, "pro");
+  assert.equal(usage.json.plan_history[0].reason, "immediate");
+  assert.equal(usage.json.plan_history[1].plan_name, "starter");
+  assert.equal(usage.json.plan_history[1].reason, "approved");
+
+  // Immediate switch with reset_usage clears tokens used in current cycle and logs immediate_reset
+  const sw2 = await a.post(`/admin/api/users/${userId}/plan`, { plan_id: starter.id, immediate: true, reset_usage: true });
+  assert.equal(sw2.status, 200);
+  assert.equal(sw2.json.cycle.total_tokens, 0);
+  const adminDetail = (await a.get(`/admin/api/users/${userId}`)).json;
+  assert.equal(adminDetail.plan_history[0].reason, "immediate_reset");
+  assert.equal(adminDetail.plan_history.length, 3);
 });

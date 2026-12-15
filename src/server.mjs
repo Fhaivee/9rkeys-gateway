@@ -19,7 +19,7 @@ import {
   allowedSet, modelsArray, pruneLog, pruneOAuthTransactions,
   getUserById, listUsers, setUserStatus, upsertGoogleUser,
   getPlan, listPlans, createPlan, updatePlan,
-  approveUser, ensureCurrentCycle, schedulePlan, listUserCycles, getLatestCycle,
+  approveUser, ensureCurrentCycle, schedulePlan, changePlanNow, listUserCycles, getLatestCycle, listPlanHistory,
   createSession, getSession, revokeSession, hashToken,
   createOAuthTransaction, takeOAuthTransaction,
   listModelAliases, upsertModelAlias, updateModelAlias, deleteModelAlias, resolveModelAlias,
@@ -248,6 +248,7 @@ const safeUser = (u) => ({
   created_at: u.created_at, approved_at: u.approved_at, anchor_at: u.anchor_at,
   anchor_day: u.anchor_day, cycle_timezone: u.cycle_timezone,
   current_plan_id: u.current_plan_id, next_plan_id: u.next_plan_id,
+  next_plan_name: u.next_plan_id ? (getPlan(u.next_plan_id)?.name ?? null) : null,
 });
 const planView = (p) => ({
   id: p.id, name: p.name, active: !!p.active, current_version: p.current_version,
@@ -257,7 +258,7 @@ const planView = (p) => ({
 });
 const cycleView = (c) => ({
   id: c.id, cycle_index: c.cycle_index, period_start: c.period_start, period_end: c.period_end,
-  plan_id: c.plan_id, plan_version: c.plan_version,
+  plan_id: c.plan_id, plan_name: getPlan(c.plan_id)?.name ?? null, plan_version: c.plan_version,
   monthly_token_allowance: c.monthly_token_allowance,
   allowed_models: modelsArray(c), rpm: c.rpm,
   input_tokens: c.input_tokens, output_tokens: c.output_tokens,
@@ -606,6 +607,7 @@ async function adminApi(req, res, url, session) {
     return json(res, 200, {
       ...accountView(user, { roll: user.status === "active" }),
       cycles: listUserCycles(user.id, 24).map(cycleView),
+      plan_history: listPlanHistory(user.id, 30),
       keys: listUserKeys(user.id).map(safeKey),
     });
   }
@@ -639,8 +641,13 @@ async function adminApi(req, res, url, session) {
     }
     if (action === "plan") {
       if (!payload.plan_id) return json(res, 400, { error: "plan_id required" });
+      if (payload.immediate === true) {
+        const out = changePlanNow(user.id, payload.plan_id, { resetUsage: payload.reset_usage === true });
+        windows.drop(`acct:${user.id}`);
+        return json(res, 200, { ok: true, immediate: true, ...accountView(out.user) });
+      }
       const updated = schedulePlan(user.id, payload.plan_id);
-      return json(res, 200, { ok: true, next_plan_id: updated.next_plan_id });
+      return json(res, 200, { ok: true, immediate: false, next_plan_id: updated.next_plan_id });
     }
   }
 
@@ -747,6 +754,7 @@ async function customerApi(req, res, url, s) {
   if (p === "/api/usage" && method === "GET") {
     return json(res, 200, {
       cycles: listUserCycles(s.user.id, 24).map(cycleView),
+      plan_history: listPlanHistory(s.user.id, 30),
       logs: recentLogs(50, s.user.id),
     });
   }

@@ -158,5 +158,21 @@ CREATE TABLE IF NOT EXISTS model_aliases (
 -- ── indexes that reference the v2 columns ───────────────────────────────────
 CREATE INDEX IF NOT EXISTS idx_keys_hash ON api_keys(key_hash);
 CREATE INDEX IF NOT EXISTS idx_users_status ON users(status, created_at DESC);
+
+-- ── plan change history (audit trail per account) ───────────────────────────
+CREATE TABLE IF NOT EXISTS plan_history (
+  id                      TEXT PRIMARY KEY,
+  user_id                 TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  cycle_index             INTEGER,
+  plan_id                 TEXT NOT NULL REFERENCES plans(id),
+  plan_name               TEXT NOT NULL,
+  plan_version            INTEGER NOT NULL,
+  monthly_token_allowance INTEGER NOT NULL,
+  rpm                     INTEGER,
+  reason                  TEXT NOT NULL,
+  created_at              TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_plan_history_user ON plan_history(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_log_ts  ON request_log(ts DESC);
 CREATE INDEX IF NOT EXISTS idx_log_key ON request_log(key_id, ts DESC);

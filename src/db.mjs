@@ -289,6 +289,34 @@ export const getLatestCycle = (userId) =>
 export const listUserCycles = (userId, limit = 24) =>
   q("SELECT * FROM usage_cycles WHERE user_id=? ORDER BY cycle_index DESC LIMIT ?").all(userId, limit);
 
+function insertPlanHistory({ userId, cycleIndex = null, plan, planVersion, reason, nowIso }) {
+  q(`INSERT INTO plan_history
+      (id,user_id,cycle_index,plan_id,plan_name,plan_version,monthly_token_allowance,rpm,reason,created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?)`)
+    .run(randomUUID(), userId, cycleIndex, plan.id, plan.name, planVersion.version,
+      planVersion.monthly_token_allowance, planVersion.rpm ?? null, reason, nowIso);
+}
+
+export function listPlanHistory(userId, limit = 30) {
+  const rows = q("SELECT * FROM plan_history WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT ?").all(userId, limit);
+  if (rows.length) return rows;
+  return listUserCycles(userId, limit).map((c) => {
+    const plan = getPlan(c.plan_id);
+    return {
+      id: `cycle-${c.id}`,
+      user_id: userId,
+      cycle_index: c.cycle_index,
+      plan_id: c.plan_id,
+      plan_name: plan?.name || "plan",
+      plan_version: c.plan_version,
+      monthly_token_allowance: c.monthly_token_allowance,
+      rpm: c.rpm ?? null,
+      reason: "cycle",
+      created_at: c.created_at,
+    };
+  });
+}
+
 function insertCycle(user, index, planVersion, nowIso) {
   const tz = user.cycle_timezone || "Asia/Jakarta";
   const { start, end } = cycleRange(user.anchor_at, index, tz);
@@ -324,6 +352,7 @@ export function approveUser(userId, planId, now = new Date()) {
     const updated = getUserById(userId);
     const cycle = insertCycle(updated, 0, pv, iso);
     q("UPDATE users SET last_cycle_id=? WHERE id=?").run(cycle.id, userId);
+    insertPlanHistory({ userId, cycleIndex: 0, plan, planVersion: pv, reason: "approved", nowIso: iso });
     return { user: getUserById(userId), cycle };
   });
 }
@@ -359,11 +388,14 @@ export function ensureCurrentCycle(user, now = new Date()) {
       const next = getPlan(fresh.next_plan_id);
       if (next && next.active) planId = fresh.next_plan_id;
     }
+    const plan = getPlan(planId);
     const pv = getCurrentPlanVersion(planId);
-    if (!pv) throw Object.assign(new Error("current plan has no version"), { status: 409 });
-    const cycle = insertCycle(fresh, want, pv, now.toISOString());
+    if (!plan || !pv) throw Object.assign(new Error("current plan has no version"), { status: 409 });
+    const nowIso = now.toISOString();
+    const cycle = insertCycle(fresh, want, pv, nowIso);
     q(`UPDATE users SET current_plan_id=?, next_plan_id=NULL, current_cycle_index=?, last_cycle_id=?, updated_at=?
-       WHERE id=?`).run(planId, want, cycle.id, now.toISOString(), fresh.id);
+       WHERE id=?`).run(planId, want, cycle.id, nowIso, fresh.id);
+    insertPlanHistory({ userId: fresh.id, cycleIndex: want, plan, planVersion: pv, reason: "rollover", nowIso });
     return cycle;
   });
 }
@@ -373,9 +405,60 @@ export function schedulePlan(userId, planId, now = new Date().toISOString()) {
   if (!user) throw Object.assign(new Error("user not found"), { status: 404 });
   const plan = getPlan(planId);
   if (!plan || !plan.active) throw Object.assign(new Error("active plan not found"), { status: 400 });
+  const pv = getCurrentPlanVersion(planId);
+  if (!pv) throw Object.assign(new Error("plan version not found"), { status: 400 });
   if (user.status !== "active") throw Object.assign(new Error("only active accounts can change plan"), { status: 409 });
-  q("UPDATE users SET next_plan_id=?, updated_at=? WHERE id=?").run(planId, now, userId);
-  return getUserById(userId);
+  return transaction(() => {
+    q("UPDATE users SET next_plan_id=?, updated_at=? WHERE id=?").run(planId, now, userId);
+    insertPlanHistory({ userId, cycleIndex: user.current_cycle_index, plan, planVersion: pv, reason: "scheduled", nowIso: now });
+    return getUserById(userId);
+  });
+}
+
+export function changePlanNow(userId, planId, { resetUsage = false, now = new Date() } = {}) {
+  const user = getUserById(userId);
+  if (!user) throw Object.assign(new Error("user not found"), { status: 404 });
+  if (user.status !== "active") throw Object.assign(new Error("only active accounts can change plan"), { status: 409 });
+  const plan = getPlan(planId);
+  const pv = getCurrentPlanVersion(planId);
+  if (!plan || !pv || !plan.active) throw Object.assign(new Error("active plan not found"), { status: 400 });
+
+  const latest = ensureCurrentCycle(user, now);
+  if (!latest) throw Object.assign(new Error("account has no active cycle"), { status: 409 });
+
+  const nowIso = now.toISOString();
+  return transaction(() => {
+    const hasHist = q("SELECT 1 FROM plan_history WHERE user_id=? LIMIT 1").get(userId);
+    if (!hasHist) {
+      const prevPlan = getPlan(latest.plan_id);
+      if (prevPlan) {
+        insertPlanHistory({
+          userId, cycleIndex: latest.cycle_index, plan: prevPlan,
+          planVersion: { version: latest.plan_version, monthly_token_allowance: latest.monthly_token_allowance, rpm: latest.rpm },
+          reason: "approved", nowIso: latest.created_at,
+        });
+      }
+    }
+    if (resetUsage) {
+      q(`UPDATE usage_cycles
+         SET plan_id=?, plan_version=?, monthly_token_allowance=?, allowed_models=?, rpm=?,
+             input_tokens=0, output_tokens=0, total_tokens=0, requests=0, estimated_tokens=0
+         WHERE id=?`)
+        .run(pv.plan_id, pv.version, pv.monthly_token_allowance, pv.allowed_models ?? null, pv.rpm ?? null, latest.id);
+    } else {
+      q(`UPDATE usage_cycles
+         SET plan_id=?, plan_version=?, monthly_token_allowance=?, allowed_models=?, rpm=?
+         WHERE id=?`)
+        .run(pv.plan_id, pv.version, pv.monthly_token_allowance, pv.allowed_models ?? null, pv.rpm ?? null, latest.id);
+    }
+    q("UPDATE users SET current_plan_id=?, next_plan_id=NULL, updated_at=? WHERE id=?")
+      .run(planId, nowIso, userId);
+    insertPlanHistory({
+      userId, cycleIndex: latest.cycle_index, plan, planVersion: pv,
+      reason: resetUsage ? "immediate_reset" : "immediate", nowIso,
+    });
+    return { user: getUserById(userId), cycle: getCycleById(latest.id) };
+  });
 }
 
 // ── settlement (one SQLite transaction per completed request) ────────────────
