@@ -150,6 +150,7 @@
     </div>
     <nav class="flex gap-6 overflow-x-auto max-w-[1280px] mx-auto px-24 pb-12" role=tablist aria-label="Menu portal">
       <button type=button class=tab-btn role=tab aria-selected=true data-ptab=dash onclick="setPortalTab('dash',this)">Dashboard</button>
+      <button type=button class=tab-btn role=tab aria-selected=false data-ptab=history onclick="setPortalTab('history',this)">Riwayat <span id=tabHistCount></span></button>
       <button type=button class=tab-btn role=tab aria-selected=false data-ptab=account onclick="setPortalTab('account',this)">Akun</button>
     </nav>
   </header>
@@ -226,6 +227,31 @@
     </section>
     </div>
 
+    <div id=psec-history class=hide>
+      <section class=panel aria-labelledby=hist-plan-h>
+        <div class=panel-head>
+          <h2 id=hist-plan-h class=panel-title>Riwayat Paket</h2>
+          <span id=histPlanCount class=tag>0 catatan</span>
+        </div>
+        <p class="mut m-0 mb-18">Catatan semua paket yang pernah aktif atau diganti di akun lo, lengkap sama tanggal dan kuotanya.</p>
+        <table class=min>
+          <thead><tr><th>Waktu</th><th>Paket</th><th>Kuota &amp; RPM</th><th>Keterangan</th><th class=r>Siklus</th></tr></thead>
+          <tbody id=histPlanBody></tbody>
+        </table>
+      </section>
+
+      <section class=panel aria-labelledby=hist-cyc-h>
+        <div class=panel-head>
+          <h2 id=hist-cyc-h class=panel-title>Riwayat Siklus Bulanan</h2>
+          <span id=histCycCount class=tag>0 siklus</span>
+        </div>
+        <table class=min>
+          <thead><tr><th>Siklus</th><th>Paket</th><th>Periode</th><th class=r>Token kepake</th><th class=r>Request</th></tr></thead>
+          <tbody id=histCycBody></tbody>
+        </table>
+      </section>
+    </div>
+
     <div id=psec-account class=hide>
       <section class=panel aria-labelledby=profile-h>
         <div class=panel-head>
@@ -290,15 +316,19 @@ function hideToast(){
 let csrf='', me=null, logsCache=[], logFilter='all', snippetLang='curl', lastKey='', portalTab='dash';
 
 function setPortalTab(tab,btn){
-  portalTab=tab==='account'?'account':'dash';
+  portalTab=(tab==='account'||tab==='history')?tab:'dash';
   document.querySelectorAll('[data-ptab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.ptab===portalTab)));
-  const dash=$('#psec-dash'), acc=$('#psec-account');
-  dash.classList.toggle('hide',portalTab!=='dash');
-  acc.classList.toggle('hide',portalTab!=='account');
-  const active=portalTab==='account'?acc:dash;
-  active.classList.remove('sec-enter');
-  void active.offsetWidth;
-  active.classList.add('sec-enter');
+  const secs={dash:$('#psec-dash'),history:$('#psec-history'),account:$('#psec-account')};
+  for(const [k,el] of Object.entries(secs)){
+    if(!el)continue;
+    el.classList.toggle('hide',k!==portalTab);
+  }
+  const active=secs[portalTab];
+  if(active){
+    active.classList.remove('sec-enter');
+    void active.offsetWidth;
+    active.classList.add('sec-enter');
+  }
 }
 
 function setLang(lang,btn){
@@ -460,35 +490,18 @@ async function load(btn,{throwOnErr=false}={}){
         const nextNote=u.next_plan_name
           ? `<div class="mt-12"><span class="tag warn">Siklus berikutnya: ${esc(u.next_plan_name)}</span></div>`
           : '';
-        const reasonLab={approved:'disetujui',immediate:'diganti langsung',immediate_reset:'diganti + reset',scheduled:'dijadwalkan',rollover:'siklus baru',cycle:'siklus'};
         const hist=(usage.plan_history||[]);
         const cycList=(usage.cycles||[]);
-        const histRows=hist.map(h=>`<div class="flex items-center justify-between gap-12 py-6 border-b border-white/10 last:border-b-0 text-[12px] flex-wrap">
-          <div class="flex items-center gap-6 flex-wrap min-w-0">
-            <b>${esc(h.plan_name||'paket')}</b>
-            <span class=tag>v${esc(h.plan_version)}</span>
-            <span class="tag ${h.reason==='scheduled'?'warn':'on'}">${esc(reasonLab[h.reason]||h.reason)}</span>
-          </div>
-          <span class="mut num">${tok(h.monthly_token_allowance)} · ${h.rpm??'unlimited'} RPM · ${esc(dt(h.created_at))}</span>
-        </div>`).join('');
-        const cycRows=cycList.map((cy,idx)=>`<div class="flex items-center justify-between gap-12 py-6 border-b border-white/10 last:border-b-0 text-[12px] flex-wrap">
-          <div class="flex items-center gap-6 flex-wrap min-w-0">
-            <b>Siklus #${esc(cy.cycle_index)}</b>
-            <span class=tag>${esc(cy.plan_name||'paket')} v${esc(cy.plan_version)}</span>
-            ${idx===0?'<span class="tag on">sekarang</span>':''}
-          </div>
-          <span class="mut num">${tok(cy.total_tokens)} / ${tok(cy.monthly_token_allowance)} · ${esc(cy.period_start.slice(0,10))} → ${esc(cy.period_end.slice(0,10))}</span>
-        </div>`).join('');
-        const histBlock=(hist.length||cycList.length)?`<details class="mt-12" ${hist.length>1||cycList.length>1?'open':''}><summary class="mut cursor-pointer text-[12px]">Riwayat paket &amp; siklus (${hist.length} perubahan, ${cycList.length} siklus)</summary>
-          ${histRows?`<div class="mt-6">${histRows}</div>`:''}
-          ${cycList.length>1?`<div class="mt-12 pt-6 border-t border-white/10"><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Siklus bulanan</div>${cycRows}</div>`:''}
-        </details>`:'';
-        $('#usagebody').innerHTML=`<p class=mut style="margin:0">Semua key di akun lo pakai satu kuota siklus yang sama.</p>${nextNote}${histBlock}`;
+        const histLink=(hist.length||cycList.length)
+          ? `<div class="mt-12"><button type=button class="sm" onclick="setPortalTab('history')">Lihat riwayat paket (${hist.length}) →</button></div>`
+          : '';
+        $('#usagebody').innerHTML=`<p class=mut style="margin:0">Semua key di akun lo pakai satu kuota siklus yang sama.</p>${nextNote}${histLink}`;
       }else{
         $('#planbody').innerHTML='<p class=mut style="margin:0">Belum ada paket aktif. Nanti admin bakal pilih paket pas ACC akun lo.</p>';
         $('#usagebody').innerHTML='<p class=mut style="margin:0">Statistik pemakaian muncul begitu akun lo di-ACC.</p>';
       }
 
+      renderHistory(usage.plan_history||[], usage.cycles||[]);
       renderQuickstart();
       renderSync(u);
       renderKeys(me.keys||[]);
@@ -500,6 +513,30 @@ async function load(btn,{throwOnErr=false}={}){
       if(e.message!=='unauthorized')announce(e.message,'err');
     }
   });
+}
+
+function renderHistory(hist, cycList){
+  const reasonLab={approved:'Aktif pertama',immediate:'Ganti langsung',immediate_reset:'Ganti + reset kuota',scheduled:'Dijadwalkan',rollover:'Perpanjangan siklus',cycle:'Siklus'};
+  if($('#tabHistCount'))$('#tabHistCount').textContent=hist.length?`(${hist.length})`:'';
+  if($('#histPlanCount'))$('#histPlanCount').textContent=`${hist.length} catatan`;
+  if($('#histCycCount'))$('#histCycCount').textContent=`${cycList.length} siklus`;
+  $('#histPlanBody').innerHTML=hist.map(h=>`<tr>
+    <td class="num mono" data-l=Waktu>${esc(dt(h.created_at))}</td>
+    <td data-l=Paket><b>${esc(h.plan_name||'paket')}</b> <span class=tag>v${esc(h.plan_version)}</span></td>
+    <td class="num" data-l="Kuota & RPM">${tok(h.monthly_token_allowance)} · ${h.rpm??'unlimited'} RPM</td>
+    <td data-l=Keterangan><span class="tag ${h.reason==='scheduled'?'warn':'on'}">${esc(reasonLab[h.reason]||h.reason)}</span></td>
+    <td class="r num mono" data-l=Siklus>${h.cycle_index!==null&&h.cycle_index!==undefined?'#'+esc(h.cycle_index):'-'}</td>
+  </tr>`).join('')||'<tr><td colspan=5 class=mut>Belum ada riwayat paket di akun lo.</td></tr>';
+  $('#histCycBody').innerHTML=cycList.map((cy,idx)=>{
+    const pct=cy.monthly_token_allowance?Math.min(100,Math.round(cy.total_tokens/cy.monthly_token_allowance*100)):0;
+    return `<tr>
+      <td data-l=Siklus><b>Siklus #${esc(cy.cycle_index)}</b> ${idx===0?'<span class="tag on">sekarang</span>':''}</td>
+      <td data-l=Paket>${esc(cy.plan_name||'paket')} <span class=tag>v${esc(cy.plan_version)}</span></td>
+      <td class="num mono" data-l=Periode>${esc(cy.period_start.slice(0,10))} → ${esc(cy.period_end.slice(0,10))}</td>
+      <td class="r num mono" data-l="Token kepake">${tok(cy.total_tokens)} / ${tok(cy.monthly_token_allowance)} <span class=mut>(${pct}%)</span></td>
+      <td class="r num mono" data-l=Request>${n(cy.requests)}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan=5 class=mut>Belum ada siklus aktif.</td></tr>';
 }
 
 function renderSync(u){
