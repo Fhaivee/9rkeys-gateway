@@ -148,9 +148,14 @@
         <button class="sm btn-stable" onclick="logout(this)">Keluar</button>
       </div>
     </div>
+    <nav class="flex gap-6 overflow-x-auto max-w-[1280px] mx-auto px-24 pb-12" role=tablist aria-label="Menu portal">
+      <button type=button class=tab-btn role=tab aria-selected=true data-ptab=dash onclick="setPortalTab('dash',this)">Dashboard</button>
+      <button type=button class=tab-btn role=tab aria-selected=false data-ptab=account onclick="setPortalTab('account',this)">Akun</button>
+    </nav>
   </header>
 
   <main class="relative z-10 max-w-[1280px] mx-auto px-24 pt-30 pb-96">
+    <div id=psec-dash>
     <section class=dash-hero aria-label="Ringkasan workspace">
       <div class=min-w-0>
         <p class="eyebrow mb-6">MAG Workspace · /v1</p>
@@ -192,14 +197,6 @@
       </section>
     </div>
 
-    <section class="panel mt-24" id=syncpanel aria-labelledby=sync-h>
-      <div class=panel-head>
-        <h2 id=sync-h class=panel-title>Sinkronisasi Akun</h2>
-        <span id=syncBadge class=tag>Memuat…</span>
-      </div>
-      <div id=syncbody class=mut>Memuat status sinkronisasi…</div>
-    </section>
-
     <section class="panel mt-24" id=keypanel aria-labelledby=keys-h>
       <div class=panel-head><h2 id=keys-h class=panel-title>API Key lo</h2></div>
       <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-18 mb-18 items-end">
@@ -227,6 +224,26 @@
       </div>
       <table class=min><thead><tr><th>Waktu</th><th>Key</th><th>Model</th><th>Token</th><th>Status</th></tr></thead><tbody id=logs></tbody></table>
     </section>
+    </div>
+
+    <div id=psec-account class=hide>
+      <section class=panel aria-labelledby=profile-h>
+        <div class=panel-head>
+          <h2 id=profile-h class=panel-title>Info Akun</h2>
+          <span id=profileRole class=tag>User</span>
+        </div>
+        <div id=profilebody class=mut>Memuat info akun…</div>
+      </section>
+
+      <section class=panel id=syncpanel aria-labelledby=sync-h>
+        <div class=panel-head>
+          <h2 id=sync-h class=panel-title>Sinkronisasi &amp; Login</h2>
+          <span id=syncBadge class=tag>Memuat…</span>
+        </div>
+        <p class="mut m-0 mb-18">Sambungin akun Google dan login lokal (username + password) biar lo bebas masuk pakai salah satunya ke kuota &amp; API key yang sama.</p>
+        <div id=syncbody class=mut>Memuat status sinkronisasi…</div>
+      </section>
+    </div>
   </main>
 </div>
 
@@ -270,7 +287,19 @@ function hideToast(){
   t.dataset.open='false';
   t.setAttribute('aria-hidden','true');
 }
-let csrf='', me=null, logsCache=[], logFilter='all', snippetLang='curl', lastKey='';
+let csrf='', me=null, logsCache=[], logFilter='all', snippetLang='curl', lastKey='', portalTab='dash';
+
+function setPortalTab(tab,btn){
+  portalTab=tab==='account'?'account':'dash';
+  document.querySelectorAll('[data-ptab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.ptab===portalTab)));
+  const dash=$('#psec-dash'), acc=$('#psec-account');
+  dash.classList.toggle('hide',portalTab!=='dash');
+  acc.classList.toggle('hide',portalTab!=='account');
+  const active=portalTab==='account'?acc:dash;
+  active.classList.remove('sec-enter');
+  void active.offsetWidth;
+  active.classList.add('sec-enter');
+}
 
 function setLang(lang,btn){
   snippetLang=lang;
@@ -474,6 +503,24 @@ async function load(btn,{throwOnErr=false}={}){
 }
 
 function renderSync(u){
+  const role=$('#profileRole');
+  if(role){
+    role.textContent=u.is_admin?'Admin':'User';
+    role.className='tag '+(u.is_admin?'on':'');
+  }
+  const pb=$('#profilebody');
+  if(pb){
+    const statusMap={active:'aktif',pending:'pending',suspended:'suspended',rejected:'ditolak',expired:'kedaluwarsa'};
+    const rows=[
+      ['Nama', u.name||'-'],
+      ['Email / ID', u.email||'-'],
+      ['Username lokal', u.username||'Belum diset'],
+      ['Status', statusMap[u.status]||u.status],
+      ['Zona siklus', u.cycle_timezone||'Asia/Jakarta'],
+      ['Gabung', dt(u.created_at)],
+    ];
+    pb.innerHTML=`<div class="grid grid-cols-1 sm:grid-cols-2 gap-12">${rows.map(([k,v])=>`<div style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--color-void-input)"><div class=lab>${esc(k)}</div><div class="text-bone-white mt-6 truncate" style="font-size:14px" title="${esc(v)}">${esc(v)}</div></div>`).join('')}</div>`;
+  }
   const badge=$('#syncBadge');
   const both=u.has_google && u.has_password;
   badge.className='tag '+(both?'on':'warn');
@@ -634,9 +681,11 @@ $('#lerr').textContent=errCopy;
 $('#keyname').addEventListener('keydown',e=>{if(e.key==='Enter')mint($('#mintbtn'))});
 load(null,{throwOnErr:true}).then(()=>{
   if(qp.get('linked')==='google'){
+    setPortalTab('account');
     announce('Akun Google berhasil disambungin ke akun lo!','ok');
     history.replaceState(null,'','/portal');
   }else if(authErr){
+    if(authErr==='google_already_linked'||authErr==='link_session_mismatch')setPortalTab('account');
     announce(errCopy,'err');
     history.replaceState(null,'','/portal');
   }
