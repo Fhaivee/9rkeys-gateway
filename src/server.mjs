@@ -100,12 +100,16 @@ function modelsForCycle(cycle) {
 
 const UPSTREAM_MODELS_TIMEOUT_MS = Number(process.env.UPSTREAM_MODELS_TIMEOUT_MS || 15_000);
 const UPSTREAM_MODELS_CACHE_MS = Number(process.env.UPSTREAM_MODELS_CACHE_MS ?? 60_000);
-let upstreamModelsCache = { models: null, expiresAt: 0, inflight: null };
+let upstreamModelsCache = { models: null, rawData: null, expiresAt: 0, inflight: null };
 
-async function fetchUpstreamModels({ force = false } = {}) {
+async function fetchUpstreamModels({ force = false, staleOk = false } = {}) {
   const now = Date.now();
-  if (!force && UPSTREAM_MODELS_CACHE_MS > 0 && upstreamModelsCache.models && now < upstreamModelsCache.expiresAt) {
-    return upstreamModelsCache.models;
+  if (!force && UPSTREAM_MODELS_CACHE_MS > 0 && upstreamModelsCache.models) {
+    if (now < upstreamModelsCache.expiresAt) return upstreamModelsCache.models;
+    if (staleOk) {
+      if (!upstreamModelsCache.inflight) fetchUpstreamModels({ force: true }).catch(() => {});
+      return upstreamModelsCache.models;
+    }
   }
   if (upstreamModelsCache.inflight) return upstreamModelsCache.inflight;
   upstreamModelsCache.inflight = (async () => {
@@ -120,6 +124,7 @@ async function fetchUpstreamModels({ force = false } = {}) {
       const list = [...new Set(j.data.map((m) => String(m?.id || "").trim()).filter(Boolean))].sort();
       if (UPSTREAM_MODELS_CACHE_MS > 0) {
         upstreamModelsCache.models = list;
+        upstreamModelsCache.rawData = j.data;
         upstreamModelsCache.expiresAt = Date.now() + UPSTREAM_MODELS_CACHE_MS;
       }
       return list;
@@ -837,28 +842,33 @@ const server = createServer(async (req, res) => {
           const { status, message, headers } = gate.error;
           return oaiError(res, status, message, "invalid_request_error", headers || {});
         }
-        try {
-          const up = await fetch((process.env.UPSTREAM_URL || "http://127.0.0.1:20128").replace(/\/$/, "") + "/v1/models", {
-            headers: { authorization: `Bearer ${process.env.NINE_ROUTER_KEY || ""}` },
-            signal: AbortSignal.timeout(30_000),
-          });
-          const j = await up.json();
-          if (!up.ok) return oaiError(res, 502, "Could not reach the model catalogue.", "upstream_error");
-          if (Array.isArray(j?.data)) {
-            if (gate.allow) j.data = j.data.filter((m) => gate.allow.has(m.id));
-            const seen = new Set(j.data.map((m) => m.id));
-            for (const a of visibleAliasesFor(gate.allow)) {
-              if (!seen.has(a.alias)) {
-                j.data.push({ id: a.alias, object: "model", owned_by: "9rkeys-alias", alias_for: a.target });
-                seen.add(a.alias);
-              }
-            }
-            j.data.sort((a, b) => String(a.id).localeCompare(String(b.id)));
-          }
-          return json(res, up.status, j);
-        } catch {
+        const ids = await (MASTER_SET
+          ? Promise.race([
+              fetchUpstreamModels({ staleOk: true }),
+              new Promise((r) => setTimeout(() => r(null), 2500)),
+            ])
+          : fetchUpstreamModels({ staleOk: true }));
+        const hasUpstream = Array.isArray(ids) && ids.length > 0;
+        let data;
+        if (hasUpstream && Array.isArray(upstreamModelsCache.rawData) && upstreamModelsCache.rawData.length) {
+          data = upstreamModelsCache.rawData.map((m) => ({ ...m }));
+        } else if (hasUpstream) {
+          data = ids.map((id) => ({ id, object: "model", owned_by: "9router" }));
+        } else if (MASTER_SET) {
+          data = [...MASTER_ALLOWED].map((id) => ({ id, object: "model", owned_by: "9router" }));
+        } else {
           return oaiError(res, 502, "Could not reach the model catalogue.", "upstream_error");
         }
+        if (gate.allow) data = data.filter((m) => gate.allow.has(m.id));
+        const seen = new Set(data.map((m) => m.id));
+        for (const a of visibleAliasesFor(gate.allow)) {
+          if (!seen.has(a.alias)) {
+            data.push({ id: a.alias, object: "model", owned_by: "9rkeys-alias", alias_for: a.target });
+            seen.add(a.alias);
+          }
+        }
+        data.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        return json(res, 200, { object: "list", data });
       }
 
       let bodyBuf;
@@ -974,4 +984,5 @@ setInterval(runPrune, 24 * 3600_000).unref?.();
 server.listen(PORT, process.env.BIND || "0.0.0.0", () => {
   console.log(`9rkeys-gateway on http://${process.env.BIND || "0.0.0.0"}:${PORT}`);
   console.log(`  upstream: ${process.env.UPSTREAM_URL || "http://127.0.0.1:20128"}`);
+  fetchUpstreamModels().catch(() => {});
 });
