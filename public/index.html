@@ -6,333 +6,65 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;400;600&display=swap">
-<style>
-:root{
-  --bg:#000000;--surface:#060609;--surface-2:#0d0d13;--surface-3:#161620;
-  --border:rgba(255,255,255,0.09);--border-strong:rgba(255,255,255,0.20);
-  --fg:#ffffff;--muted:#9a9a9a;--faint:#bdbdbd;
-  --acc:#8052ff;--acc-soft:rgba(128,82,255,0.14);--acc-fg:#ffffff;
-  --amber:#ffb829;--amber-soft:rgba(255,184,41,0.12);
-  --ok:#28c4a4;--ok-soft:rgba(21,132,110,0.20);--ok-deep:#15846e;
-  --warn:#ffb829;--warn-soft:rgba(255,184,41,0.12);
-  --bad:#ff5c7a;--bad-soft:rgba(255,92,122,0.14);
-  --track:rgba(255,255,255,0.08);
-  --r-sm:14px;--r-md:24px;--r-lg:24px;--r-pill:9999px;
-  --s1:6px;--s2:12px;--s3:18px;--s4:24px;--s5:30px;--s6:36px;--s8:60px;
-  --ease-out:cubic-bezier(0.23,1,0.32,1);
-  --font:'Inter',ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
-}
-*{box-sizing:border-box}
-html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none;background:#000000}
-body{margin:0;background:var(--bg);color:var(--fg);font:200 15px/1.55 var(--font);font-feature-settings:"ss01" on;min-height:100dvh;overflow-x:hidden}
-b,strong{font-weight:600}
-.hide{display:none!important}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.mut{color:var(--muted);font-size:13px;font-weight:200}
-.num{font-variant-numeric:tabular-nums}
-.mono{font-family:var(--mono)}
-.eyebrow{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--amber);margin:0 0 var(--s2)}
-
-/* ── Login Stage (Dala Void + Neural Constellation) ── */
-.auth-shell{position:relative;min-height:100dvh;display:flex;flex-direction:column;background:#000000;overflow:hidden}
-.auth-nav{
-  position:relative;z-index:2;max-width:1280px;width:100%;margin:0 auto;padding:var(--s4);
-  display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap
-}
-.auth-links{display:flex;align-items:center;gap:var(--s4);flex-wrap:wrap}
-.ghost-link{
-  color:var(--muted);text-decoration:none;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.025em;
-  transition:color 140ms var(--ease-out)
-}
-.ghost-link:hover{color:#ffffff}
-.ghost-link.amber{color:var(--amber)}
-.auth-stage{
-  position:relative;z-index:2;flex:1;max-width:1280px;width:100%;margin:0 auto;
-  padding:var(--s4) var(--s4) var(--s8);
-  display:grid;grid-template-columns:1.05fr 0.95fr;gap:var(--s6);align-items:center
-}
-.hero-copy{max-width:520px;min-width:0}
-.hero-copy h1{
-  font-size:clamp(40px,5.2vw,72px);font-weight:400;line-height:1.03;letter-spacing:-0.04em;
-  margin:0 0 var(--s3);color:#ffffff
-}
-.hero-sub{font-size:18px;font-weight:200;line-height:1.55;color:var(--faint);max-width:460px;margin:0 0 var(--s4)}
-.hero-visual{position:relative;min-height:420px;display:flex;align-items:center;justify-content:center}
-#heroCanvas{width:100%;height:460px;max-width:560px;display:block}
-.brand{display:inline-flex;align-items:center;gap:12px;font-weight:400;font-size:16px;letter-spacing:-0.02em;color:#ffffff;text-decoration:none}
-.brand-tri{width:24px;height:24px;flex-shrink:0;display:block}
-.pill-live{
-  display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:var(--r-pill);
-  background:var(--ok-soft);color:var(--ok);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;white-space:nowrap
-}
-.pill-live i{width:6px;height:6px;border-radius:50%;background:currentColor;display:block}
-.divider{display:flex;align-items:center;gap:var(--s3);margin:var(--s4) 0;color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
-.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border)}
-.auth-foot{margin-top:var(--s4);display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;font-size:13px;color:var(--muted)}
-.auth-foot a{color:var(--amber);text-decoration:none;font-weight:600}
-
-/* ── Topbar & Navigation ── */
-.topbar{
-  position:sticky;top:0;z-index:30;background:rgba(0,0,0,0.84);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border);
-}
-.topbar-in{
-  max-width:1280px;margin:0 auto;padding:14px var(--s4);
-  display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap
-}
-.top-left{display:flex;align-items:center;gap:var(--s3);min-width:0}
-.top-meta{font-size:12px;font-weight:200;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top-actions{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
-.nav-tabs{
-  display:flex;gap:8px;overflow-x:auto;max-width:1280px;margin:0 auto;padding:0 var(--s4) 12px;
-  scrollbar-width:none
-}
-.nav-tabs::-webkit-scrollbar{display:none}
-.tab-btn{
-  background:transparent;border:1px solid transparent;color:var(--muted);
-  border-radius:var(--r-pill);padding:6px 14px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;white-space:nowrap
-}
-.tab-btn:hover:not([aria-selected=true]){color:#ffffff;background:transparent;border-color:var(--border)}
-.tab-btn[aria-selected=true]{background:var(--surface-2);color:#ffffff;border-color:var(--border-strong)}
-
-/* ── Main Void Console Layout ── */
-.wrap{max-width:1280px;margin:0 auto;padding:var(--s5) var(--s4) calc(var(--s8) + 48px + env(safe-area-inset-bottom,0px))}
-.bento-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:var(--s3);margin-bottom:var(--s4)}
-.kpi{
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);
-  padding:var(--s4);min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px
-}
-.kpi .lab{font-size:11px;font-weight:600;color:var(--amber);text-transform:uppercase;letter-spacing:.06em}
-.kpi .val{font-size:32px;font-weight:400;line-height:1.05;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
-.bento-2{display:grid;grid-template-columns:1.2fr 1fr;gap:var(--s4);margin-bottom:var(--s4)}
-.panel{
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);
-  padding:var(--s4);margin-bottom:var(--s4);min-width:0
-}
-.bento-2 .panel{margin-bottom:0}
-.panel-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s3)}
-.panel-title{margin:0;font-size:16px;font-weight:400;letter-spacing:-0.02em;display:flex;align-items:center;gap:8px;color:#ffffff}
-.panel.alert-border{border-color:rgba(255,184,41,0.48)}
-
-/* ── Risk Cards ── */
-.risk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:var(--s3)}
-.risk-card{
-  background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);
-  padding:var(--s3);min-width:0;display:flex;flex-direction:column;gap:8px
-}
-.risk-card.crit{border-color:rgba(255,92,122,0.48)}
-.risk-card.warn{border-color:rgba(255,184,41,0.42)}
-.rc-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-width:0}
-.rc-name{font-weight:400;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
-.rc-num{font-size:26px;font-weight:400;line-height:1;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
-.rc-sub{color:var(--muted);font-size:12px;font-weight:200;font-variant-numeric:tabular-nums;margin:0}
-
-/* ── Controls, Inputs & Buttons ── */
-button,.btn-link{
-  font:inherit;font-size:12px;font-weight:600;padding:9px 16px;cursor:pointer;
-  border:1px solid var(--border-strong);border-radius:var(--r-pill);
-  background:transparent;color:var(--fg);text-decoration:none;
-  display:inline-flex;align-items:center;justify-content:center;
-  transition:transform 140ms var(--ease-out),background-color 140ms var(--ease-out),border-color 140ms var(--ease-out);
-  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
-}
-button,a,[role="button"]{touch-action:manipulation}
-@media (hover:hover) and (pointer:fine){
-  button:hover:not(:disabled),.btn-link:hover{background:var(--surface-2);border-color:rgba(255,255,255,0.34)}
-  button.primary:hover:not(:disabled),.btn-link.primary:hover{background:#9067ff;border-color:transparent}
-}
-button:active:not(:disabled),.btn-link:active{transform:scale(0.97)}
-button:disabled{opacity:.55;cursor:not-allowed}
-button.primary,.btn-link.primary{
-  background:var(--acc);border-color:transparent;color:var(--acc-fg);
-  font-weight:600;text-transform:uppercase;letter-spacing:0.025em;padding:11px 20px
-}
-button.danger{color:var(--bad);border-color:rgba(255,92,122,0.38);background:transparent}
-button.armed{background:var(--bad);border-color:transparent;color:#fff}
-button.sm,.btn-link.sm{padding:6px 12px;font-size:11px}
-button.primary.sm,.btn-link.primary.sm{padding:6px 14px;font-size:11px}
-button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.btn-stable{min-width:98px;white-space:nowrap}
-.btn-stable-lg{min-width:144px;white-space:nowrap}
-
-input,select,textarea{
-  font:inherit;font-weight:400;font-size:14px;padding:10px 14px;border:1px solid var(--border-strong);
-  border-radius:var(--r-sm);background:var(--surface-2);color:var(--fg);width:100%;
-  transition:border-color 140ms var(--ease-out)
-}
-input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px;border-color:var(--acc)}
-@media (pointer:coarse){input,select,textarea{font-size:16px}}
-label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:6px}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:var(--s3);margin-bottom:var(--s3)}
-.row>div{min-width:0}
-.creategrid{grid-template-columns:2fr 1fr 1fr 1fr 1fr auto}
-.search-in{max-width:250px;padding:7px 14px;font-size:12px;border-radius:var(--r-pill)}
-.err{color:var(--bad);font-size:13px;font-weight:400;margin-top:var(--s2);min-height:18px}
-
-/* ── Tags, Progress & Model Checkboxes ── */
-.tag{
-  display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;
-  border:1px solid var(--border);border-radius:var(--r-pill);color:var(--faint);
-  padding:2px 9px;white-space:nowrap;background:var(--surface-2)
-}
-.tag.on{color:var(--ok);background:var(--ok-soft);border-color:rgba(21,132,110,0.45)}
-.tag.off{color:var(--bad);background:var(--bad-soft);border-color:rgba(255,92,122,0.35)}
-.tag.warn{color:var(--warn);background:var(--warn-soft);border-color:rgba(255,184,41,0.35)}
-.grade{display:inline-flex;flex-shrink:0;font-size:10px;font-weight:600;padding:2px 8px;border-radius:var(--r-pill);white-space:nowrap}
-.grade.crit{color:var(--bad);background:var(--bad-soft)}.grade.warn{color:var(--warn);background:var(--warn-soft)}
-.grade.ok{color:var(--ok);background:var(--ok-soft)}.grade.off{color:var(--muted);background:var(--surface-3)}
-.track{height:6px;background:var(--track);border-radius:var(--r-pill);overflow:hidden;width:100%;min-width:74px;margin-top:6px}
-.bar{height:100%;background:var(--acc);border-radius:var(--r-pill)}.bar.warn{background:var(--warn)}.bar.bad{background:var(--bad)}
-.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-.chips .tag{font-size:10px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
-
-.modelpick{
-  display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--border-strong);border-radius:var(--r-sm);
-  background:var(--surface-2);padding:var(--s2);max-height:150px;overflow-y:auto;overscroll-behavior:contain
-}
-.modelpick label{
-  display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--fg);
-  white-space:nowrap;cursor:pointer;border:1px solid var(--border);border-radius:var(--r-pill);
-  padding:4px 10px 4px 8px;background:var(--surface);user-select:none;-webkit-user-select:none;touch-action:manipulation
-}
-.modelpick label:has(input:checked){background:var(--acc-soft);color:#ffffff;border-color:var(--acc)}
-.modelpick input{width:auto;margin:0;border:0;accent-color:var(--acc)}
-.presets{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.preset-btn{padding:3px 9px;font-size:10px;border-radius:var(--r-pill);background:var(--surface-2);border:1px solid var(--border);color:var(--muted)}
-.pick-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;margin-bottom:6px}
-.pick-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-
-/* ── Tables, Keys & Charts ── */
-table{width:100%;border-collapse:collapse}
-th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--border)}
-th.r,td.r{text-align:right}
-td{padding:11px 12px;border-bottom:1px solid var(--border);font-size:13px;font-weight:400;vertical-align:middle;overflow-wrap:anywhere;min-width:0}
-tr:last-child td{border-bottom:0}
-.kk{font-family:var(--mono);font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;max-width:220px;white-space:nowrap}
-.code{font-family:var(--mono);font-size:12px;background:#000000;border:1px solid var(--border-strong);border-radius:var(--r-sm);padding:10px 12px;overflow-x:auto;word-break:break-all;flex:1;min-width:0}
-.keybox{display:flex;gap:var(--s2);align-items:stretch}
-.reveal{background:var(--acc-soft);border:1px solid rgba(128,82,255,0.42);border-radius:var(--r-md);padding:var(--s3);margin:var(--s3) 0}
-.chart{display:flex;align-items:flex-end;gap:4px;height:96px;margin-top:var(--s2)}
-.chart i{flex:1;background:rgba(128,82,255,0.45);border-radius:4px 4px 0 0;min-height:3px;display:block}
-.chart i.today{background:var(--amber)}
-.chart-x{display:flex;gap:4px;margin-top:6px}
-.chart-x span{flex:1;font-size:10px;color:var(--muted);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
-.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-pill);padding:3px;gap:2px}
-.seg button{border:0;background:transparent;padding:4px 12px;font-size:11px;border-radius:var(--r-pill);color:var(--muted)}
-.seg button[aria-pressed=true]{background:var(--surface-3);color:#ffffff}
-
-/* ── Toast & Modal (Interruptible transitions) ── */
-.toast{
-  position:fixed;right:var(--s4);bottom:calc(var(--s4) + env(safe-area-inset-bottom,0px));z-index:50;max-width:360px;
-  background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--r-md);
-  padding:14px 18px;display:flex;align-items:center;gap:var(--s3);font-size:13px;font-weight:400;
-  opacity:0;transform:translateY(10px);pointer-events:none;
-  transition:transform 220ms var(--ease-out),opacity 180ms var(--ease-out)
-}
-.toast[data-open="true"]{opacity:1;transform:translateY(0);pointer-events:auto}
-.toast.ok{border-color:rgba(40,196,164,0.6)}.toast.err{border-color:rgba(255,92,122,0.6)}
-.toast span{min-width:0;overflow-wrap:anywhere}
-.toast button{padding:4px 10px;font-size:11px;flex-shrink:0}
-.modal-backdrop{
-  position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);
-  display:flex;align-items:center;justify-content:center;padding:var(--s4);
-  opacity:0;pointer-events:none;transition:opacity 180ms var(--ease-out)
-}
-.modal-backdrop[data-open="true"]{opacity:1;pointer-events:auto}
-.modal{
-  width:100%;max-width:540px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;
-  background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-lg);
-  padding:var(--s5);opacity:0;transform:scale(0.96);
-  transition:transform 200ms var(--ease-out),opacity 160ms var(--ease-out)
-}
-.modal-backdrop[data-open="true"] .modal{opacity:1;transform:scale(1)}
-.modal h2{font-size:20px;margin:0 0 var(--s3);font-weight:400;letter-spacing:-0.02em}
-.modal-foot{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s4);flex-wrap:wrap}
-
-@media(max-width:960px){
-  .auth-stage{grid-template-columns:1fr;padding-top:var(--s3)}
-  .hero-visual{min-height:240px}
-  #heroCanvas{height:260px}
-  .bento-2{grid-template-columns:1fr}.creategrid{grid-template-columns:1fr 1fr}
-}
-@media(max-width:720px){
- .wrap{padding:var(--s4) var(--s3) calc(var(--s8) + 48px + env(safe-area-inset-bottom,0px))}
- table.min{display:block}table.min thead{display:none}table.min tbody{display:block;width:100%}
- table.min tr{display:block;border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:var(--s2);padding:var(--s3);background:var(--surface-2)}
- table.min td{display:flex;justify-content:space-between;gap:var(--s3);border:0;padding:4px 0;text-align:right}
- table.min td:first-child:not([data-l]){display:block;text-align:left;border-bottom:1px solid var(--border);padding-bottom:var(--s2);margin-bottom:var(--s2)}
- table.min td:last-child{display:flex;gap:var(--s2);margin-top:var(--s2);flex-wrap:wrap}
- table.min td:last-child button{flex:1}
- table.min td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:11px;font-weight:600;text-align:left;flex-shrink:0}
- .used-cell{flex:1;min-width:0;max-width:220px}
- .toast{left:var(--s3);right:var(--s3);max-width:none}.search-in{max-width:none;width:100%}
-}
-@media(max-width:520px){.creategrid{grid-template-columns:1fr}.creategrid button{width:100%}.row{grid-template-columns:1fr}.keybox{flex-direction:column}}
-@media(prefers-reduced-motion:reduce){
- button{transition:none}
- button:active{transform:none!important}
- .toast,.modal-backdrop,.modal{transition:opacity 120ms linear;transform:none!important}
-}
-@media(prefers-contrast:more){:root{--border:rgba(255,255,255,0.48);--border-strong:#FFF;--muted:#E4E4E7}button{border-width:2px}}
-</style></head><body>
+<link rel="stylesheet" href="/app.css">
+</head><body class="bg-void text-bone-white antialiased">
 <div id=announcer class=sr-only role=status aria-live=polite></div>
 
-<main id=login class=auth-shell>
-  <header class=auth-nav>
-    <a class=brand href="/admin">
-      <svg class=brand-tri viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG1 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,20 2,20" fill="none" stroke="url(#triG1)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12,8 17,18 7,18" fill="url(#triG1)" opacity="0.35"/></svg>
+<main id=login class="relative min-h-dvh flex flex-col bg-void overflow-hidden">
+  <header class="relative z-10 max-w-[1280px] w-full mx-auto px-24 py-24 flex items-center justify-between gap-18 flex-wrap">
+    <a class="inline-flex items-center gap-12 text-bone-white no-underline text-[16px] tracking-[-0.02em]" href="/admin">
+      <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG1 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,20 2,20" fill="none" stroke="url(#triG1)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12,8 17,18 7,18" fill="url(#triG1)" opacity="0.35"/></svg>
       <span>9rkeys</span>
     </a>
-    <nav class=auth-links aria-label="Admin links">
+    <nav class="flex items-center gap-24 flex-wrap" aria-label="Admin links">
       <span class=pill-live><i></i>Gateway online</span>
-      <a class="ghost-link amber" href="/portal">Open user portal →</a>
+      <a class="text-saffron-spark hover:text-bone-white no-underline text-[14px] font-semibold uppercase tracking-[0.025em] transition-colors" href="/portal">Open user portal →</a>
     </nav>
   </header>
 
-  <section class=auth-stage aria-labelledby=login-h>
-    <div class=hero-copy>
+  <section class="relative z-10 flex-1 max-w-[1280px] w-full mx-auto px-24 pt-24 pb-60 grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-36 items-center" aria-labelledby=login-h>
+    <div class="max-w-[520px] min-w-0">
       <p class=eyebrow>9rkeys · Admin Console</p>
-      <h1 id=login-h>Sign in to Admin Console</h1>
+      <h1 id=login-h class=hero-title-admin>Sign in to Admin Console</h1>
       <p class=hero-sub>Manage customer accounts, plan quotas, model ceilings, custom aliases, and live gateway logs.</p>
-      <a href="/auth/google/start" class="btn-link primary" style="width:100%;max-width:380px" onclick="document.cookie='gw_oauth_next=/admin;Path=/;Max-Age=600;SameSite=Lax'">Continue with Google Admin</a>
-      <p class=mut style="margin:10px 0 0">Google admin authority lasts 12 hours per sign-in.</p>
-      <div class=divider style="max-width:380px">or password</div>
-      <div style="max-width:380px">
+      <a href="/auth/google/start" class="btn-link primary w-full max-w-[380px]" onclick="document.cookie='gw_oauth_next=/admin;Path=/;Max-Age=600;SameSite=Lax'">Continue with Google Admin</a>
+      <p class="mut mt-12">Google admin authority lasts 12 hours per sign-in.</p>
+      <div class="divider max-w-[380px]">or password</div>
+      <div class="max-w-[380px]">
         <div class=row><div><label for=luser>Username</label><input id=luser autocomplete=username autocapitalize=none autocorrect=off placeholder="admin"></div></div>
         <div class=row><div><label for=lpass>Password</label><input id=lpass type=password autocomplete=current-password enterkeyhint=go placeholder="••••••••"></div></div>
-        <button id=lbtn class="btn-stable" style="width:100%" onclick="doLogin(this)">Sign in</button>
+        <button id=lbtn class="btn-stable w-full" onclick="doLogin(this)">Sign in</button>
       </div>
       <div id=lerr class=err role=alert></div>
-      <div class=auth-foot>
+      <div class="mt-24 flex items-center gap-12 flex-wrap text-[13px] text-ash-gray">
         <span>Customer account?</span>
-        <a href="/portal">Open user portal →</a>
+        <a class="text-saffron-spark no-underline font-semibold" href="/portal">Open user portal →</a>
       </div>
     </div>
-    <div class=hero-visual aria-hidden=true>
-      <canvas id=heroCanvas width=560 height=460></canvas>
+    <div class="relative min-h-[240px] lg:min-h-[420px] flex items-center justify-center" aria-hidden=true>
+      <canvas id=heroCanvas width=560 height=460 class="w-full max-w-[560px] h-[260px] lg:h-[460px] block"></canvas>
     </div>
   </section>
 </main>
 
 <div id=app class=hide>
   <header class=topbar>
-    <div class=topbar-in>
-      <div class=top-left>
-        <div class=brand>
-          <svg class=brand-tri viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG2 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,20 2,20" fill="none" stroke="url(#triG2)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12,8 17,18 7,18" fill="url(#triG2)" opacity="0.35"/></svg>
+    <div class="max-w-[1280px] mx-auto px-24 py-12 flex items-center justify-between gap-18 flex-wrap">
+      <div class="flex items-center gap-18 min-w-0">
+        <div class="inline-flex items-center gap-12 text-bone-white text-[16px] tracking-[-0.02em]">
+          <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG2 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,20 2,20" fill="none" stroke="url(#triG2)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12,8 17,18 7,18" fill="url(#triG2)" opacity="0.35"/></svg>
           <span>9rkeys</span>
         </div>
         <span class=pill-live><i></i>Admin</span>
-        <span id=meta class=top-meta>Loading…</span>
+        <span id=meta class="text-[12px] font-extralight text-ash-gray truncate">Loading…</span>
       </div>
-      <div class=top-actions>
-        <a href="/portal" style="text-decoration:none"><button type=button class=sm>Portal</button></a>
+      <div class="flex items-center gap-12 flex-wrap">
+        <a href="/portal" class="no-underline"><button type=button class=sm>Portal</button></a>
         <button id=refreshbtn class="sm btn-stable" onclick="load(this)">Refresh</button>
         <button class="sm btn-stable" onclick="logout(this)">Sign out</button>
       </div>
     </div>
-    <nav class=nav-tabs role=tablist aria-label="Console sections">
+    <nav class="flex gap-6 overflow-x-auto max-w-[1280px] mx-auto px-24 pb-12" role=tablist aria-label="Console sections">
       <button class=tab-btn role=tab aria-selected=true data-tab=all onclick="setTab('all',this)">All</button>
       <button class=tab-btn role=tab aria-selected=false data-tab=overview onclick="setTab('overview',this)">Overview</button>
       <button class=tab-btn role=tab aria-selected=false data-tab=accounts onclick="setTab('accounts',this)">Accounts <span id=tabPending></span></button>
@@ -342,23 +74,23 @@ tr:last-child td{border-bottom:0}
     </nav>
   </header>
 
-  <main class=wrap>
+  <main class="max-w-[1280px] mx-auto px-24 pt-30 pb-120">
     <div id=sec-overview data-sec=overview>
-      <div class=bento-kpis id=cards></div>
-      <div class=bento-2>
-        <section class=panel aria-labelledby=chart-h>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-18 mb-24" id=cards></div>
+      <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-24 mb-24">
+        <section class="panel mb-0" aria-labelledby=chart-h>
           <div class=panel-head><h2 id=chart-h class=panel-title>Tokens per day · 14d</h2></div>
           <div class=chart id=chart role=img aria-label="daily token usage, last 14 days"></div>
           <div class=chart-x id=chartx aria-hidden=true></div>
         </section>
-        <section class=panel aria-labelledby=risk-h>
+        <section class="panel mb-0" aria-labelledby=risk-h>
           <div class=panel-head><h2 id=risk-h class=panel-title>Closest to allowance</h2></div>
           <div class=risk-grid id=risk></div>
         </section>
       </div>
     </div>
 
-    <div id=sec-accounts data-sec=accounts style="margin-top:var(--s4)">
+    <div id=sec-accounts data-sec=accounts class=mt-24>
       <section id=pendingPanel class=panel aria-labelledby=pending-h>
         <div class=panel-head>
           <h2 id=pending-h class=panel-title>Pending approvals <span id=pendingBadge class="tag warn hide">0</span></h2>
@@ -468,7 +200,7 @@ tr:last-child td{border-bottom:0}
           </div>
         </div>
         <div id=newkey class="hide reveal">
-          <div style="font-size:12px;font-weight:700;color:var(--acc);margin-bottom:8px">Copy this key now — shown once, never stored</div>
+          <div class="text-[12px] font-semibold text-electric-iris mb-6">Copy this key now — shown once, never stored</div>
           <div class=keybox>
             <div class=code id=newkeyval></div>
             <button type=button id=copykeybtn class="primary btn-stable" onclick="copyText($('#newkeyval').textContent,this)">Copy key</button>
@@ -868,10 +600,10 @@ function renderPending(){
   $('#pendingPanel').classList.toggle('alert-border',list.length>0);
   if(!list.length){$('#pending').innerHTML='<p class=mut style="margin:0">No pending sign-ups.</p>';return}
   const activePlans=plansCache.filter(p=>p.active);
-  $('#pending').innerHTML=list.map(a=>`<div class=row style="align-items:end;border-bottom:1px solid var(--border);padding-bottom:var(--s3)">
+  $('#pending').innerHTML=list.map(a=>`<div class="row items-end border-b border-white/10 pb-18">
     <div><b>${esc(a.user.email)}</b><div class=mut>${esc(a.user.name||'')} · applied ${esc(dt(a.user.created_at))}</div></div>
     <div><label for="ap-${a.user.id}">Assign plan</label><select id="ap-${a.user.id}">${activePlans.length?activePlans.map(p=>`<option value="${p.id}">${esc(planLabel(p))}</option>`).join(''):'<option value="">(create an active plan first)</option>'}</select></div>
-    <div style="display:flex;gap:var(--s2)"><button class="primary sm" aria-label="Approve ${esc(a.user.email)}" onclick="approve('${a.user.id}',this)">Approve</button><button class="danger sm" aria-label="Reject ${esc(a.user.email)}" onclick="reject('${a.user.id}',this)">Reject</button></div>
+    <div class="flex gap-12"><button class="primary sm" aria-label="Approve ${esc(a.user.email)}" onclick="approve('${a.user.id}',this)">Approve</button><button class="danger sm" aria-label="Reject ${esc(a.user.email)}" onclick="reject('${a.user.id}',this)">Reject</button></div>
   </div>`).join('');
 }
 
@@ -959,7 +691,7 @@ async function approve(id,btn){
   openModal({
     title:'Approve account',
     triggerEl:btn,
-    bodyHtml:`<p class=mut style="margin:0 0 var(--s3)">Assign an active plan for <b>${esc(a?.user?.email||id)}</b>.</p>
+    bodyHtml:`<p class="mut mb-18">Assign an active plan for <b>${esc(a?.user?.email||id)}</b>.</p>
       <div><label for=mPlan>Plan</label><select id=mPlan>${activePlans.map(p=>`<option value="${p.id}">${esc(planLabel(p))}</option>`).join('')}</select></div>`,
     confirmLabel:'Approve',
     onConfirm:async()=>{
@@ -1014,7 +746,7 @@ function schedule(id,btn){
     title:'Schedule plan for next cycle',
     triggerEl:btn,
     confirmLabel:'Schedule plan',
-    bodyHtml:`<p class=mut style="margin:0 0 var(--s3)">Choose the plan that takes effect for <b>${esc(a?.user?.email||id)}</b> at the next cycle rollover.</p>
+    bodyHtml:`<p class="mut mb-18">Choose the plan that takes effect for <b>${esc(a?.user?.email||id)}</b> at the next cycle rollover.</p>
       <div><label for=mSched>Next plan</label><select id=mSched>${activePlans.map(p=>`<option value="${p.id}" ${a?.user?.next_plan_id===p.id||(!a?.user?.next_plan_id&&a?.plan?.id===p.id)?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</select></div>`,
     onConfirm:async()=>{
       try{await api('/admin/api/users/'+id+'/plan',{method:'POST',body:JSON.stringify({plan_id:$('#mSched').value})});closeModal();announce('Plan change scheduled for next cycle','ok');await load()}
@@ -1049,7 +781,7 @@ function editPlan(id,btn){
     title:`New plan version — ${p.name}`,
     triggerEl:btn,
     confirmLabel:'Save new version',
-    bodyHtml:`<p class=mut style="margin:0 0 var(--s3)">Running cycles keep their current snapshot; changes apply to new approvals and scheduled rollovers.</p>
+    bodyHtml:`<p class="mut mb-18">Running cycles keep their current snapshot; changes apply to new approvals and scheduled rollovers.</p>
       <div class=row>
         <div>
           <label for=epAllow>Monthly quota (M tokens) <span id=epAllowPrev class=mut>(= ${n(p.monthly_token_allowance)} tokens)</span></label>

@@ -851,6 +851,11 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-length": page.length });
       return res.end(page);
     }
+    if (p === "/app.css") {
+      const css = readFileSync(join(PUBLIC_DIR, "app.css"));
+      res.writeHead(200, { "content-type": "text/css; charset=utf-8", "content-length": css.length, "cache-control": "no-cache" });
+      return res.end(css);
+    }
 
     if (p.startsWith("/admin/api/")) {
       const authority = adminAuthority(req);
