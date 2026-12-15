@@ -1,4 +1,4 @@
-// Shared interactive 3D Glassmorphic Triangular Prism & scroll-reveal driver
+// Shared interactive scroll-morphing 3D Glassmorphic Triangular Prism & reveal driver
 (function () {
   function initReveals() {
     const els = [...document.querySelectorAll("[data-reveal]")];
@@ -19,50 +19,66 @@
   }
 
   function initPrism3D() {
-    const cv = document.getElementById("heroCanvas");
+    const deskCv = document.getElementById("heroCanvasDesk");
+    const heroCv = document.getElementById("heroCanvas");
     const amb = document.getElementById("ambientCanvas");
     const loginEl = document.getElementById("login");
-    if (!cv) return;
-    const ctx = cv.getContext("2d");
-    if (!ctx) return;
-    const actx = amb ? amb.getContext("2d") : null;
+    const secModels = document.getElementById("models");
+    const secQuotas = document.getElementById("quotas");
+    if (!deskCv && !heroCv) return;
+
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const coarse = matchMedia("(hover: none), (pointer: coarse)").matches;
+    const isDesktop = () => !!deskCv && window.innerWidth >= 1024;
+    const actx = amb ? amb.getContext("2d") : null;
 
-    function makePrism(rad, halfH, inv = false) {
+    // Static triangle topology (6 vertices, 5 faces, 9 edges) that morphs continuously:
+    // morph = 0 -> Triangular Prism | morph = 1 -> Sharp Tetrahedron Pyramid | morph = 2 -> Star Merkaba
+    const faces = [
+      { idx: [0, 2, 1] },
+      { idx: [3, 4, 5] },
+      { idx: [0, 1, 4, 3] },
+      { idx: [1, 2, 5, 4] },
+      { idx: [2, 0, 3, 5] },
+    ];
+    const edges = [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3], [0, 3], [1, 4], [2, 5]];
+
+    function buildMorphMesh(m, isCore) {
+      // Segment 0..1: Prism -> Tetrahedron Pyramid; Segment 1..2: Pyramid -> Inverted Star Dual Triangle
+      const t1 = Math.max(0, Math.min(1, m));
+      const t2 = Math.max(0, Math.min(1, m - 1));
+      const sc = isCore ? 0.46 : 1.0;
+
+      // Top cap radius shrinks 1.02 -> 0.04 at morph=1, then flares back to 1.15 inverted at morph=2
+      const rTop = (t2 > 0 ? 0.04 + t2 * 1.11 : 1.02 * (1 - t1 * 0.96)) * sc;
+      const rBot = (1.02 + t1 * 0.24 - t2 * 0.11) * sc;
+      const yTop = (-1.18 - t1 * 0.14 + t2 * 1.32) * sc;
+      const yBot = (1.18 + t1 * 0.06 - t2 * 1.32) * sc;
+      const twistTop = t2 * (Math.PI / 3) + (isCore ? Math.PI / 3 : 0);
+      const twistBot = isCore ? Math.PI / 3 : 0;
+
       const verts = [];
-      const s = inv ? -1 : 1;
-      for (const y of [-halfH, halfH]) {
-        for (let k = 0; k < 3; k++) {
-          const a = (k * Math.PI * 2) / 3 - Math.PI / 2 + (inv ? Math.PI / 3 : 0);
-          verts.push([Math.cos(a) * rad, y * s, Math.sin(a) * rad]);
-        }
+      for (let k = 0; k < 3; k++) {
+        const a = (k * Math.PI * 2) / 3 - Math.PI / 2 + twistTop;
+        verts.push([Math.cos(a) * rTop, yTop, Math.sin(a) * rTop]);
       }
-      const faces = [
-        { idx: [0, 2, 1] },
-        { idx: [3, 4, 5] },
-        { idx: [0, 1, 4, 3] },
-        { idx: [1, 2, 5, 4] },
-        { idx: [2, 0, 3, 5] },
-      ];
-      const edges = [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3], [0, 3], [1, 4], [2, 5]];
+      for (let k = 0; k < 3; k++) {
+        const a = (k * Math.PI * 2) / 3 - Math.PI / 2 + twistBot;
+        verts.push([Math.cos(a) * rBot, yBot, Math.sin(a) * rBot]);
+      }
       return { verts, faces, edges };
     }
 
-    const outerPrism = makePrism(1.02, 1.18, false);
-    const innerPrism = makePrism(0.46, 0.58, true);
-
     const motes = [];
     const moteCols = ["#8052ff", "#ffb829", "#28c4a4", "#38bdf8"];
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2;
+    for (let i = 0; i < 26; i++) {
       motes.push({
-        a,
+        a: (i / 26) * Math.PI * 2,
         rad: 1.38 + (i % 4) * 0.16,
-        y: Math.sin(i * 2.1) * 0.75,
-        tilt: ((i % 3) - 1) * 0.32,
-        sp: 0.0035 + (i % 5) * 0.0008,
-        r: 2.2 + (i % 3) * 1.1,
+        y: Math.sin(i * 2.1) * 0.72,
+        tilt: ((i % 3) - 1) * 0.34,
+        sp: 0.0045 + (i % 5) * 0.0009,
+        r: 2.3 + (i % 3) * 1.1,
         col: moteCols[i % moteCols.length],
       });
     }
@@ -76,9 +92,9 @@
         y: Math.random(),
         r: fg ? 11 + Math.random() * 14 : 2 + Math.random() * 3.2,
         rot: Math.random() * Math.PI * 2,
-        vr: (Math.random() - 0.5) * 0.005,
+        vr: (Math.random() - 0.5) * 0.006,
         ph: Math.random() * Math.PI * 2,
-        sp: 0.003 + Math.random() * 0.005,
+        sp: 0.004 + Math.random() * 0.006,
         col: ambCols[i % ambCols.length],
         op: fg ? 0.15 + Math.random() * 0.10 : 0.11 + Math.random() * 0.16,
         lw: fg ? 2.3 : 1.0,
@@ -107,17 +123,55 @@
       return [v[0] / l, v[1] / l, v[2] / l];
     };
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-    let ptrX = 0, ptrY = 0, rx = 0.42, ry = -0.46, lx = -0.4, ly = -0.35, t = 0, raf = 0;
+    let ptrX = 0, ptrY = 0, rx = 0.42, ry = -0.46, lx = -0.4, ly = -0.35;
+    let morph = 0, stageX = 0.72, stageY = 0.52, stageOp = 1, pulseBoost = 0, t = 0, raf = 0;
+
     if (!coarse && !reduce) {
       window.addEventListener("pointermove", (e) => {
         if (e.pointerType && e.pointerType !== "mouse") return;
         ptrX = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
         ptrY = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
       }, { passive: true });
+      window.addEventListener("pointerdown", (e) => {
+        if (e.target && e.target.closest && e.target.closest("a,button,input,select")) return;
+        pulseBoost = 1;
+      }, { passive: true });
     }
 
-    function sizeHiDPI() {
+    function targetScrollState() {
+      if (!isDesktop() || !secModels || !secQuotas) {
+        return { morph: 0, xFrac: 0.5, yFrac: 0.5, op: 1 };
+      }
+      const vh = Math.max(1, innerHeight);
+      const y = window.scrollY || 0;
+      const mTop = secModels.offsetTop + secModels.offsetHeight * 0.5 - vh * 0.5;
+      const qTop = secQuotas.offsetTop + secQuotas.offsetHeight * 0.5 - vh * 0.5;
+      const p1 = mTop > 0 ? clamp01(y / mTop) : 0;
+      const p2 = qTop > mTop ? clamp01((y - mTop) / (qTop - mTop)) : 0;
+      const fadeOut = qTop > 0 ? clamp01(1 - Math.max(0, y - qTop) / (vh * 0.65)) : 1;
+
+      if (p2 <= 0) {
+        // Transition Hero (right 0.72) -> Models (left 0.27), morph 0 -> 1
+        const e = p1 * p1 * (3 - 2 * p1);
+        return { morph: e, xFrac: 0.72 - e * 0.45, yFrac: 0.52 - Math.sin(e * Math.PI) * 0.04, op: 1 };
+      }
+      // Transition Models (left 0.27) -> Quotas (right 0.73), morph 1 -> 2
+      const e2 = p2 * p2 * (3 - 2 * p2);
+      return {
+        morph: 1 + e2,
+        xFrac: 0.27 + e2 * 0.46,
+        yFrac: 0.52 - e2 * 0.03,
+        op: 0.35 + fadeOut * 0.65,
+      };
+    }
+
+    function getActiveCanvas() {
+      const cv = isDesktop() ? deskCv : heroCv;
+      if (!cv) return null;
+      const ctx = cv.getContext("2d");
+      if (!ctx) return null;
       const rect = cv.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(300, Math.round((rect.width || 680) * dpr));
@@ -129,7 +183,7 @@
         const ah = Math.round(innerHeight * adpr);
         if (amb.width !== aw || amb.height !== ah) { amb.width = aw; amb.height = ah; }
       }
-      return dpr;
+      return { cv, ctx, w, h, dpr };
     }
 
     function projectMesh(mesh, mRx, mRy, mRz, cx, cy, scale, fov, yOff) {
@@ -141,7 +195,7 @@
       return { rv, pv };
     }
 
-    function drawMeshFaces(mesh, rv, pv, L, isCore, cx, cy) {
+    function drawMeshFaces(ctx, mesh, rv, pv, L, isCore, cx, cy) {
       const sorted = mesh.faces.map((f) => {
         const vs = f.idx.map((i) => rv[i]);
         const pvs = f.idx.map((i) => pv[i]);
@@ -165,15 +219,15 @@
         const x1 = pvs[Math.min(2, pvs.length - 1)][0], y1 = pvs[Math.min(2, pvs.length - 1)][1];
         const g = ctx.createLinearGradient(x0, y0, x1, y1);
         if (isCore) {
-          g.addColorStop(0, `rgba(128,82,255,${(0.14 + ndotl * 0.28).toFixed(3)})`);
-          g.addColorStop(0.55, `rgba(40,196,164,${(0.08 + fresnel * 0.18).toFixed(3)})`);
-          g.addColorStop(1, `rgba(255,184,41,${(0.10 + ndotl * 0.22).toFixed(3)})`);
+          g.addColorStop(0, `rgba(128,82,255,${(0.16 + ndotl * 0.28).toFixed(3)})`);
+          g.addColorStop(0.55, `rgba(40,196,164,${(0.09 + fresnel * 0.20).toFixed(3)})`);
+          g.addColorStop(1, `rgba(255,184,41,${(0.12 + ndotl * 0.24).toFixed(3)})`);
         } else {
-          const alphaBase = facing > 0 ? 0.055 : 0.025;
-          const spec = Math.pow(ndotl, 3) * 0.24;
-          g.addColorStop(0, `rgba(128,82,255,${(alphaBase + fresnel * 0.16).toFixed(3)})`);
+          const alphaBase = facing > 0 ? 0.065 : 0.03;
+          const spec = Math.pow(ndotl, 3) * (0.24 + pulseBoost * 0.18);
+          g.addColorStop(0, `rgba(128,82,255,${(alphaBase + fresnel * 0.18).toFixed(3)})`);
           g.addColorStop(0.5, `rgba(255,255,255,${(0.02 + spec).toFixed(3)})`);
-          g.addColorStop(1, `rgba(21,132,110,${(alphaBase + ndotl * 0.12).toFixed(3)})`);
+          g.addColorStop(1, `rgba(21,132,110,${(alphaBase + ndotl * 0.14).toFixed(3)})`);
         }
         ctx.fillStyle = g;
         ctx.fill();
@@ -182,7 +236,7 @@
           ctx.save();
           ctx.clip();
           const sg = ctx.createLinearGradient(cx - 120, cy - 140, cx + 140, cy + 140);
-          const sOp = ((ndotl - 0.42) * 0.34).toFixed(3);
+          const sOp = ((ndotl - 0.42) * 0.36).toFixed(3);
           sg.addColorStop(0, "rgba(255,255,255,0)");
           sg.addColorStop(0.46, `rgba(255,255,255,${sOp})`);
           sg.addColorStop(0.54, "rgba(255,255,255,0)");
@@ -193,7 +247,7 @@
       }
     }
 
-    function drawMeshEdges(mesh, pv, isCore) {
+    function drawMeshEdges(ctx, mesh, pv, isCore) {
       ctx.save();
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
@@ -202,18 +256,18 @@
         const front = (a[2] + b[2]) * 0.5 > 0;
         const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]);
         if (isCore) {
-          g.addColorStop(0, "rgba(255,184,41,0.55)");
-          g.addColorStop(1, "rgba(128,82,255,0.55)");
-          ctx.lineWidth = 1.05;
+          g.addColorStop(0, "rgba(255,184,41,0.62)");
+          g.addColorStop(1, "rgba(128,82,255,0.62)");
+          ctx.lineWidth = 1.1;
           ctx.shadowBlur = 0;
         } else {
-          const op = front ? 0.88 : 0.26;
+          const op = front ? 0.92 : 0.28;
           g.addColorStop(0, `rgba(255,255,255,${op})`);
           g.addColorStop(0.5, `rgba(128,82,255,${op})`);
           g.addColorStop(1, `rgba(40,196,164,${op})`);
-          ctx.lineWidth = front ? 1.6 : 0.95;
-          ctx.shadowColor = front ? "rgba(128,82,255,0.65)" : "transparent";
-          ctx.shadowBlur = front ? 12 : 0;
+          ctx.lineWidth = front ? 1.65 : 0.95;
+          ctx.shadowColor = front ? "rgba(128,82,255,0.72)" : "transparent";
+          ctx.shadowBlur = front ? 14 + pulseBoost * 10 : 0;
         }
         ctx.strokeStyle = g;
         ctx.beginPath();
@@ -224,15 +278,15 @@
       ctx.restore();
     }
 
-    function drawRefraction(cx, cy, scale, tiltX, tiltY) {
+    function drawRefraction(ctx, cx, cy, scale, tiltX, tiltY) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      const inX = cx - scale * 2.2, inY = cy - scale * 0.75 - tiltX * scale * 0.6;
-      const hitX = cx - scale * 0.32, hitY = cy - scale * 0.05;
+      const inX = cx - scale * 2.2, inY = cy - scale * 0.72 - tiltX * scale * 0.55;
+      const hitX = cx - scale * 0.30, hitY = cy - scale * 0.04;
       const ig = ctx.createLinearGradient(inX, inY, hitX, hitY);
       ig.addColorStop(0, "rgba(255,255,255,0)");
-      ig.addColorStop(0.8, "rgba(255,255,255,0.22)");
-      ig.addColorStop(1, "rgba(255,255,255,0.48)");
+      ig.addColorStop(0.78, "rgba(255,255,255,0.22)");
+      ig.addColorStop(1, `rgba(255,255,255,${(0.46 + pulseBoost * 0.35).toFixed(3)})`);
       ctx.strokeStyle = ig;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -240,21 +294,31 @@
       ctx.lineTo(hitX, hitY);
       ctx.stroke();
 
+      // Travelling light photon along incident ray
+      if (!reduce) {
+        const u = (t * 0.018) % 1;
+        const px = inX + (hitX - inX) * u, py = inY + (hitY - inY) * u;
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath();
+        ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       const spectrum = [
-        { col: "255,184,41", ang: 0.18, a: 0.22, w: 16 },
-        { col: "40,196,164", ang: 0.28, a: 0.18, w: 18 },
-        { col: "56,189,248", ang: 0.38, a: 0.17, w: 16 },
-        { col: "128,82,255", ang: 0.49, a: 0.24, w: 22 },
+        { col: "255,184,41", ang: 0.16, a: 0.24, w: 15 },
+        { col: "40,196,164", ang: 0.27, a: 0.20, w: 17 },
+        { col: "56,189,248", ang: 0.38, a: 0.18, w: 16 },
+        { col: "128,82,255", ang: 0.49, a: 0.26, w: 22 },
       ];
       const exX = cx + scale * 0.24, exY = cy + scale * 0.04;
       const spread = 0.85 + Math.abs(tiltY) * 0.55;
-      for (const band of spectrum) {
+      spectrum.forEach((band, bi) => {
         const ang = (band.ang + tiltX * 0.22) * spread;
         const len = scale * 2.35;
         const tx = exX + Math.cos(ang) * len, ty = exY + Math.sin(ang) * len;
         const bg = ctx.createLinearGradient(exX, exY, tx, ty);
-        bg.addColorStop(0, `rgba(${band.col},${band.a})`);
-        bg.addColorStop(0.55, `rgba(${band.col},${(band.a * 0.42).toFixed(3)})`);
+        bg.addColorStop(0, `rgba(${band.col},${(band.a + pulseBoost * 0.2).toFixed(3)})`);
+        bg.addColorStop(0.55, `rgba(${band.col},${(band.a * 0.44).toFixed(3)})`);
         bg.addColorStop(1, `rgba(${band.col},0)`);
         ctx.strokeStyle = bg;
         ctx.lineWidth = band.w * (scale / 140);
@@ -262,8 +326,51 @@
         ctx.moveTo(exX, exY);
         ctx.lineTo(tx, ty);
         ctx.stroke();
-      }
+
+        // Chromatic pulse photon travelling outward along refracted ray
+        if (!reduce) {
+          const pu = (t * 0.015 + bi * 0.24) % 1;
+          ctx.fillStyle = `rgba(${band.col},${(0.85 * (1 - pu)).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(exX + (tx - exX) * pu, exY + (ty - exY) * pu, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
       ctx.restore();
+    }
+
+    function drawSatellites(ctx, cx, cy, scale, m, dpr) {
+      // Satellite orbiting 3D triangles unfurl cleanly during #models & #quotas scroll morph
+      const expand = clamp01(1 - Math.abs(m - 1.15) * 0.85);
+      const ringAlpha = clamp01(m - 1.15);
+      if (expand > 0.03) {
+        const sats = [
+          { col: "#ffb829", ang: t * 0.008, rad: 1.52 * expand },
+          { col: "#8052ff", ang: t * 0.008 + (Math.PI * 2) / 3, rad: 1.52 * expand },
+          { col: "#28c4a4", ang: t * 0.008 + (Math.PI * 4) / 3, rad: 1.52 * expand },
+        ];
+        ctx.save();
+        for (const s of sats) {
+          const p3 = rotVec([Math.cos(s.ang) * s.rad, Math.sin(s.ang * 2) * 0.35, Math.sin(s.ang) * s.rad], rx * 0.5, ry * 0.35, 0);
+          const p = 4.5 / (4.5 - p3[2]);
+          const sx = cx + p3[0] * scale * p, sy = cy + p3[1] * scale * p;
+          ctx.globalAlpha = expand * 0.28;
+          ctx.strokeStyle = s.col;
+          ctx.lineWidth = 1.1 * dpr;
+          ctx.setLineDash([4 * dpr, 5 * dpr]);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          tri(ctx, sx, sy, 16 * dpr * p * expand, s.ang * 1.8, s.col, expand * 0.88, 1.5 * dpr);
+        }
+        ctx.restore();
+      }
+      if (ringAlpha > 0.04 && !reduce) {
+        const pulse = (t * 0.012) % 1;
+        tri(ctx, cx, cy, scale * (0.9 + pulse * 0.95), -ry * 0.5, "#8052ff", ringAlpha * (1 - pulse) * 0.45, 1.3 * dpr);
+      }
     }
 
     function tri(c, x, y, r, ang, col, op, lw) {
@@ -285,40 +392,54 @@
     }
 
     function draw() {
-      const dpr = sizeHiDPI();
-      const w = cv.width, h = cv.height;
-      const cx = w * 0.5, cy = h * 0.5;
-      const scale = Math.min(w, h) * 0.24;
-      const floatY = reduce ? 0 : Math.sin(t * 0.022) * 0.075;
+      const active = getActiveCanvas();
+      if (!active) return;
+      const { ctx, w, h, dpr } = active;
+      const targ = targetScrollState();
+      morph += (targ.morph - morph) * (reduce ? 1 : 0.08);
+      stageX += (targ.xFrac - stageX) * (reduce ? 1 : 0.08);
+      stageY += (targ.yFrac - stageY) * (reduce ? 1 : 0.08);
+      stageOp += (targ.op - stageOp) * (reduce ? 1 : 0.1);
+      pulseBoost *= 0.93;
 
-      const idleRx = 0.40 + (reduce ? 0 : Math.sin(t * 0.013) * 0.11);
-      const idleRy = -0.46 + (reduce ? 0 : t * 0.0055);
+      const cx = w * stageX, cy = h * stageY;
+      const baseDim = isDesktop() ? Math.min(w * 0.42, h * 0.62) : Math.min(w, h);
+      const scale = baseDim * 0.24;
+      const floatY = reduce ? 0 : Math.sin(t * 0.024) * 0.075;
+
+      const idleRx = 0.40 + (reduce ? 0 : Math.sin(t * 0.014) * 0.12);
+      const idleRy = -0.46 + (reduce ? 0 : t * (0.0065 + pulseBoost * 0.025)) + morph * 0.65;
       const targRx = coarse || reduce ? idleRx : idleRx + ptrY * 0.48;
       const targRy = coarse || reduce ? idleRy : idleRy + ptrX * 0.85;
-      rx += (targRx - rx) * (reduce ? 1 : 0.065);
-      ry += (targRy - ry) * (reduce ? 1 : 0.065);
+      rx += (targRx - rx) * (reduce ? 1 : 0.07);
+      ry += (targRy - ry) * (reduce ? 1 : 0.07);
       lx += (-0.45 + ptrX * 0.75 - lx) * (reduce ? 1 : 0.08);
       ly += (-0.38 + ptrY * 0.65 - ly) * (reduce ? 1 : 0.08);
       const L = norm([lx, ly, 0.88]);
 
       ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.globalAlpha = stageOp;
 
-      const aura = ctx.createRadialGradient(cx, cy, scale * 0.1, cx, cy, scale * 2.2);
-      aura.addColorStop(0, "rgba(128,82,255,0.16)");
+      const aura = ctx.createRadialGradient(cx, cy, scale * 0.1, cx, cy, scale * 2.25);
+      aura.addColorStop(0, `rgba(128,82,255,${(0.17 + pulseBoost * 0.12).toFixed(3)})`);
       aura.addColorStop(0.5, "rgba(21,132,110,0.06)");
       aura.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = aura;
       ctx.fillRect(0, 0, w, h);
 
-      drawRefraction(cx, cy, scale, rx - 0.4, ry + 0.46);
+      drawRefraction(ctx, cx, cy, scale, rx - 0.4, ry + 0.46);
 
-      const out = projectMesh(outerPrism, rx, ry, -0.16, cx, cy, scale, 4.5, floatY);
-      const core = projectMesh(innerPrism, -rx * 0.85, ry * 1.25 + 0.6, 0.22, cx, cy, scale, 4.5, floatY);
+      const outerMesh = buildMorphMesh(morph, false);
+      const innerMesh = buildMorphMesh(morph, true);
+      const out = projectMesh(outerMesh, rx, ry, -0.16 + morph * 0.12, cx, cy, scale, 4.5, floatY);
+      const core = projectMesh(innerMesh, -rx * 0.85, ry * 1.25 + 0.6, 0.22, cx, cy, scale, 4.5, floatY);
 
-      drawMeshFaces(innerPrism, core.rv, core.pv, L, true, cx, cy);
-      drawMeshEdges(innerPrism, core.pv, true);
-      drawMeshFaces(outerPrism, out.rv, out.pv, L, false, cx, cy);
-      drawMeshEdges(outerPrism, out.pv, false);
+      drawMeshFaces(ctx, innerMesh, core.rv, core.pv, L, true, cx, cy);
+      drawMeshEdges(ctx, innerMesh, core.pv, true);
+      drawMeshFaces(ctx, outerMesh, out.rv, out.pv, L, false, cx, cy);
+      drawMeshEdges(ctx, outerMesh, out.pv, false);
+      drawSatellites(ctx, cx, cy + floatY * scale, scale, morph, dpr);
 
       for (const m of motes) {
         const ang = m.a + t * m.sp * (reduce ? 0 : 1);
@@ -327,6 +448,8 @@
         const sx = cx + mp[0] * scale * p, sy = cy + (mp[1] + floatY) * scale * p;
         tri(ctx, sx, sy, m.r * dpr * p, ang * 1.6, m.col, mp[2] > 0 ? 0.72 : 0.24, 1.1 * dpr);
       }
+
+      ctx.restore();
 
       if (actx && amb) {
         actx.clearRect(0, 0, amb.width, amb.height);

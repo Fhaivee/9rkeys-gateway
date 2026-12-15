@@ -13,8 +13,11 @@
 
 <main id=login class="relative min-h-dvh flex flex-col bg-void overflow-x-hidden">
   <canvas id=ambientCanvas class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden=true></canvas>
+  <div id=prismStage class="hidden lg:block lg:fixed lg:inset-0 pointer-events-none z-[1]" aria-hidden=true>
+    <canvas id=heroCanvasDesk class="w-full h-full block"></canvas>
+  </div>
 
-  <header class="relative z-10 max-w-[1280px] w-full mx-auto px-24 py-24 flex items-center justify-between gap-18 flex-wrap">
+  <header class="relative z-20 max-w-[1280px] w-full mx-auto px-24 py-24 flex items-center justify-between gap-18 flex-wrap">
     <a class="inline-flex items-center gap-12 text-bone-white no-underline text-[15px] tracking-[-0.02em]" href="/">
       <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG1 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,12 12,22 2,12" fill="url(#triG1)" opacity="0.25"/><polygon points="12,2 22,19 2,19" fill="none" stroke="url(#triG1)" stroke-width="2" stroke-linejoin="round"/><polygon points="12,7 17,17 7,17" fill="url(#triG1)" opacity="0.65"/></svg>
       <span>9rkeys</span>
@@ -22,8 +25,8 @@
     <nav class="flex items-center gap-24 flex-wrap" aria-label="Primary navigation">
       <a class=nav-ghost href="#models">Models</a>
       <a class=nav-ghost href="#quotas">Quotas</a>
-      <a class=nav-ghost href="/admin">Admin</a>
-      <a href="/auth/google/start" class="btn-link primary sm" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Request access</a>
+      <a class=nav-ghost href="https://fhaive.online" target=_blank rel="noopener noreferrer">fhaive.online</a>
+      <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="btn-link primary sm">Request access</a>
     </nav>
   </header>
 
@@ -34,27 +37,25 @@
       <p class="hero-sub hero-support-1">Use your Google account to create API keys, inspect model access, and track your monthly token allowance.</p>
       <div class="flex items-center gap-18 flex-wrap mb-18 hero-support-2">
         <a href="/auth/google/start" class="btn-link primary" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Sign in or sign up with Google</a>
+        <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="nav-ghost text-saffron-spark">Request access →</a>
       </div>
-      <p class="text-[13px] font-extralight text-ash-gray m-0 hero-support-3">New accounts start as <b class="text-bone-white font-normal">pending</b> until approved by an administrator.</p>
+      <p class="text-[13px] font-extralight text-ash-gray m-0 hero-support-3">New accounts start as <b class="text-bone-white font-normal">pending</b> until approved. Don't have an invite yet? Visit <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="text-saffron-spark hover:text-bone-white no-underline font-normal">fhaive.online</a>.</p>
       <div id=lerr class=err role=alert></div>
     </div>
-    <div class="hero-prism relative min-h-[320px] lg:min-h-[540px] flex items-center justify-center" aria-hidden=true>
-      <canvas id=heroCanvas width=680 height=560 class="w-full max-w-[680px] h-[340px] lg:h-[560px] block"></canvas>
+    <div class="hero-prism relative min-h-[300px] lg:min-h-[540px] flex items-center justify-center" aria-hidden=true>
+      <canvas id=heroCanvas width=680 height=560 class="lg:hidden w-full max-w-[680px] h-[320px] block"></canvas>
     </div>
   </section>
 
   <section id=models data-reveal class="relative z-10 max-w-[1280px] w-full mx-auto px-24 py-96 grid grid-cols-1 lg:grid-cols-2 gap-60 items-center" aria-labelledby=sec-models-h>
-    <div class="flex items-center justify-center order-2 lg:order-1" aria-hidden=true>
-      <svg viewBox="0 0 360 280" class="w-full max-w-[360px] block">
+    <div class="flex items-center justify-center order-2 lg:order-1 min-h-[240px] lg:min-h-[380px]" aria-hidden=true>
+      <svg viewBox="0 0 360 280" class="lg:hidden w-full max-w-[320px] block">
         <g fill="none" stroke-width="1.3">
           <polygon points="180,28 214,88 146,88" stroke="#ffb829" opacity="0.9"/>
           <polygon points="92,138 132,206 52,206" stroke="#8052ff" opacity="0.9"/>
           <polygon points="268,138 308,206 228,206" stroke="#15846e" opacity="0.95"/>
           <polygon points="180,96 244,210 116,210" stroke="#ffffff" opacity="0.35" stroke-dasharray="3 4"/>
           <polygon points="180,142 198,174 162,174" stroke="#ffb829" opacity="0.7"/>
-          <polygon points="136,72 148,92 124,92" stroke="#28c4a4" opacity="0.75"/>
-          <polygon points="242,84 252,102 232,102" stroke="#8052ff" opacity="0.75"/>
-          <polygon points="180,224 190,242 170,242" stroke="#ffffff" opacity="0.5"/>
         </g>
       </svg>
     </div>
@@ -70,7 +71,10 @@
       <p class=eyebrow>Shared per-cycle allowance</p>
       <h2 id=sec-quotas-h class=section-title>One monthly allowance across every key.</h2>
       <p class="text-[18px] font-extralight leading-[1.5] text-silver-mist mb-24">Mint separate keys for Cursor, CLI tools, or scripts while tracking usage atomically under one rolling cycle—complete with real-time streaming token metering and instant revocation.</p>
-      <a href="/auth/google/start" class="text-saffron-spark hover:text-bone-white no-underline text-[14px] font-semibold uppercase tracking-[0.025em]" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Sign in with Google →</a>
+      <div class="flex items-center gap-24 flex-wrap">
+        <a href="/auth/google/start" class="text-saffron-spark hover:text-bone-white no-underline text-[14px] font-semibold uppercase tracking-[0.025em]" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Sign in with Google →</a>
+        <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="nav-ghost">Request access at fhaive.online →</a>
+      </div>
     </div>
     <div class="grid grid-cols-2 gap-36 max-w-[460px]">
       <div>
@@ -95,8 +99,8 @@
   <footer data-reveal class="relative z-10 max-w-[1280px] w-full mx-auto px-24 py-60 flex items-center justify-between gap-18 flex-wrap text-[13px] text-ash-gray">
     <span>9rkeys gateway</span>
     <div class="flex items-center gap-12 flex-wrap">
-      <span>Administrator?</span>
-      <a class="text-saffron-spark hover:text-bone-white no-underline font-semibold" href="/admin">Open the admin dashboard →</a>
+      <span>Need workspace access?</span>
+      <a class="text-saffron-spark hover:text-bone-white no-underline font-semibold" href="https://fhaive.online" target=_blank rel="noopener noreferrer">fhaive.online →</a>
     </div>
   </footer>
 </main>
@@ -328,7 +332,7 @@ async function load(btn,{throwOnErr=false}={}){
       stp.className='panel hide';
       if(u.is_admin){
         const planNote=u.status==='active'?'':' Your customer plan status is <b>'+esc(u.status)+'</b>; a customer plan is not required for admin access.';
-        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Administrator access</h2><a href="/admin" style="text-decoration:none"><button type=button class="primary sm">Open admin console →</button></a></div><p class=mut style="margin:0">Your Google account has administrator privileges for this gateway.${planNote}</p>`;
+        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Administrator access</h2><a href="/admin" style="text-decoration:none"><button type=button class="primary sm">Open the admin dashboard →</button></a></div><p class=mut style="margin:0">Your Google account has administrator privileges for this gateway.${planNote}</p>`;
         stp.className='panel status-admin';
       } else if(u.status!=='active'){
         const msg={pending:'Your account is waiting for admin approval.',suspended:'Your account is suspended.',rejected:'Your account was rejected.',expired:'Your account has expired.'}[u.status]||('Account status: '+u.status);
