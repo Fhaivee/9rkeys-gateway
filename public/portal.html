@@ -37,13 +37,35 @@
     <div class="max-w-[540px] min-w-0">
       <h1 id=login-h class="hero-title hero-lead max-w-[9.8ch]">Masuk atau bikin akun dulu</h1>
       <p class="eyebrow hero-support-1">My AI Guah · MAG. Rapiin semua AI key lo.</p>
-      <p class="hero-sub hero-support-1">Pakai akun Google buat bikin API key, cek model yang kebuka, dan pantau jatah token bulanan lo.</p>
+      <p class="hero-sub hero-support-1">Masuk lewat Google atau daftar pakai username &amp; password buat bikin API key, cek model yang kebuka, dan pantau jatah token bulanan lo.</p>
       <div class="flex items-center gap-18 flex-wrap mb-18 hero-support-2">
         <a href="/auth/google/start" class="btn-link primary" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Masuk / Daftar via Google</a>
         <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="nav-ghost text-saffron-spark">Minta akses →</a>
       </div>
-      <p class="text-[13px] font-extralight text-ash-gray m-0 hero-support-3">Akun baru statusnya masih <b class="text-bone-white font-normal">pending</b> sampai di-ACC admin. Belum punya akses? Cek <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="text-saffron-spark hover:text-bone-white no-underline font-normal">fhaive.online</a>.</p>
-      <div id=lerr class=err role=alert></div>
+      <div class="hero-support-3" style="max-width:400px">
+        <div class=divider>atau pakai username &amp; password</div>
+        <div class="flex gap-6 mb-12" role=tablist aria-label="Mode akun">
+          <button type=button id=tabAuthLogin class=tab-btn role=tab aria-selected=true onclick="setAuthTab('login')">Masuk</button>
+          <button type=button id=tabAuthReg class=tab-btn role=tab aria-selected=false onclick="setAuthTab('register')">Daftar baru</button>
+        </div>
+        <form id=uLoginForm onsubmit="event.preventDefault();doUserLogin($('#uLoginBtn'))">
+          <div class=row style="grid-template-columns:1fr">
+            <div><label for=uLoginName>Username</label><input id=uLoginName autocomplete=username autocapitalize=none autocorrect=off placeholder="username_lo"></div>
+            <div><label for=uLoginPass>Password</label><input id=uLoginPass type=password autocomplete=current-password enterkeyhint=go placeholder="••••••••"></div>
+          </div>
+          <button id=uLoginBtn type=submit class="btn-stable w-full">Masuk pakai akun</button>
+        </form>
+        <form id=uRegForm class=hide onsubmit="event.preventDefault();doUserRegister($('#uRegBtn'))">
+          <div class=row style="grid-template-columns:1fr">
+            <div><label for=uRegName>Username</label><input id=uRegName autocomplete=username autocapitalize=none autocorrect=off placeholder="huruf kecil, angka, titik, _ atau -"></div>
+            <div><label for=uRegDisplay>Nama tampilan (opsional)</label><input id=uRegDisplay autocomplete=name placeholder="Nama lo biar gampang dikenali"></div>
+            <div><label for=uRegPass>Password</label><input id=uRegPass type=password autocomplete=new-password enterkeyhint=go placeholder="Minimal 8 karakter"></div>
+          </div>
+          <button id=uRegBtn type=submit class="primary btn-stable w-full">Daftar &amp; tunggu ACC</button>
+        </form>
+        <p class="text-[13px] font-extralight text-ash-gray m-0 mt-12">Akun baru statusnya masih <b class="text-bone-white font-normal">pending</b> sampai di-ACC admin. Belum punya akses? Cek <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="text-saffron-spark hover:text-bone-white no-underline font-normal">fhaive.online</a>.</p>
+        <div id=lerr class=err role=alert></div>
+      </div>
     </div>
     <div class="hero-prism relative min-h-[300px] lg:min-h-[540px] flex items-center justify-center" aria-hidden=true>
       <canvas id=heroCanvas width=680 height=560 class="lg:hidden w-full max-w-[680px] h-[320px] block"></canvas>
@@ -487,7 +509,46 @@ function revoke(id,btn){
 }
 async function logout(btn){
   await withBusy(btn,'Keluar…',async()=>{
-    await api('/api/logout',{method:'POST'}).catch(()=>{});showLogin();
+    await api('/api/logout',{method:'POST'}).catch(()=>{});
+    if($('#uLoginPass'))$('#uLoginPass').value='';
+    if($('#uRegPass'))$('#uRegPass').value='';
+    showLogin();
+  });
+}
+function setAuthTab(mode){
+  const isReg=mode==='register';
+  $('#tabAuthLogin').setAttribute('aria-selected',String(!isReg));
+  $('#tabAuthReg').setAttribute('aria-selected',String(isReg));
+  $('#uLoginForm').classList.toggle('hide',isReg);
+  $('#uRegForm').classList.toggle('hide',!isReg);
+  $('#lerr').textContent='';
+}
+async function doUserLogin(btn){
+  $('#lerr').textContent='';
+  const username=$('#uLoginName').value.trim(), password=$('#uLoginPass').value;
+  if(!username||!password){$('#lerr').textContent='Isi username sama password dulu ya.';return}
+  await withBusy(btn,'Masuk…',async()=>{
+    try{
+      const r=await fetch('/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.error||'Login gagal.');
+      $('#uLoginPass').value='';
+      await load(null,{throwOnErr:true});
+    }catch(e){$('#lerr').textContent=e.message}
+  });
+}
+async function doUserRegister(btn){
+  $('#lerr').textContent='';
+  const username=$('#uRegName').value.trim(), name=$('#uRegDisplay').value.trim(), password=$('#uRegPass').value;
+  if(!username||!password){$('#lerr').textContent='Username sama password wajib diisi.';return}
+  await withBusy(btn,'Daftarin…',async()=>{
+    try{
+      const r=await fetch('/auth/register',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,name:name||null,password})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.error||'Pendaftaran gagal.');
+      $('#uRegPass').value='';
+      await load(null,{throwOnErr:true});
+    }catch(e){$('#lerr').textContent=e.message}
   });
 }
 

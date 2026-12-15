@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS request_log (
 CREATE TABLE IF NOT EXISTS users (
   id                 TEXT PRIMARY KEY,
   google_sub         TEXT UNIQUE,
+  username           TEXT,
+  password_hash      TEXT,
   email              TEXT NOT NULL COLLATE NOCASE UNIQUE,
   email_verified     INTEGER NOT NULL DEFAULT 0,
   name               TEXT,

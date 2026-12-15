@@ -351,4 +351,68 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
   assert.equal(passMe.json.user.email, "owner@example.com");
   assert.equal(passMe.json.has_admin_session, true);
   assert.equal((await request(base, "/admin/api/session", { jar: passAdmin.jar })).status, 200);
+
+  // ── username/password registration & login (without Google) ───────────────
+  assert.equal((await request(base, "/auth/register", {
+    method: "POST", body: { username: "bad@user", password: "password123" },
+  })).status, 400);
+  assert.equal((await request(base, "/auth/register", {
+    method: "POST", body: { username: "okuser", password: "short" },
+  })).status, 400);
+
+  const regJar = new Jar();
+  const reg = await request(base, "/auth/register", {
+    method: "POST", jar: regJar,
+    body: { username: "fhai.local", name: "Fhai Local", password: "secret-password-99" },
+  });
+  assert.equal(reg.status, 201, reg.text);
+  assert.equal(reg.json.user.username, "fhai.local");
+  assert.equal(reg.json.user.status, "pending");
+  assert.equal(reg.json.user.is_admin, false);
+  assert.equal(reg.json.user.auth_type, "password");
+  assert.ok(regJar.cookies.has("gw_user"));
+
+  // Duplicate username (case-insensitive) is rejected.
+  assert.equal((await request(base, "/auth/register", {
+    method: "POST", body: { username: "FHAI.LOCAL", password: "secret-password-99" },
+  })).status, 409);
+
+  // Pending password account sees /api/me, cannot access admin or mint keys yet.
+  const regMe = await request(base, "/api/me", { jar: regJar });
+  assert.equal(regMe.status, 200);
+  assert.equal(regMe.json.user.status, "pending");
+  assert.equal((await request(base, "/admin/api/session", { jar: regJar })).status, 401);
+  assert.equal((await request(base, "/api/keys", {
+    method: "POST", jar: regJar, headers: { "x-csrf-token": regMe.json.csrf }, body: { name: "nope" },
+  })).status, 403);
+
+  // Wrong credentials fail cleanly; valid login works after logout.
+  assert.equal((await request(base, "/auth/login", {
+    method: "POST", body: { username: "fhai.local", password: "wrong-password" },
+  })).status, 401);
+  assert.equal((await request(base, "/auth/login", {
+    method: "POST", body: { username: "unknown-user", password: "secret-password-99" },
+  })).status, 401);
+
+  const loginJar = new Jar();
+  const pwLogin = await request(base, "/auth/login", {
+    method: "POST", jar: loginJar,
+    body: { username: "FHAI.LOCAL", password: "secret-password-99" },
+  });
+  assert.equal(pwLogin.status, 200, pwLogin.text);
+  assert.ok(loginJar.cookies.has("gw_user"));
+
+  // Admin approves the password user, then the user can mint API keys.
+  const apLocal = await request(base, `/admin/api/users/${reg.json.user.id}/approve`, {
+    method: "POST", jar: passAdmin.jar, headers: { "x-csrf-token": passAdmin.csrf },
+    body: { plan_id: planId },
+  });
+  assert.equal(apLocal.status, 200, apLocal.text);
+  const activeMe = await request(base, "/api/me", { jar: loginJar });
+  assert.equal(activeMe.json.user.status, "active");
+  const localKey = await request(base, "/api/keys", {
+    method: "POST", jar: loginJar, headers: { "x-csrf-token": activeMe.json.csrf },
+    body: { name: "local-key" },
+  });
+  assert.equal(localKey.status, 201, localKey.text);
 });

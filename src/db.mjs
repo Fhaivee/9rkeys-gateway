@@ -60,6 +60,9 @@ function migrate() {
     addColumn("request_log", "user_id", "user_id TEXT");
     addColumn("request_log", "cycle_id", "cycle_id TEXT");
     addColumn("request_log", "estimated", "estimated INTEGER NOT NULL DEFAULT 0");
+    addColumn("users", "username", "TEXT");
+    addColumn("users", "password_hash", "TEXT");
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username COLLATE NOCASE) WHERE username IS NOT NULL");
     db.exec("CREATE INDEX IF NOT EXISTS idx_keys_user ON api_keys(user_id, created_at DESC)");
     db.exec("CREATE INDEX IF NOT EXISTS idx_log_user ON request_log(user_id, ts DESC)");
     db.prepare("INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?,?)")
@@ -184,9 +187,43 @@ export const modelsArray = (row) => parseModelsJson(row?.allowed_models);
 export const getUserById = (id) => q("SELECT * FROM users WHERE id = ?").get(id);
 export const getUserBySub = (sub) => q("SELECT * FROM users WHERE google_sub = ?").get(sub);
 export const getUserByEmail = (email) => q("SELECT * FROM users WHERE email = ?").get(email);
+export const getUserByUsername = (username) => q("SELECT * FROM users WHERE username = ? COLLATE NOCASE").get(username);
 export const listUsers = (status = null) => status
   ? q("SELECT * FROM users WHERE status = ? ORDER BY created_at DESC").all(status)
   : q("SELECT * FROM users ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC").all();
+
+const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
+
+export function normalizeUsername(raw) {
+  const clean = String(raw || "").trim().toLowerCase();
+  if (!USERNAME_RE.test(clean)) {
+    throw Object.assign(
+      new Error("Username harus 3-32 karakter (huruf kecil, angka, titik, _ atau -)."),
+      { status: 400 },
+    );
+  }
+  return clean;
+}
+
+export function createPasswordUser({ username, passwordHash, name = null, now = new Date().toISOString() }) {
+  const clean = normalizeUsername(username);
+  if (!passwordHash || typeof passwordHash !== "string") {
+    throw Object.assign(new Error("Password hash required."), { status: 400 });
+  }
+  const cleanName = name ? String(name).trim().slice(0, 80) : null;
+  return transaction(() => {
+    if (getUserByUsername(clean) || getUserByEmail(clean)) {
+      throw Object.assign(new Error("Username ini udah dipake."), { status: 409 });
+    }
+    const id = randomUUID();
+    q(`INSERT INTO users
+        (id,google_sub,username,password_hash,email,email_verified,name,picture,status,is_admin,created_at,updated_at,cycle_timezone)
+        VALUES (?,NULL,?,?,?,0,?,NULL,'pending',0,?,?,?)`)
+      .run(id, clean, passwordHash, clean, cleanName || clean, now, now,
+        process.env.CYCLE_TIMEZONE || "Asia/Jakarta");
+    return getUserById(id);
+  });
+}
 
 export function upsertGoogleUser({ sub, email, emailVerified, name, picture, now = new Date().toISOString() }) {
   const existing = getUserBySub(sub);

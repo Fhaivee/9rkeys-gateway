@@ -17,7 +17,8 @@ import {
   getKeyByHash, getKeyById, listKeys, listUserKeys, insertKey, updateKey,
   deleteKey, revokeUserKey, usageFor, periodKey, recentLogs, dailySeries,
   allowedSet, modelsArray, pruneLog, pruneOAuthTransactions,
-  getUserById, listUsers, setUserStatus, upsertGoogleUser,
+  getUserById, getUserByUsername, listUsers, setUserStatus, upsertGoogleUser,
+  normalizeUsername, createPasswordUser,
   getPlan, listPlans, createPlan, updatePlan,
   approveUser, ensureCurrentCycle, schedulePlan, changePlanNow, listUserCycles, getLatestCycle, listPlanHistory,
   createSession, getSession, revokeSession, hashToken,
@@ -92,6 +93,7 @@ const ADMIN_LOGIN_RPM = safeInt("ADMIN_LOGIN_RPM", 10);
 const DEFAULT_RPM = safeInt("DEFAULT_RPM", 60);
 const TRUSTED_PROXIES = parseTrustedProxies();
 const loginWindows = new WindowCounter({ maxEntries: 5000 });
+const DUMMY_USER_HASH_PROMISE = auth.hashPassword("dummy-timing-guard-password");
 const SUPPORTED_MODEL_ROUTES = new Set([
   "/v1/chat/completions", "/v1/completions", "/v1/responses", "/v1/embeddings",
 ]);
@@ -243,7 +245,9 @@ const safeKey = (k) => ({
   allowed_models: modelsArray(k), user_id: k.user_id ?? null,
 });
 const safeUser = (u) => ({
-  id: u.id, email: u.email, name: u.name, picture: u.picture, status: u.status,
+  id: u.id, email: u.email, username: u.username ?? null, name: u.name, picture: u.picture,
+  auth_type: u.google_sub ? "google" : (u.password_hash ? "password" : "unknown"),
+  status: u.status,
   is_admin: !!u.is_admin,
   created_at: u.created_at, approved_at: u.approved_at, anchor_at: u.anchor_at,
   anchor_day: u.anchor_day, cycle_timezone: u.cycle_timezone,
@@ -832,6 +836,49 @@ const server = createServer(async (req, res) => {
       }
       res.setHeader("set-cookie", [...auth.clearCookie(), auth.clearAdminUserCookie(), auth.clearUserCookie()]);
       res.writeHead(302, { location: "/admin" }); return res.end();
+    }
+
+    if (p === "/auth/register" && req.method === "POST") {
+      if (!auth.sameOrigin(req)) return json(res, 403, { error: "cross-site request blocked" });
+      const ip = clientIp(req, TRUSTED_PROXIES);
+      const rl = loginWindows.hit(`register:${ip}`, ADMIN_LOGIN_RPM);
+      if (!rl.ok) {
+        return json(res, 429, { error: "Terlalu banyak percobaan daftar, tunggu bentar ya." },
+          { "retry-after": String(rl.retryAfter), "x-ratelimit-limit": String(ADMIN_LOGIN_RPM) });
+      }
+      const body = await readJson(req);
+      const username = normalizeUsername(body.username);
+      const password = typeof body.password === "string" ? body.password : "";
+      if (password.length < 8 || password.length > 200) {
+        return json(res, 400, { error: "Password harus 8 sampai 200 karakter." });
+      }
+      const passwordHash = await auth.hashPassword(password);
+      const user = createPasswordUser({ username, passwordHash, name: body.name ?? null });
+      const sess = createSession(user.id);
+      res.setHeader("set-cookie", auth.userCookie(sess.token));
+      return json(res, 201, { ok: true, user: safeUser(user), csrf: sess.csrf });
+    }
+
+    if (p === "/auth/login" && req.method === "POST") {
+      if (!auth.sameOrigin(req)) return json(res, 403, { error: "cross-site request blocked" });
+      const ip = clientIp(req, TRUSTED_PROXIES);
+      const rl = loginWindows.hit(`userlogin:${ip}`, ADMIN_LOGIN_RPM);
+      if (!rl.ok) {
+        return json(res, 429, { error: "Terlalu banyak percobaan login, tunggu bentar ya." },
+          { "retry-after": String(rl.retryAfter), "x-ratelimit-limit": String(ADMIN_LOGIN_RPM) });
+      }
+      const body = await readJson(req);
+      const username = String(body.username || "").trim().toLowerCase();
+      const password = typeof body.password === "string" ? body.password : "";
+      const user = username ? getUserByUsername(username) : null;
+      const dummyHash = await DUMMY_USER_HASH_PROMISE;
+      const verified = await auth.verifyPassword(password, user?.password_hash || dummyHash);
+      if (!user || !user.password_hash || !verified) {
+        return json(res, 401, { error: "Username atau password salah." });
+      }
+      const sess = createSession(user.id);
+      res.setHeader("set-cookie", auth.userCookie(sess.token));
+      return json(res, 200, { ok: true, user: safeUser(user), csrf: sess.csrf });
     }
 
     if (p === "/auth/google/start" && req.method === "GET") {
