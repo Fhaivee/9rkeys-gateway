@@ -115,8 +115,7 @@
           <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG2 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,20 2,20" fill="none" stroke="url(#triG2)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12,8 17,18 7,18" fill="url(#triG2)" opacity="0.35"/></svg>
           <span>9rkeys portal</span>
         </div>
-        <span class=pill-live><i></i>Gateway live</span>
-        <span id=statusPill class="tag on">active</span>
+        <span id=statusPill class="pill-live"><i></i><span>active</span></span>
         <span id=meta class="text-[12px] font-extralight text-ash-gray truncate max-w-[340px]">Loading…</span>
       </div>
       <div class="flex items-center gap-12 flex-wrap">
@@ -357,8 +356,8 @@ async function load(btn,{throwOnErr=false}={}){
         ? `${me.plan?.name||'Active'} plan · ${activeKeys} active key${activeKeys===1?'':'s'} · ${modelCount} models · ${c.rpm??'unlimited'} RPM`
         : `${u.status} account · ${activeKeys} key${activeKeys===1?'':'s'} configured`;
       const sp=$('#statusPill');
-      sp.textContent=u.status;
-      sp.className='tag '+(u.status==='active'?'on':u.status==='pending'?'warn':'off');
+      sp.innerHTML=u.status==='active'?'<i></i><span>active</span>':esc(u.status);
+      sp.className=u.status==='active'?'pill-live':'tag '+(u.status==='pending'?'warn':'off');
       $('#adminlink').classList.toggle('hide', !u.is_admin);
       const stp=$('#statuspanel');
       stp.className='panel hide';
