@@ -288,7 +288,7 @@ function hideToast(){
   t.setAttribute('aria-hidden','true');
 }
 
-let csrf='', models=[], upstreamModels=[], aliasesCache=[], usersCache=[], plansCache=[], keysCache=[], logsCache=[], logFilter='all', activeTab='all', armed=new Map(), defaultRpm=60;
+let csrf='', models=[], masterModels=[], upstreamModels=[], aliasesCache=[], usersCache=[], plansCache=[], keysCache=[], logsCache=[], logFilter='all', activeTab='all', armed=new Map(), defaultRpm=60;
 
 const mToTokens = (elOrRaw, allowBlank = false) => {
   const isEl = elOrRaw && typeof elOrRaw === 'object' && 'value' in elOrRaw;
@@ -442,7 +442,8 @@ async function load(btn){
       const [o,m,ks,us,ps]=await Promise.all([
         api('/admin/api/overview'),api('/admin/api/meta'),api('/admin/api/keys'),api('/admin/api/users'),api('/admin/api/plans')
       ]);
-      models=(m.selectable_models&&m.selectable_models.length)?m.selectable_models:(m.master_allowed||[]);
+      masterModels=m.master_allowed||[];
+      models=(m.selectable_models&&m.selectable_models.length)?m.selectable_models:masterModels;
       upstreamModels=m.upstream_models||[];
       aliasesCache=m.aliases||[];
       defaultRpm=m.default_rpm||60;
@@ -483,7 +484,8 @@ async function refreshModels(btn){
   await withBusy(btn,'Syncing…',async()=>{
     try{
       const m=await api('/admin/api/meta?refresh=1');
-      models=(m.selectable_models&&m.selectable_models.length)?m.selectable_models:(m.master_allowed||[]);
+      masterModels=m.master_allowed||[];
+      models=(m.selectable_models&&m.selectable_models.length)?m.selectable_models:masterModels;
       upstreamModels=m.upstream_models||[];
       aliasesCache=m.aliases||[];
       defaultRpm=m.default_rpm||60;
@@ -506,7 +508,10 @@ async function refreshModels(btn){
 }
 function aliasTargetList(){
   const aliasSet=new Set((aliasesCache||[]).map(a=>a.alias));
-  return [...new Set([...(upstreamModels||[]),...(models||[])])].filter(m=>!aliasSet.has(m)).sort();
+  const pool=masterModels.length
+    ? masterModels
+    : [...new Set([...(upstreamModels||[]),...(models||[])])];
+  return [...new Set(pool)].filter(m=>!aliasSet.has(m)).sort();
 }
 function aliasTargetOptionsHtml(selected){
   const opts=aliasTargetList();
