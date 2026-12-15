@@ -42,6 +42,13 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
   assert.equal(portal.status, 200);
   const adminPage = await request(base, "/admin");
   assert.equal(adminPage.status, 200);
+  for (const [label, html] of [["portal.html", portal.text], ["index.html", adminPage.text]]) {
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    assert.ok(scripts.length > 0, `${label} should include inline script`);
+    for (const m of scripts) {
+      assert.doesNotThrow(() => new Function(m[1]), `${label} inline script must parse cleanly`);
+    }
+  }
   assert.match(adminPage.text, /href="\/auth\/google\/start"[^>]*>[^<]*Google/i,
     "admin login must offer direct Google reauthentication");
   for (const copy of [

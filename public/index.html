@@ -664,7 +664,7 @@ function renderPending(){
     <div><b>${esc(a.user.email)}</b> ${b}<div class=mut>${esc(a.user.name&&a.user.name!==a.user.email?a.user.name+' · ':'')}daftar ${esc(dt(a.user.created_at))}</div></div>
     <div><label for="ap-${a.user.id}">Pilih paket</label><select id="ap-${a.user.id}">${activePlans.length?activePlans.map(p=>`<option value="${p.id}">${esc(planLabel(p))}</option>`).join(''):'<option value="">(bikin paket aktif dulu)</option>'}</select></div>
     <div class="flex gap-12"><button class="primary sm" aria-label="ACC ${esc(a.user.email)}" onclick="approve('${a.user.id}',this)">ACC</button><button class="danger sm" aria-label="Tolak ${esc(a.user.email)}" onclick="reject('${a.user.id}',this)">Tolak</button></div>
-  </div>`).join('');
+  </div>`}).join('');
 }
 
 function renderUsers(){
