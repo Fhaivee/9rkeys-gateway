@@ -77,8 +77,8 @@ const secureSuffix = () =>
 export const sessionCookie = (token) =>
   `${ADMIN_COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(TTL_MS / 1000)}${secureSuffix()}`;
 export const clearCookie = () => [
-  `${ADMIN_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
-  `${LEGACY_ADMIN_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
+  `${ADMIN_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureSuffix()}`,
+  `${LEGACY_ADMIN_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureSuffix()}`,
 ];
 
 export async function checkAdminLogin(user, pass) {
@@ -104,11 +104,11 @@ export function parseCookies(header) {
 export const userCookie = (token, maxAgeSeconds = 7 * 24 * 3600) =>
   `${USER_COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSeconds}${secureSuffix()}`;
 export const clearUserCookie = () =>
-  `${USER_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+  `${USER_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureSuffix()}`;
 export const oauthTxCookie = (token) =>
   `${OAUTH_COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/auth/google; Max-Age=600${secureSuffix()}`;
 export const clearOauthTxCookie = () =>
-  `${OAUTH_COOKIE}=; HttpOnly; SameSite=Lax; Path=/auth/google; Max-Age=0`;
+  `${OAUTH_COOKIE}=; HttpOnly; SameSite=Lax; Path=/auth/google; Max-Age=0${secureSuffix()}`;
 
 export const userTokenFrom = (req) => parseCookies(req.headers.cookie)[USER_COOKIE] || null;
 export const oauthTxFrom = (req) => parseCookies(req.headers.cookie)[OAUTH_COOKIE] || null;

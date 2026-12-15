@@ -86,8 +86,9 @@
     }
 
     const ambCols = ["#8052ff", "#ffb829", "#15846e", "#28c4a4", "#38bdf8"];
+    const ambCount = coarse ? 14 : 30;
     const ambPts = [];
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < ambCount; i++) {
       const fg = i < 4;
       ambPts.push({
         x: Math.random(),
@@ -176,9 +177,9 @@
     function getActiveCanvas() {
       const loginVisible = !loginEl || !loginEl.classList.contains("hide");
       const cv = loginVisible ? (isDesktop() ? deskCv : heroCv) : dashCv;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 1.5);
       if (amb) {
-        const adpr = Math.min(dpr, 1.5);
+        const adpr = Math.min(dpr, 1.25);
         const aw = Math.round(innerWidth * adpr);
         const ah = Math.round(innerHeight * adpr);
         if (amb.width !== aw || amb.height !== ah) { amb.width = aw; amb.height = ah; }
@@ -268,21 +269,31 @@
           g.addColorStop(0, "rgba(255,184,41,0.62)");
           g.addColorStop(1, "rgba(128,82,255,0.62)");
           ctx.lineWidth = 1.1;
-          ctx.shadowBlur = 0;
+          ctx.strokeStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(a[0], a[1]);
+          ctx.lineTo(b[0], b[1]);
+          ctx.stroke();
         } else {
           const op = front ? 0.92 : 0.28;
           g.addColorStop(0, `rgba(255,255,255,${op})`);
           g.addColorStop(0.5, `rgba(128,82,255,${op})`);
           g.addColorStop(1, `rgba(40,196,164,${op})`);
+          if (front) {
+            ctx.strokeStyle = `rgba(128,82,255,${(0.18 + pulseBoost * 0.16).toFixed(3)})`;
+            ctx.lineWidth = 5.4 + pulseBoost * 3.5;
+            ctx.beginPath();
+            ctx.moveTo(a[0], a[1]);
+            ctx.lineTo(b[0], b[1]);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = g;
           ctx.lineWidth = front ? 1.65 : 0.95;
-          ctx.shadowColor = front ? "rgba(128,82,255,0.72)" : "transparent";
-          ctx.shadowBlur = front ? 14 + pulseBoost * 10 : 0;
+          ctx.beginPath();
+          ctx.moveTo(a[0], a[1]);
+          ctx.lineTo(b[0], b[1]);
+          ctx.stroke();
         }
-        ctx.strokeStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(a[0], a[1]);
-        ctx.lineTo(b[0], b[1]);
-        ctx.stroke();
       }
       ctx.restore();
     }
@@ -400,11 +411,12 @@
       c.restore();
     }
 
-    function draw() {
+    let lastTs = performance.now();
+    function draw(dtStep = 1) {
       const active = getActiveCanvas();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 1.5);
       const loginVisible = !loginEl || !loginEl.classList.contains("hide");
-      pulseBoost *= 0.93;
+      pulseBoost *= Math.pow(0.93, dtStep);
 
       if (active) {
         const { ctx, w, h, isDash } = active;
@@ -476,28 +488,30 @@
           tri(actx, p.x * amb.width + dx, p.y * amb.height + dy, p.r * dpr * 0.65, p.rot + t * p.vr, p.col, p.op * ambDim, p.lw);
         }
       }
-      t += 1;
+      t += dtStep;
     }
 
-    function tick() {
+    function tick(now) {
       const loginVisible = !loginEl || !loginEl.classList.contains("hide");
       const appVisible = appEl && !appEl.classList.contains("hide");
       if (document.hidden || (!loginVisible && !appVisible)) {
         raf = 0;
         return;
       }
-      draw();
+      const dtStep = Math.min(2.5, Math.max(0.4, (now - lastTs) / 16.667));
+      lastTs = now;
+      draw(dtStep);
       raf = requestAnimationFrame(tick);
     }
 
-    draw();
+    draw(1);
     if (!reduce) {
-      raf = requestAnimationFrame(tick);
+      raf = requestAnimationFrame((now) => { lastTs = now; tick(now); });
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && !raf) raf = requestAnimationFrame(tick);
+        if (!document.hidden && !raf) { lastTs = performance.now(); raf = requestAnimationFrame(tick); }
       });
       const obs = new MutationObserver(() => {
-        if (!raf) raf = requestAnimationFrame(tick);
+        if (!raf) { lastTs = performance.now(); raf = requestAnimationFrame(tick); }
       });
       if (loginEl) obs.observe(loginEl, { attributes: true, attributeFilter: ["class"] });
       if (appEl) obs.observe(appEl, { attributes: true, attributeFilter: ["class"] });

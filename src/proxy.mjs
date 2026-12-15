@@ -16,16 +16,6 @@ const UPSTREAM = process.env.UPSTREAM_URL || "http://127.0.0.1:20128";
 const MASTER_KEY = process.env.NINE_ROUTER_KEY || "";
 const TIMEOUT_MS = Number(process.env.UPSTREAM_TIMEOUT_MS || 300_000);
 
-const estimateTokens = (body) => {
-  try {
-    const j = typeof body === "string" ? JSON.parse(body) : body;
-    const parts = [];
-    if (typeof j.prompt === "string") parts.push(j.prompt);
-    for (const m of j.messages || []) parts.push(typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? ""));
-    return Math.max(1, Math.ceil(parts.join(" ").length / 4));
-  } catch { return 1; }
-};
-
 // In-flight quota reservations keyed by the accounting owner (legacy key id or
 // user+cycle for tenant keys). Synchronous check-and-reserve is what prevents
 // N concurrent requests from all passing against the same stored total.
@@ -37,23 +27,32 @@ export const release = (owner, n) => {
   if (left > 0) inflight.set(owner, left); else inflight.delete(owner);
 };
 
-export function buildUpstreamRequest(req, bodyBuf) {
-  let body = {};
-  try { body = JSON.parse(bodyBuf.toString("utf8")); } catch { /* passthrough */ }
-  if (body && typeof body === "object" && Array.isArray(body.messages)) {
-    if (body.stream === true) {
-      body.stream_options = { ...(body.stream_options || {}), include_usage: true };
+export function buildUpstreamRequest(req, bodyBuf, parsedBody = null, upstreamPath = null) {
+  let body = parsedBody;
+  let needsSerialize = false;
+  if (!body || typeof body !== "object") {
+    body = {};
+    try { body = JSON.parse(bodyBuf.toString("utf8")); } catch { /* passthrough */ }
+  }
+  if (body && typeof body === "object" && Array.isArray(body.messages) && body.stream === true) {
+    if (!body.stream_options?.include_usage) {
+      body = { ...body, stream_options: { ...(body.stream_options || {}), include_usage: true } };
+      needsSerialize = true;
     }
   }
+  const targetPath = upstreamPath || req.url;
+  const serialized = (req.method === "GET" || req.method === "HEAD")
+    ? undefined
+    : (needsSerialize || !bodyBuf?.length ? JSON.stringify(body) : bodyBuf);
   return {
-    url: UPSTREAM.replace(/\/$/, "") + req.url,
+    url: UPSTREAM.replace(/\/$/, "") + targetPath,
     init: {
       method: req.method,
       headers: {
         "content-type": "application/json",
         authorization: `Bearer ${MASTER_KEY}`,
       },
-      body: req.method === "GET" || req.method === "HEAD" ? undefined : JSON.stringify(body),
+      body: serialized,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     },
     parsed: body,
@@ -101,10 +100,10 @@ const hasTokenUsage = (u) => {
 export async function proxyRequest(req, res, gate, bodyBuf) {
   const started = Date.now();
   const key = gate.key;
-  const { url, init, parsed } = buildUpstreamRequest(req, bodyBuf);
+  const { url, init, parsed } = buildUpstreamRequest(req, bodyBuf, gate.parsedBody, gate.upstreamPath);
   const isStream = parsed?.stream === true;
   const model = parsed?.model ?? null;
-  const reservedInput = estimateTokens(parsed ?? {});
+  const reservedInput = Math.max(1, gate.inputTokens || 1);
   const extraTake = Math.max(0, reservedInput - (gate.tpsPreTaken || 0));
   const preTps = buckets.take(key.id, key.tps, extraTake);
   const tpsReserved = (gate.tpsPreTaken || 0) + extraTake;

@@ -105,8 +105,3 @@ export function cycleAt(anchorAt, now = new Date(), timezone = "Asia/Jakarta") {
   const { start, end } = cycleRange(anchorAt, index, timezone);
   return { index, start, end, now: new Date(now) };
 }
-
-export function nextResetAfter(anchorAt, now = new Date(), timezone = "Asia/Jakarta") {
-  const c = cycleAt(anchorAt, now, timezone);
-  return c ? c.end : null;
-}

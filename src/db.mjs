@@ -101,8 +101,6 @@ export const listKeys = () => q("SELECT * FROM api_keys ORDER BY created_at DESC
 export const getKeyById = (id) => q("SELECT * FROM api_keys WHERE id = ?").get(id);
 export const listUserKeys = (userId) =>
   q("SELECT * FROM api_keys WHERE user_id = ? ORDER BY created_at DESC").all(userId);
-export const getOwnedKey = (id, userId) =>
-  q("SELECT * FROM api_keys WHERE id = ? AND user_id = ?").get(id, userId);
 export const insertKey = (k) => q(`
   INSERT INTO api_keys (id,name,key_hash,key_prefix,active,created_at,expires_at,quota_tokens,quota_period,tps,rpm,allowed_models,note,user_id)
   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
@@ -116,8 +114,6 @@ export const updateKey = (id, f) => q(`
 export const revokeUserKey = (id, userId) =>
   q("UPDATE api_keys SET active=0 WHERE id=? AND user_id=?").run(id, userId);
 export const deleteKey = (id) => q("DELETE FROM api_keys WHERE id = ?").run(id);
-export const deleteUserKey = (id, userId) =>
-  q("DELETE FROM api_keys WHERE id=? AND user_id=?").run(id, userId);
 
 // ── usage ───────────────────────────────────────────────────────────────────
 export const periodKey = (period, now = new Date()) => {

@@ -181,21 +181,54 @@ test("model aliases, live upstream meta options, and whitelist enforcement", asy
 
   // TPS single-deduct: admit() takes 1 token and reports tpsPreTaken=1 so proxyRequest()
   // only takes the remaining (reservedInput - 1) instead of double-deducting 1 + reservedInput.
+  const { estimateRequest } = await import("../src/estimate.mjs");
+  const tpsBody = {
+    model: "model-a", max_tokens: 16,
+    messages: [{ role: "system", content: "ok" }, { role: "user", content: "a".repeat(77) }],
+  };
+  const expectedInputEst = estimateRequest(tpsBody, "/v1/chat/completions").inputTokens;
+  const tpsLimit = expectedInputEst + 5;
   const tpsKey = await a.post("/admin/api/keys", {
     name: "tps-single-deduct", quota_tokens: 100000, quota_period: "lifetime",
-    tps: 25, allowed_models: ["model-a"],
+    tps: tpsLimit, allowed_models: ["model-a"],
   });
   assert.equal(tpsKey.status, 201, tpsKey.text);
   const tpsRes = await request(base, "/v1/chat/completions", {
     method: "POST",
     headers: { authorization: `Bearer ${tpsKey.json.key}` },
-    // system("ok") + " " + 77 chars = 80 chars -> estimateTokens = ceil(80 / 4) = 20 tokens -> 25 - 20 = 5 remaining
-    body: {
-      model: "model-a", max_tokens: 16,
-      messages: [{ role: "system", content: "ok" }, { role: "user", content: "a".repeat(77) }],
-    },
+    body: tpsBody,
   });
   assert.equal(tpsRes.status, 200, tpsRes.text);
   const tpsRem = Number(tpsRes.headers.get("x-ratelimit-remaining"));
-  assert.ok(Number.isFinite(tpsRem) && tpsRem >= 5, `expected x-ratelimit-remaining >= 5 (no double-deduct), got ${tpsRem}`);
+  assert.equal(tpsRem, 5, `expected exact remaining 5 (single deduct of ${expectedInputEst} from ${tpsLimit}), got ${tpsRem}`);
+
+  // Security & static ETag caching checks:
+  // 1. Raw encoded path traversal under /v1/* is rejected before upstream fetch (even when HTTP clients don't normalize)
+  const http = await import("node:http");
+  const baseUrl = new URL(base);
+  const rawReq = (opts) => new Promise((resolve, reject) => {
+    const rq = http.request({ host: baseUrl.hostname, port: baseUrl.port, ...opts }, (rs) => {
+      rs.resume();
+      rs.on("end", () => resolve(rs.statusCode));
+    });
+    rq.on("error", reject);
+    rq.end();
+  });
+  const travStatus = await rawReq({
+    path: "/v1/chat/%2e%2e/settings",
+    headers: { authorization: `Bearer ${keyA.json.key}` },
+  });
+  assert.equal(travStatus, 400);
+
+  // 2. Malformed Host header must not throw / crash the HTTP server
+  const badHostStatus = await rawReq({ path: "/health", headers: { Host: "bad host:abc" } });
+  assert.equal(badHostStatus, 200);
+
+  // 3. Static asset ETag supports 304 Not Modified
+  const css1 = await fetch(`${base}/app.css`);
+  assert.equal(css1.status, 200);
+  const etag = css1.headers.get("etag");
+  assert.ok(etag, "app.css must return an ETag");
+  const css2 = await fetch(`${base}/app.css`, { headers: { "if-none-match": etag } });
+  assert.equal(css2.status, 304);
 });

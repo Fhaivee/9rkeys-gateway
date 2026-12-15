@@ -8,7 +8,7 @@
 // Customer: /api/*      (opaque Google session cookie)
 
 import { createServer } from "node:http";
-import { readFileSync, mkdirSync } from "node:fs";
+import { readFileSync, statSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
@@ -40,16 +40,37 @@ const PUBLIC_DIR = join(HERE, "..", "public");
 const INJECT_SYSTEM = (process.env.INJECT_SYSTEM_PROMPT || "on").toLowerCase() !== "off";
 const MINIMAL_SYSTEM_PROMPT = process.env.MINIMAL_SYSTEM_PROMPT || "You are a helpful assistant.";
 
-function ensureSystemMessage(bodyBuf) {
-  if (!INJECT_SYSTEM || !bodyBuf?.length) return bodyBuf;
-  let j;
-  try { j = JSON.parse(bodyBuf.toString("utf8")); } catch { return bodyBuf; }
-  if (!j || typeof j !== "object") return bodyBuf;
-  const msgs = Array.isArray(j.messages) ? j.messages : null;
-  if (!msgs) return bodyBuf;
-  if (msgs.some((m) => m && (m.role === "system" || m.role === "developer"))) return bodyBuf;
-  j.messages = [{ role: "system", content: MINIMAL_SYSTEM_PROMPT }, ...msgs];
-  return Buffer.from(JSON.stringify(j), "utf8");
+function injectSystemMessage(parsed) {
+  if (!INJECT_SYSTEM || !parsed || typeof parsed !== "object") return { obj: parsed, changed: false };
+  const msgs = Array.isArray(parsed.messages) ? parsed.messages : null;
+  if (!msgs || msgs.some((m) => m && (m.role === "system" || m.role === "developer"))) {
+    return { obj: parsed, changed: false };
+  }
+  return {
+    obj: { ...parsed, messages: [{ role: "system", content: MINIMAL_SYSTEM_PROMPT }, ...msgs] },
+    changed: true,
+  };
+}
+
+const staticCache = new Map();
+function serveStatic(req, res, file, contentType, cacheControl = "no-cache") {
+  const path = join(PUBLIC_DIR, file);
+  let st;
+  try { st = statSync(path); } catch { return json(res, 404, { error: "not found" }); }
+  const cached = staticCache.get(file);
+  let entry = cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size ? cached : null;
+  if (!entry) {
+    const body = readFileSync(path);
+    entry = { body, mtimeMs: st.mtimeMs, size: st.size, etag: `W/"${st.size}-${Math.trunc(st.mtimeMs)}"` };
+    staticCache.set(file, entry);
+  }
+  const baseHeaders = { "content-type": contentType, etag: entry.etag, "cache-control": cacheControl };
+  if (req.headers["if-none-match"] === entry.etag) {
+    res.writeHead(304, baseHeaders);
+    return res.end();
+  }
+  res.writeHead(200, { ...baseHeaders, "content-length": entry.body.length });
+  return res.end(entry.body);
 }
 
 const MASTER_ALLOWED = new Set(
@@ -78,6 +99,7 @@ const SUPPORTED_MODEL_ROUTES = new Set([
 const avgCost = new Map();
 const learnCost = (owner, total) => {
   if (!total) return;
+  if (!avgCost.has(owner) && avgCost.size >= 10_000) avgCost.delete(avgCost.keys().next().value);
   const prev = avgCost.get(owner) || 0;
   avgCost.set(owner, prev ? Math.round(prev * 0.7 + total * 0.3) : total);
 };
@@ -747,10 +769,14 @@ function redirect(res, location, cookies = []) {
 
 // ── routing ─────────────────────────────────────────────────────────────────
 const server = createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-  const p = url.pathname;
-
   try {
+    let url;
+    try {
+      url = new URL(req.url || "/", "http://localhost");
+    } catch {
+      return json(res, 400, { error: "invalid request URI" });
+    }
+    const p = url.pathname;
     if (p === "/admin/login" && req.method === "POST") {
       const ip = clientIp(req, TRUSTED_PROXIES);
       const rl = loginWindows.hit(`login:${ip}`, ADMIN_LOGIN_RPM);
@@ -841,26 +867,10 @@ const server = createServer(async (req, res) => {
       }
     }
 
-    if (p === "/admin" || p === "/admin/") {
-      const page = readFileSync(join(PUBLIC_DIR, "index.html"));
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-length": page.length });
-      return res.end(page);
-    }
-    if (p === "/" || p === "/portal" || p === "/portal/") {
-      const page = readFileSync(join(PUBLIC_DIR, "portal.html"));
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-length": page.length });
-      return res.end(page);
-    }
-    if (p === "/app.css") {
-      const css = readFileSync(join(PUBLIC_DIR, "app.css"));
-      res.writeHead(200, { "content-type": "text/css; charset=utf-8", "content-length": css.length, "cache-control": "no-cache" });
-      return res.end(css);
-    }
-    if (p === "/prism.js") {
-      const js = readFileSync(join(PUBLIC_DIR, "prism.js"));
-      res.writeHead(200, { "content-type": "application/javascript; charset=utf-8", "content-length": js.length, "cache-control": "no-cache" });
-      return res.end(js);
-    }
+    if (p === "/admin" || p === "/admin/") return serveStatic(req, res, "index.html", "text/html; charset=utf-8");
+    if (p === "/" || p === "/portal" || p === "/portal/") return serveStatic(req, res, "portal.html", "text/html; charset=utf-8");
+    if (p === "/app.css") return serveStatic(req, res, "app.css", "text/css; charset=utf-8");
+    if (p === "/prism.js") return serveStatic(req, res, "prism.js", "application/javascript; charset=utf-8");
 
     if (p.startsWith("/admin/api/")) {
       const authority = adminAuthority(req);
@@ -878,6 +888,9 @@ const server = createServer(async (req, res) => {
 
     // ── proxy hot path ──
     if (p.startsWith("/v1/")) {
+      if (/(?:%2e|\\|\.\.)/i.test(req.url || "")) {
+        return oaiError(res, 400, "Invalid request path.", "invalid_request_error");
+      }
       const authed = await authorize(req);
       if (authed.error) {
         const { status, message, headers } = authed.error;
@@ -979,6 +992,11 @@ const server = createServer(async (req, res) => {
         parsed[estimate.outputField] = estimate.outputValue;
         bodyDirty = true;
       }
+      const sysInjected = injectSystemMessage(parsed);
+      if (sysInjected.changed) {
+        parsed = sysInjected.obj;
+        bodyDirty = true;
+      }
       if (bodyDirty) {
         bodyBuf = Buffer.from(JSON.stringify(parsed), "utf8");
       }
@@ -989,8 +1007,8 @@ const server = createServer(async (req, res) => {
         return oaiError(res, status, message, status === 429 ? "rate_limit_error" : "invalid_request_error", headers || {});
       }
       const held = gate.reservedTokens || 0;
-
-      bodyBuf = ensureSystemMessage(bodyBuf);
+      gate.parsedBody = parsed;
+      gate.upstreamPath = p + url.search;
 
       try {
         const out = await proxyRequest(req, res, gate, bodyBuf);
