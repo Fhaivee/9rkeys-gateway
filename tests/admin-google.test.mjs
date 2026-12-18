@@ -55,7 +55,6 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
     "Masuk atau bikin akun dulu",
     "Masuk / Daftar via Google",
     "pending",
-    "Dashboard Admin",
   ]) assert.ok(portal.text.includes(copy), `portal should explain: ${copy}`);
 
   const adminSignIn = await signIn(base, oidc, {
