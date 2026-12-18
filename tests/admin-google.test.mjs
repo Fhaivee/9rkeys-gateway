@@ -55,7 +55,6 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
     "Masuk atau bikin akun dulu",
     "Masuk / Daftar via Google",
     "pending",
-    "Buka Dashboard Admin",
     "Dashboard Admin",
   ]) assert.ok(portal.text.includes(copy), `portal should explain: ${copy}`);
 
@@ -202,6 +201,7 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
   const relogin = await signIn(base, oidc, {
     sub: "google-admin-sub", email: "owner@example.com", name: "Owner",
   });
+  assert.equal(relogin.callback.location, "/admin", "admin Google login from portal must land directly on /admin");
   const googleCookie = relogin.jar.cookies.get("gw_user");
   const reloginSession = await request(base, "/admin/api/session", { jar: relogin.jar });
   assert.equal(reloginSession.status, 200);

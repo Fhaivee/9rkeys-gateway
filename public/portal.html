@@ -584,13 +584,7 @@ async function load(btn,{throwOnErr=false}={}){
       $('#adminlink').classList.toggle('hide', !(u.is_admin || me.has_admin_session));
       const stp=$('#statuspanel');
       stp.className='panel hide';
-      if(u.is_admin || me.has_admin_session){
-        const note=u.is_admin
-          ? `Akun Google lo punya akses admin penuh di My AI Guah (MAG).${u.status==='active'?'':' Status akun user lo saat ini <b>'+esc(u.status)+'</b>; admin tetap bisa masuk meski belum ambil paket.'}`
-          : 'Sesi admin lagi aktif. Lo bisa bolak-balik antara portal akun biasa sama Dashboard Admin tanpa login ulang.';
-        stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Akses Admin</h2><a href="/admin" style="text-decoration:none"><button type=button class="primary sm">Buka Dashboard Admin →</button></a></div><p class=mut style="margin:0">${note}</p>`;
-        stp.className='panel status-admin';
-      } else if(u.status!=='active'){
+      if(u.status!=='active' && !u.is_admin){
         const msg={pending:'Akun lo masih nunggu di-ACC sama admin.',suspended:'Akun lo lagi di-suspend.',rejected:'Pendaftaran akun lo ditolak.',expired:'Masa aktif akun lo udah habis.'}[u.status]||('Status akun: '+u.status);
         stp.innerHTML=`<div class=panel-head><h2 class=panel-title>Status akun: ${esc(statusId)}</h2></div><p style="margin:0 0 6px">${esc(msg)}</p><p class=mut style="margin:0">API key sementara ditahan sampai admin ngaktifin akun lo.</p>`;
         stp.className='panel status-warn';
@@ -816,6 +810,10 @@ async function doUserLogin(btn){
       const j=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(j.error||'Login gagal.');
       $('#uLoginPass').value='';
+      if(j.user&&j.user.is_admin&&!['suspended','rejected','expired'].includes(j.user.status)){
+        location.href='/admin';
+        return;
+      }
       await load(null,{throwOnErr:true});
     }catch(e){$('#lerr').textContent=e.message}
   });

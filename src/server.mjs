@@ -976,7 +976,11 @@ const server = createServer(async (req, res) => {
         return json(res, 401, { error: "Username atau password salah." });
       }
       const sess = createSession(user.id);
-      res.setHeader("set-cookie", auth.userCookie(sess.token));
+      const cookies = [auth.userCookie(sess.token)];
+      if (user.is_admin === 1 && !ADMIN_DENIED_STATUS.has(user.status)) {
+        cookies.unshift(auth.adminUserCookie(sess.token));
+      }
+      res.setHeader("set-cookie", cookies);
       return json(res, 200, { ok: true, user: safeUser(user), csrf: sess.csrf });
     }
 
@@ -1044,6 +1048,9 @@ const server = createServer(async (req, res) => {
             if (!existingCustomer) cookies.unshift(auth.userCookie(sess.token));
             dest = "/portal?auth_error=admin_required";
           }
+        } else if (adminAllowed) {
+          cookies.unshift(auth.adminUserCookie(sess.token), auth.userCookie(sess.token));
+          dest = "/admin";
         } else {
           cookies.unshift(auth.userCookie(sess.token));
         }

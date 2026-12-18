@@ -285,7 +285,7 @@ export async function signIn(base, oidc, profile, { expectOk = true, tamper = {}
   if (!cbUrl) throw new Error("mock issuer did not redirect");
   const cb = await request(base, new URL(cbUrl).pathname + new URL(cbUrl).search, { jar });
   if (expectOk) {
-    if (cb.status !== 302 || !cb.location.startsWith("/portal")) {
+    if (cb.status !== 302 || !["/portal", "/admin"].some((p) => cb.location.startsWith(p))) {
       throw new Error(`oauth sign-in failed: ${cb.status} ${cb.text} ${cb.location || ""}`);
     }
   }
