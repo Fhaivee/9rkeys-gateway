@@ -190,10 +190,14 @@
       <section class="panel mb-0" aria-labelledby=qs-h>
         <div class=panel-head>
           <h2 id=qs-h class=panel-title>Konek cepat</h2>
-          <div class=seg role=group aria-label="Bahasa snippet kode">
+          <div class="seg flex-wrap" role=group aria-label="Preset bahasa dan tools coding">
             <button type=button aria-pressed=true onclick="setLang('curl',this)">cURL</button>
             <button type=button aria-pressed=false onclick="setLang('py',this)">Python</button>
             <button type=button aria-pressed=false onclick="setLang('js',this)">Node</button>
+            <button type=button aria-pressed=false onclick="setLang('cursor',this)">Cursor</button>
+            <button type=button aria-pressed=false onclick="setLang('cline',this)">Roo / Cline</button>
+            <button type=button aria-pressed=false onclick="setLang('opencode',this)">OpenCode</button>
+            <button type=button aria-pressed=false onclick="setLang('env',this)">Env</button>
           </div>
         </div>
         <div class=baseurl-bar>
@@ -362,6 +366,25 @@ function renderQuickstart(){
     $('#qscode').textContent=`from openai import OpenAI\n\nclient = OpenAI(base_url="${base}", api_key="${key}")\nresp = client.chat.completions.create(\n    model="${model}",\n    messages=[{"role": "user", "content": "Hello!"}],\n)\nprint(resp.choices[0].message.content)`;
   }else if(snippetLang==='js'){
     $('#qscode').textContent=`import OpenAI from "openai";\n\nconst client = new OpenAI({ baseURL: "${base}", apiKey: "${key}" });\nconst res = await client.chat.completions.create({\n  model: "${model}",\n  messages: [{ role: "user", content: "Hello!" }],\n});\nconsole.log(res.choices[0].message.content);`;
+  }else if(snippetLang==='cursor'){
+    $('#qscode').textContent=`# Cursor -> Settings -> Models -> OpenAI API Key\nOverride OpenAI Base URL : ${base}\nOpenAI API Key           : ${key}\nCustom Model Name        : ${model}`;
+  }else if(snippetLang==='cline'){
+    $('#qscode').textContent=`# Roo Code / Cline -> API Provider Settings\nAPI Provider : OpenAI Compatible\nBase URL     : ${base}\nAPI Key      : ${key}\nModel ID     : ${model}`;
+  }else if(snippetLang==='opencode'){
+    $('#qscode').textContent=JSON.stringify({
+      $schema: "https://opencode.ai/config.json",
+      provider: {
+        mag: {
+          npm: "@ai-sdk/openai-compatible",
+          name: "MAG",
+          options: { baseURL: base, apiKey: key },
+          models: { [model]: { name: model } },
+        },
+      },
+      model: `mag/${model}`,
+    }, null, 2);
+  }else if(snippetLang==='env'){
+    $('#qscode').textContent=`export OPENAI_BASE_URL="${base}"\nexport OPENAI_API_KEY="${key}"\nexport OPENAI_MODEL="${model}"`;
   }else{
     $('#qscode').textContent=`curl ${base}/chat/completions \\\n  -H "Authorization: Bearer ${key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${model}","messages":[{"role":"user","content":"Hello!"}],"stream":true}'`;
   }
