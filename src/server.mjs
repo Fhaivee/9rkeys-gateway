@@ -18,10 +18,10 @@ import {
   deleteKey, revokeUserKey, usageFor, periodKey, recentLogs, dailySeries,
   allowedSet, modelsArray, pruneLog, pruneOAuthTransactions,
   getUserById, getUserByUsername, listUsers, setUserStatus, upsertGoogleUser,
-  normalizeUsername, createPasswordUser, setUserPasswordCredentials, linkGoogleToUser,
+  normalizeUsername, createPasswordUser, setUserPasswordCredentials, linkGoogleToUser, adminUpdateUser,
   getPlan, listPlans, createPlan, updatePlan,
   approveUser, ensureCurrentCycle, schedulePlan, changePlanNow, listUserCycles, getLatestCycle, listPlanHistory,
-  createSession, getSession, revokeSession, hashToken,
+  createSession, getSession, revokeSession, revokeUserSessions, hashToken,
   createOAuthTransaction, takeOAuthTransaction,
   listModelAliases, upsertModelAlias, updateModelAlias, deleteModelAlias, resolveModelAlias,
 } from "./db.mjs";
@@ -621,8 +621,28 @@ async function adminApi(req, res, url, session) {
       keys: listUserKeys(user.id).map(safeKey),
     });
   }
+  if (um && method === "PATCH") {
+    const user = getUserById(um[1]);
+    if (!user) return json(res, 404, { error: "user not found" });
+    let passwordHash = null;
+    if (typeof payload.password === "string" && payload.password.length > 0) {
+      if (payload.password.length < 8 || payload.password.length > 200) {
+        return json(res, 400, { error: "Password harus 8 sampai 200 karakter." });
+      }
+      passwordHash = await auth.hashPassword(payload.password);
+    }
+    const updated = adminUpdateUser(user.id, {
+      name: payload.name,
+      username: payload.username,
+      passwordHash,
+    });
+    if (passwordHash || payload.revoke_sessions === true) {
+      revokeUserSessions(user.id);
+    }
+    return json(res, 200, { ok: true, ...accountView(updated, { roll: updated.status === "active" }) });
+  }
 
-  const ua = p.match(/^\/admin\/api\/users\/([\w-]+)\/(approve|reject|suspend|unsuspend|expire|plan)$/);
+  const ua = p.match(/^\/admin\/api\/users\/([\w-]+)\/(approve|reject|suspend|unsuspend|expire|plan|logout)$/);
   if (ua && method === "POST") {
     const user = getUserById(ua[1]);
     if (!user) return json(res, 404, { error: "user not found" });
@@ -658,6 +678,10 @@ async function adminApi(req, res, url, session) {
       }
       const updated = schedulePlan(user.id, payload.plan_id);
       return json(res, 200, { ok: true, immediate: false, next_plan_id: updated.next_plan_id });
+    }
+    if (action === "logout") {
+      const revoked = revokeUserSessions(user.id);
+      return json(res, 200, { ok: true, revoked });
     }
   }
 

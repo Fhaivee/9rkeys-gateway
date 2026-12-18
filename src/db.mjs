@@ -608,6 +608,41 @@ export function getSession(token) {
 export const revokeSession = (token) =>
   q("UPDATE sessions SET revoked_at=? WHERE token_hash=?").run(new Date().toISOString(), hashToken(token));
 
+export const revokeUserSessions = (userId) =>
+  q("UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL")
+    .run(new Date().toISOString(), userId).changes || 0;
+
+export function adminUpdateUser(userId, { name, username, passwordHash = null, now = new Date().toISOString() }) {
+  return transaction(() => {
+    const u = getUserById(userId);
+    if (!u) throw Object.assign(new Error("Akun gak ketemu."), { status: 404 });
+    let nextName = u.name;
+    if (name !== undefined) {
+      const trimmed = name === null ? "" : String(name).trim();
+      nextName = trimmed ? trimmed.slice(0, 80) : null;
+    }
+    let nextUsername = u.username;
+    let nextEmail = u.email;
+    if (username !== undefined && username !== null && String(username).trim() !== "") {
+      const clean = normalizeUsername(username);
+      const byUser = getUserByUsername(clean);
+      const byEmail = getUserByEmail(clean);
+      if ((byUser && byUser.id !== userId) || (byEmail && byEmail.id !== userId)) {
+        throw Object.assign(new Error("Username ini udah dipake."), { status: 409 });
+      }
+      nextUsername = clean;
+      if (!u.google_sub) nextEmail = clean;
+    }
+    if (passwordHash && !nextUsername) {
+      throw Object.assign(new Error("Username wajib diisi kalau mau set password lokal."), { status: 400 });
+    }
+    const nextHash = passwordHash || u.password_hash;
+    q("UPDATE users SET name=?, username=?, email=?, password_hash=?, updated_at=? WHERE id=?")
+      .run(nextName, nextUsername, nextEmail, nextHash, now, userId);
+    return getUserById(userId);
+  });
+}
+
 export function createOAuthTransaction({ stateHash, txHash, nonce, verifier, redirectUri, linkUserId = null, ttlMs = 600_000 }) {
   const now = new Date();
   q(`INSERT INTO oauth_transactions(state_hash,tx_hash,nonce,pkce_verifier,redirect_uri,link_user_id,created_at,expires_at)

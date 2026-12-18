@@ -799,6 +799,7 @@ function renderUsers(){
         ${u.status==='active'?`<button class=sm aria-label="Ganti paket ${esc(u.email)}" onclick="changePlan('${u.id}',this)">Ganti paket</button> <button class=sm aria-label="Riwayat ${esc(u.email)}" onclick="showHistory('${u.id}',this)">Riwayat</button> <button class="danger sm" aria-label="Suspend ${esc(u.email)}" onclick="suspend('${u.id}',this)">Suspend</button>`:''}
         ${u.status==='suspended'?`<button class="primary sm" aria-label="Aktifin lagi ${esc(u.email)}" onclick="unsuspend('${u.id}',this)">Aktifin lagi</button> <button class=sm aria-label="Riwayat ${esc(u.email)}" onclick="showHistory('${u.id}',this)">Riwayat</button>`:''}
         ${u.status==='rejected'||u.status==='expired'?`<button class=sm aria-label="Riwayat ${esc(u.email)}" onclick="showHistory('${u.id}',this)">Riwayat</button>`:''}
+        <button class=sm aria-label="Kelola ${esc(u.email)}" onclick="manageUser('${u.id}',this)">Kelola</button>
       </td></tr>`;
   }).join('')||'<tr><td colspan=6 class=mut>Gak ada akun yang cocok</td></tr>';
 }
@@ -967,6 +968,51 @@ async function showHistory(id,btn){
           <div><div class="mut text-[11px] uppercase tracking-[0.04em] mb-6">Siklus bulanan</div>${cycHtml}</div>`,
         onConfirm:()=>closeModal(),
       });
+    }catch(e){announce(e.message,'err')}
+  });
+}
+
+function manageUser(id,btn){
+  const a=usersCache.find(x=>x.user.id===id);
+  const u=a?.user; if(!u)return;
+  const mode=u.auth_type==='synced'?'Sinkron (Google + Lokal)':(u.auth_type==='password'?'Akun lokal':'Google');
+  openModal({
+    title:`Kelola akun · ${u.email}`,
+    triggerEl:btn,
+    confirmLabel:'Simpan perubahan',
+    bodyHtml:`<p class="mut mb-18">Tipe login: <b>${esc(mode)}</b> · Status: <b>${esc(u.status)}</b></p>
+      <div class=row style="grid-template-columns:1fr">
+        <div><label for=muName>Nama tampilan</label><input id=muName value="${esc(u.name||'')}" placeholder="Nama user"></div>
+        <div><label for=muUser>Username lokal</label><input id=muUser value="${esc(u.username||'')}" placeholder="huruf kecil, angka, titik, _ atau -" autocapitalize=none autocorrect=off></div>
+        <div><label for=muPass>Set / reset password baru</label><input id=muPass type=password autocomplete=new-password placeholder="Kosongin kalau gak ganti (min 8 karakter)"></div>
+      </div>
+      <div class="mt-12 pt-12 border-t border-white/10 flex items-center justify-between gap-12 flex-wrap">
+        <span class=mut>Putus semua sesi login aktif akun ini:</span>
+        <button type=button class="danger sm" onclick="forceUserLogout('${esc(u.id)}',this)">Paksa keluar</button>
+      </div>`,
+    onConfirm:async()=>{
+      const name=$('#muName').value.trim();
+      const username=$('#muUser').value.trim();
+      const password=$('#muPass').value;
+      if(password&&(password.length<8||password.length>200)){announce('Password baru minimal 8 karakter','err');return}
+      const body={name:name||null};
+      if(username)body.username=username;
+      if(password)body.password=password;
+      try{
+        await api('/admin/api/users/'+id,{method:'PATCH',body:JSON.stringify(body)});
+        closeModal();
+        announce(password?'Akun & password keupdate (sesi lama diputus)':'Akun keupdate','ok');
+        await load();
+      }catch(e){announce(e.message,'err')}
+    }
+  });
+}
+
+async function forceUserLogout(id,btn){
+  await withBusy(btn,'Mutus…',async()=>{
+    try{
+      const r=await api('/admin/api/users/'+id+'/logout',{method:'POST'});
+      announce(`Sesi diputus (${r.revoked||0} sesi)`,'ok');
     }catch(e){announce(e.message,'err')}
   });
 }

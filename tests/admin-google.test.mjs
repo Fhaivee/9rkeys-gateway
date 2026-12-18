@@ -555,4 +555,30 @@ test("Google admin authority, pending sign-up and legacy admin coexist", async (
   assert.ok(sseText.includes('"model":"model-a"'));
   assert.ok(sseText.includes('"input_tokens":'));
   assert.ok(sseText.includes('"output_tokens":'));
+
+  // ── admin account management (PATCH /admin/api/users/:id & force logout) ──
+  const adminPatch = await request(base, `/admin/api/users/${reg.json.user.id}`, {
+    method: "PATCH", jar: directAdminJar, headers: { "x-csrf-token": directAdmin.json.csrf },
+    body: { name: "Fhai Renamed", username: "fhai.renamed", password: "admin-reset-pass-99" },
+  });
+  assert.equal(adminPatch.status, 200, adminPatch.text);
+  assert.equal(adminPatch.json.user.name, "Fhai Renamed");
+  assert.equal(adminPatch.json.user.username, "fhai.renamed");
+  // Old session was revoked on password reset.
+  assert.equal((await request(base, "/api/me", { jar: loginJar })).status, 401);
+
+  const relogLocal = new Jar();
+  const relogRes = await request(base, "/auth/login", {
+    method: "POST", jar: relogLocal,
+    body: { username: "fhai.renamed", password: "admin-reset-pass-99" },
+  });
+  assert.equal(relogRes.status, 200, relogRes.text);
+  assert.equal((await request(base, "/api/me", { jar: relogLocal })).status, 200);
+
+  const forceOut = await request(base, `/admin/api/users/${reg.json.user.id}/logout`, {
+    method: "POST", jar: directAdminJar, headers: { "x-csrf-token": directAdmin.json.csrf },
+  });
+  assert.equal(forceOut.status, 200, forceOut.text);
+  assert.ok(forceOut.json.revoked >= 1);
+  assert.equal((await request(base, "/api/me", { jar: relogLocal })).status, 401);
 });
