@@ -90,21 +90,25 @@
     }
 
     const ambCols = ["#8052ff", "#ffb829", "#15846e", "#28c4a4", "#38bdf8"];
-    const ambCount = coarse ? 14 : 30;
+    const ambCount = coarse ? 24 : 44;
     const ambPts = [];
     for (let i = 0; i < ambCount; i++) {
-      const fg = i < 4;
+      const fg = i < (coarse ? 4 : 7);
+      const isDot = i % 3 !== 0;
       ambPts.push({
         x: Math.random(),
         y: Math.random(),
-        r: fg ? 11 + Math.random() * 14 : 2 + Math.random() * 3.2,
+        vx: (Math.random() - 0.5) * 0.00032,
+        vy: -0.00018 - Math.random() * 0.00034,
+        r: fg ? 9 + Math.random() * 11 : (isDot ? 1.4 + Math.random() * 1.8 : 2.6 + Math.random() * 3.4),
         rot: Math.random() * Math.PI * 2,
-        vr: (Math.random() - 0.5) * 0.006,
+        vr: (Math.random() - 0.5) * 0.008,
         ph: Math.random() * Math.PI * 2,
-        sp: 0.004 + Math.random() * 0.006,
+        depth: fg ? 0.00016 : 0.00007,
+        isDot,
         col: ambCols[i % ambCols.length],
-        op: fg ? 0.15 + Math.random() * 0.10 : 0.11 + Math.random() * 0.16,
-        lw: fg ? 2.3 : 1.0,
+        op: fg ? 0.22 + Math.random() * 0.14 : 0.18 + Math.random() * 0.20,
+        lw: fg ? 2.0 : 1.0,
       });
     }
 
@@ -492,12 +496,73 @@
 
       if (actx && amb) {
         const appMode = !loginVisible && appEl && !appEl.classList.contains("hide");
-        const ambDim = appMode ? 0.52 : 1;
-        actx.clearRect(0, 0, amb.width, amb.height);
+        const ambDim = appMode ? 0.62 : 1;
+        const aw = amb.width, ah = amb.height;
+        actx.clearRect(0, 0, aw, ah);
+
+        // Subtle drifting nebula glow (Opsi 2 blend)
+        const n1x = aw * (0.24 + Math.sin(t * 0.0032) * 0.08);
+        const n1y = ah * (0.28 + Math.cos(t * 0.0026) * 0.08);
+        const g1 = actx.createRadialGradient(n1x, n1y, 0, n1x, n1y, Math.max(aw, ah) * 0.48);
+        g1.addColorStop(0, `rgba(128,82,255,${(0.075 * ambDim).toFixed(3)})`);
+        g1.addColorStop(1, "rgba(0,0,0,0)");
+        actx.fillStyle = g1;
+        actx.fillRect(0, 0, aw, ah);
+
+        const n2x = aw * (0.76 + Math.cos(t * 0.0028) * 0.08);
+        const n2y = ah * (0.72 + Math.sin(t * 0.0035) * 0.08);
+        const g2 = actx.createRadialGradient(n2x, n2y, 0, n2x, n2y, Math.max(aw, ah) * 0.45);
+        g2.addColorStop(0, `rgba(21,132,110,${(0.065 * ambDim).toFixed(3)})`);
+        g2.addColorStop(1, "rgba(0,0,0,0)");
+        actx.fillStyle = g2;
+        actx.fillRect(0, 0, aw, ah);
+
+        // Drifting particles + constellation links (Opsi 1)
+        const sy = window.scrollY || 0;
+        const coords = [];
         for (const p of ambPts) {
-          const dx = reduce ? 0 : Math.sin(t * p.sp + p.ph) * 9;
-          const dy = reduce ? 0 : Math.cos(t * p.sp + p.ph) * 9;
-          tri(actx, p.x * amb.width + dx, p.y * amb.height + dy, p.r * dpr * 0.65, p.rot + t * p.vr, p.col, p.op * ambDim, p.lw);
+          if (!reduce) {
+            p.x = (p.x + p.vx * dtStep + 1) % 1;
+            p.y = (p.y + p.vy * dtStep + 1) % 1;
+          }
+          const px = p.x * aw;
+          const py = ((p.y - sy * p.depth) % 1 + 1) % 1 * ah;
+          coords.push([px, py, p]);
+        }
+
+        const maxDist = (coarse ? 92 : 132) * dpr;
+        const maxDist2 = maxDist * maxDist;
+        actx.lineWidth = 0.85 * dpr;
+        for (let i = 0; i < coords.length; i++) {
+          const [ax, ay] = coords[i];
+          for (let j = i + 1; j < coords.length; j++) {
+            const [bx, by] = coords[j];
+            const dx = ax - bx, dy = ay - by;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < maxDist2) {
+              const alpha = (1 - Math.sqrt(d2) / maxDist) * 0.14 * ambDim;
+              actx.strokeStyle = `rgba(128,82,255,${alpha.toFixed(3)})`;
+              actx.beginPath();
+              actx.moveTo(ax, ay);
+              actx.lineTo(bx, by);
+              actx.stroke();
+            }
+          }
+        }
+
+        for (const [px, py, p] of coords) {
+          const tw = reduce ? 1 : 0.78 + Math.sin(t * 0.025 + p.ph) * 0.22;
+          if (p.isDot) {
+            actx.save();
+            actx.globalAlpha = p.op * ambDim * tw;
+            actx.fillStyle = p.col;
+            actx.beginPath();
+            actx.arc(px, py, p.r * dpr * 0.65, 0, Math.PI * 2);
+            actx.fill();
+            actx.restore();
+          } else {
+            tri(actx, px, py, p.r * dpr * 0.65, p.rot + t * p.vr, p.col, p.op * ambDim * tw, p.lw);
+          }
         }
       }
       t += dtStep;
