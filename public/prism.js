@@ -31,7 +31,11 @@
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const coarse = matchMedia("(hover: none), (pointer: coarse)").matches;
-    const isDesktop = () => !!deskCv && window.innerWidth >= 1024;
+    const isDesktop = () => {
+      if (!deskCv) return false;
+      const stage = deskCv.parentElement;
+      return stage ? getComputedStyle(stage).display !== "none" : window.innerWidth >= 1024;
+    };
     const actx = amb ? amb.getContext("2d") : null;
 
     // Static triangle topology (6 vertices, 5 faces, 9 edges) that morphs continuously:
@@ -135,13 +139,16 @@
       pulseBoost = 1;
     };
 
-    if (!coarse && !reduce) {
+    if (!reduce) {
       window.addEventListener("pointermove", (e) => {
-        if (e.pointerType && e.pointerType !== "mouse") return;
         ptrX = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
         ptrY = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
       }, { passive: true });
       window.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") {
+          ptrX = ((e.clientX / Math.max(1, innerWidth)) * 2 - 1) * 0.7;
+          ptrY = ((e.clientY / Math.max(1, innerHeight)) * 2 - 1) * 0.7;
+        }
         if (e.target && e.target.closest && e.target.closest("a,button,input,select")) return;
         pulseBoost = 1;
       }, { passive: true });
@@ -149,7 +156,8 @@
 
     function targetScrollState() {
       if (!isDesktop() || !secModels || !secQuotas) {
-        return { morph: 0, xFrac: 0.5, yFrac: 0.5, op: 1 };
+        const mobMorph = !isDesktop() ? clamp01((window.scrollY || 0) / Math.max(1, innerHeight * 1.4)) * 0.65 : 0;
+        return { morph: mobMorph, xFrac: 0.5, yFrac: 0.5, op: 1 };
       }
       const vh = Math.max(1, innerHeight);
       const y = window.scrollY || 0;
@@ -417,6 +425,10 @@
       const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 1.5);
       const loginVisible = !loginEl || !loginEl.classList.contains("hide");
       pulseBoost *= Math.pow(0.93, dtStep);
+      if (coarse) {
+        ptrX *= Math.pow(0.96, dtStep);
+        ptrY *= Math.pow(0.96, dtStep);
+      }
 
       if (active) {
         const { ctx, w, h, isDash } = active;
@@ -427,14 +439,14 @@
         stageOp += (targ.op - stageOp) * (reduce ? 1 : 0.1);
 
         const cx = w * stageX, cy = h * stageY;
-        const baseDim = isDash ? Math.min(w, h) * 1.12 : (isDesktop() ? Math.min(w * 0.42, h * 0.62) : Math.min(w, h));
+        const baseDim = isDash ? Math.min(w, h) * 1.12 : (isDesktop() ? Math.min(w * 0.42, h * 0.62) : Math.min(w, h) * 1.06);
         const scale = baseDim * 0.24;
-        const floatY = reduce ? 0 : Math.sin(t * 0.024) * 0.075;
+        const floatY = reduce ? 0 : Math.sin(t * 0.028) * 0.085;
 
-        const idleRx = 0.40 + (reduce ? 0 : Math.sin(t * 0.014) * 0.12);
-        const idleRy = -0.46 + (reduce ? 0 : t * (0.0065 + pulseBoost * 0.025)) + morph * 0.65;
-        const targRx = coarse || reduce ? idleRx : idleRx + ptrY * (isDash ? 0.34 : 0.48);
-        const targRy = coarse || reduce ? idleRy : idleRy + ptrX * (isDash ? 0.62 : 0.85);
+        const idleRx = 0.40 + (reduce ? 0 : Math.sin(t * 0.018) * 0.15);
+        const idleRy = -0.46 + (reduce ? 0 : t * (0.0095 + pulseBoost * 0.028)) + morph * 0.65;
+        const targRx = reduce ? idleRx : idleRx + ptrY * (isDash ? 0.34 : (coarse ? 0.32 : 0.48));
+        const targRy = reduce ? idleRy : idleRy + ptrX * (isDash ? 0.62 : (coarse ? 0.55 : 0.85));
         rx += (targRx - rx) * (reduce ? 1 : 0.07);
         ry += (targRy - ry) * (reduce ? 1 : 0.07);
         lx += (-0.45 + ptrX * 0.75 - lx) * (reduce ? 1 : 0.08);
@@ -505,14 +517,18 @@
     }
 
     draw(1);
+    const ensureRunning = () => {
+      if (!reduce && !document.hidden && !raf) {
+        lastTs = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    };
     if (!reduce) {
       raf = requestAnimationFrame((now) => { lastTs = now; tick(now); });
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && !raf) { lastTs = performance.now(); raf = requestAnimationFrame(tick); }
-      });
-      const obs = new MutationObserver(() => {
-        if (!raf) { lastTs = performance.now(); raf = requestAnimationFrame(tick); }
-      });
+      document.addEventListener("visibilitychange", ensureRunning);
+      window.addEventListener("pageshow", ensureRunning, { passive: true });
+      window.addEventListener("resize", ensureRunning, { passive: true });
+      const obs = new MutationObserver(ensureRunning);
       if (loginEl) obs.observe(loginEl, { attributes: true, attributeFilter: ["class"] });
       if (appEl) obs.observe(appEl, { attributes: true, attributeFilter: ["class"] });
     }
