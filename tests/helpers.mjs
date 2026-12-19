@@ -39,9 +39,8 @@ export async function startMockUpstream({ host = "127.0.0.1" } = {}) {
     }
     if (url.pathname === "/v1/models") {
       res.writeHead(200, { "content-type": "application/json" });
-      return res.end(JSON.stringify({ object: "list", data: [
-        { id: "model-a" }, { id: "model-b" }, { id: "model-c" },
-      ] }));
+      const list = (state.models || ["model-a", "model-b", "model-c"]).map((id) => ({ id }));
+      return res.end(JSON.stringify({ object: "list", data: list }));
     }
     if (!["/v1/chat/completions", "/v1/completions", "/v1/responses"].includes(url.pathname)) {
       res.writeHead(404, { "content-type": "application/json" });

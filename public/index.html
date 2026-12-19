@@ -621,9 +621,10 @@ async function refreshModels(btn){
 }
 function aliasTargetList(){
   const aliasSet=new Set((aliasesCache||[]).map(a=>a.alias));
+  const live=upstreamModels||[];
   const pool=masterModels.length
-    ? masterModels
-    : [...new Set([...(upstreamModels||[]),...(models||[])])];
+    ? (live.length ? live.filter(m=>masterModels.includes(m)) : masterModels)
+    : [...new Set([...live,...(models||[])])];
   return [...new Set(pool)].filter(m=>!aliasSet.has(m)).sort();
 }
 function aliasTargetOptionsHtml(selected){

@@ -459,9 +459,10 @@ async function adminApi(req, res, url, session) {
     const alias_models = aliases
       .filter((a) => !MASTER_ALLOWED.size || MASTER_ALLOWED.has(a.target))
       .map((a) => a.alias);
-    const selectable_models = MASTER_ALLOWED.size
-      ? [...new Set([...MASTER_ALLOWED, ...upstream_models.filter((m) => MASTER_ALLOWED.has(m)), ...alias_models])].sort()
-      : [...new Set([...upstream_models, ...alias_models])].sort();
+    const liveAllowed = upstream_models.length
+      ? (MASTER_ALLOWED.size ? upstream_models.filter((m) => MASTER_ALLOWED.has(m)) : upstream_models)
+      : [...MASTER_ALLOWED];
+    const selectable_models = [...new Set([...liveAllowed, ...alias_models])].sort();
     return json(res, 200, {
       master_allowed: [...MASTER_ALLOWED],
       upstream_models,

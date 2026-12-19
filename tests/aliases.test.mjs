@@ -29,6 +29,14 @@ test("model aliases, live upstream meta options, and whitelist enforcement", asy
     "model-a", "model-b", "model-c",
   ]);
   assert.deepEqual(meta.json.selectable_models, ["model-a", "model-b"]);
+
+  // If a model is removed from 9router upstream, /admin/api/meta?refresh=1 drops it
+  // from selectable_models even if it remains in MASTER_ALLOWED_MODELS.
+  upstream.state.models = ["model-a", "model-c"];
+  const refreshedMeta = await a.get("/admin/api/meta?refresh=1");
+  assert.equal(refreshedMeta.status, 200);
+  assert.deepEqual(refreshedMeta.json.selectable_models, ["model-a"]);
+  upstream.state.models = null;
   assert.deepEqual(meta.json.aliases, []);
 
   // Reject target outside MASTER_ALLOWED_MODELS
