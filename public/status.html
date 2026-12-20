@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="/app.css">
 </head>
 <body class="bg-void text-bone-white min-h-dvh">
-<main class="max-w-[760px] mx-auto px-24 py-60">
-  <header class="flex items-center justify-between gap-18 flex-wrap mb-30">
+<main class="max-w-[760px] mx-auto px-24" style="padding-top:40px;padding-bottom:60px">
+  <header class="flex items-center justify-between gap-12 flex-wrap" style="margin-bottom:28px">
     <a class="inline-flex items-center gap-12 text-bone-white no-underline text-[16px] tracking-[-0.02em]" href="/">
       <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triS x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,20 2,20" fill="none" stroke="url(#triS)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12,8 17,18 7,18" fill="url(#triS)" opacity="0.35"/></svg>
       <span>MAG Status</span>
@@ -27,11 +27,12 @@
       <span id=overallPill class=tag>loading</span>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-18">
-      <div class=kpi>
+      <div class=kpi style="justify-content:flex-start">
         <div class=lab>Gateway API</div>
         <div class=val id=gwState style="font-size:20px">-</div>
+        <div class="mut mono" id=gwSub style="font-size:12px;margin-top:4px">-</div>
       </div>
-      <div class=kpi>
+      <div class=kpi style="justify-content:flex-start">
         <div class=lab>Upstream 9Router</div>
         <div class=val id=upState style="font-size:20px">-</div>
         <div class="mut mono" id=upLat style="font-size:12px;margin-top:4px">-</div>
@@ -61,16 +62,17 @@ async function loadStatus(btn){
     const d=await r.json();
     const ok=Boolean(d.ok);
     $('#overallTitle').textContent=ok?'Semua sistem jalan normal':'Sebagian layanan lagi terganggu';
-    $('#overallPill').textContent=ok?'operational':'degraded';
+    $('#overallPill').textContent=ok?'normal':'terganggu';
     $('#overallPill').className=ok?'tag on':'tag warn';
     $('#gwState').textContent=d.gateway==='up'?'Online':'Down';
-    $('#upState').textContent=d.upstream==='up'?'Online':'Degraded';
-    $('#upLat').textContent=`check ${n(d.upstream_latency_ms)} ms`;
+    $('#gwSub').textContent=d.gateway==='up'?'/v1 siap dipakai':'tidak merespons';
+    $('#upState').textContent=d.upstream==='up'?'Online':'Terganggu';
+    $('#upLat').textContent=`cek ${n(d.upstream_latency_ms)} ms`;
     const s=d.stats_24h||{};
     $('#stReq').textContent=n(s.requests);
     $('#stLat').textContent=s.avg_latency_ms!=null?`${n(s.avg_latency_ms)} ms`:'-';
     $('#stErr').textContent=`${s.error_rate_pct??0}%`;
-    $('#checkedAt').textContent=new Date(d.checked_at||Date.now()).toLocaleTimeString();
+    $('#checkedAt').textContent=`update ${new Date(d.checked_at||Date.now()).toLocaleTimeString()}`;
   }catch{
     $('#overallTitle').textContent='Gagal ngecek status gateway';
     $('#overallPill').textContent='offline';

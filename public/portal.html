@@ -25,20 +25,20 @@
       <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG1 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,12 12,22 2,12" fill="url(#triG1)" opacity="0.25"/><polygon points="12,2 22,19 2,19" fill="none" stroke="url(#triG1)" stroke-width="2" stroke-linejoin="round"/><polygon points="12,7 17,17 7,17" fill="url(#triG1)" opacity="0.65"/></svg>
       <span>MAG</span>
     </a>
-    <nav class="flex items-center gap-24 flex-wrap" aria-label="Navigasi utama">
+    <nav class="flex items-center gap-18 flex-wrap" aria-label="Navigasi utama">
       <a class=nav-ghost href="#models">Model</a>
       <a class=nav-ghost href="#quotas">Kuota</a>
       <a class=nav-ghost href="#sec-connect">Kompatibel</a>
-      <a class=nav-ghost href="https://fhaive.online" target=_blank rel="noopener noreferrer">fhaive.online</a>
+      <a class="nav-ghost" href="/status">Status</a>
       <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="btn-link primary sm">Minta akses</a>
     </nav>
   </header>
 
   <section class="relative z-10 min-h-[calc(100dvh-96px)] max-w-[1280px] w-full mx-auto px-24 pt-24 pb-60 grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-24 items-center" aria-labelledby=login-h>
     <div class="max-w-[540px] min-w-0">
-      <h1 id=login-h class="hero-title hero-lead max-w-[9.8ch]">Masuk atau bikin akun dulu</h1>
-      <p class="eyebrow hero-support-1">My AI Guah · MAG. Rapiin semua AI key lo.</p>
-      <p class="hero-sub hero-support-1">Masuk lewat Google atau daftar pakai username &amp; password buat bikin API key, cek model yang kebuka, dan pantau jatah token bulanan lo.</p>
+      <h1 id=login-h class="hero-title hero-lead max-w-[11ch]" style="font-size:clamp(34px,4.4vw,56px);line-height:1.05;margin-bottom:14px">Masuk atau bikin akun dulu</h1>
+      <p class="eyebrow hero-support-1" style="margin-bottom:8px">My AI Guah · MAG. Rapiin semua AI key lo.</p>
+      <p class="hero-sub hero-support-1" style="margin-bottom:18px">Masuk lewat Google atau daftar pakai username &amp; password buat bikin API key, cek model yang kebuka, dan pantau jatah token bulanan lo.</p>
       <div class="flex items-center gap-18 flex-wrap mb-18 hero-support-2">
         <a href="/auth/google/start" class="btn-link primary" onclick="document.cookie='gw_oauth_next=/portal;Path=/;Max-Age=600;SameSite=Lax'">Masuk / Daftar via Google</a>
         <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="nav-ghost text-saffron-spark">Minta akses →</a>
@@ -122,44 +122,44 @@
     </div>
   </section>
 
-  <section id=sec-connect data-reveal class="relative z-10 max-w-[1280px] w-full mx-auto px-24 py-60" aria-labelledby=sec-connect-h>
-    <div class="max-w-[640px] mb-24">
+  <section id=sec-connect data-reveal class="relative z-10 max-w-[1280px] w-full mx-auto px-24" style="padding-top:48px;padding-bottom:32px" aria-labelledby=sec-connect-h>
+    <div style="max-width:640px;margin-bottom:20px">
       <p class=eyebrow>OpenAI-compatible /v1</p>
       <h2 id=sec-connect-h class=section-title>Colok ke tools favorit lo dalam semenit.</h2>
       <p class="text-[18px] font-extralight leading-[1.5] text-silver-mist m-0">Selama aplikasi lo dukung API OpenAI-compatible, tinggal ganti Base URL sama API key langsung jalan.</p>
     </div>
 
-    <div class="flex items-center gap-12 flex-wrap mb-30" aria-label="Tools yang didukung">
-      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width=14 height=14 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>Cursor</span>
-      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width=14 height=14 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><rect x=4 y=6 width=16 height=12 rx=3/><circle cx=9 cy=12 r=1.5 fill=currentColor stroke=none/><circle cx=15 cy=12 r=1.5 fill=currentColor stroke=none/><path d="M12 6V3"/></svg>Roo / Cline</span>
-      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width=14 height=14 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>OpenCode</span>
-      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width=14 height=14 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><circle cx=18 cy=5 r=2.5/><circle cx=6 cy=12 r=2.5/><circle cx=18 cy=19 r=2.5/><line x1=8.5 y1=11 x2=15.5 y2=6.2/><line x1=8.5 y1=13 x2=15.5 y2=17.8/></svg>9Router</span>
-      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width=14 height=14 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M12 2c-3 0-4 1.5-4 4v2h8v1H6c-2.5 0-4 1.5-4 4s1.5 4 4 4h2v-2c0-2 1.5-3 3-3h4c1.5 0 3-1 3-3V6c0-2.5-1.5-4-6-4z"/><circle cx=10 cy=5.5 r=1 fill=currentColor stroke=none/></svg>Python SDK</span>
-      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width=14 height=14 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><path d="M12 8v8"/></svg>Node SDK</span>
-      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width=14 height=14 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><polyline points="4 17 10 11 4 5"/><line x1=12 y1=19 x2=20 y2=19/></svg>cURL / CLI</span>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:24px" aria-label="Tools yang didukung">
+      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l7 17 2.5-7.5L21 11z"></path></svg>Cursor</span>
+      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="3"></rect><circle cx="9" cy="12" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none"></circle><path d="M12 6V3"></path></svg>Roo / Cline</span>
+      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>OpenCode</span>
+      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><line x1="8.5" y1="11" x2="15.5" y2="6.2"></line><line x1="8.5" y1="13" x2="15.5" y2="17.8"></line></svg>9Router</span>
+      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c-3 0-4 1.5-4 4v2h8v1H6c-2.5 0-4 1.5-4 4s1.5 4 4 4h2v-2c0-2 1.5-3 3-3h4c1.5 0 3-1 3-3V6c0-2.5-1.5-4-6-4z"></path><circle cx="10" cy="5.5" r="1" fill="currentColor" stroke="none"></circle></svg>Python SDK</span>
+      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon><path d="M12 8v8"></path></svg>Node SDK</span>
+      <span class="tag inline-flex items-center gap-6" style="padding:8px 14px;font-size:13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>cURL / CLI</span>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-18 mb-24">
-      <div class="panel mb-0">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-bottom:18px">
+      <div class="panel mb-0" style="background:rgba(10,10,14,0.92)">
         <div class="text-[12px] font-semibold uppercase tracking-[0.05em] text-saffron-spark mb-6">01 · Ambil key</div>
         <h3 class="text-[18px] font-normal text-bone-white m-0 mb-6">Bikin API key di portal</h3>
-        <p class="mut m-0">Masuk ke portal, bikin key baru (<span class="mono text-bone-white">sk-gw-...</span>). Bisa langsung dikasih batas token atau tanggal kedaluwarsa.</p>
+        <p style="margin:0;color:#d4d4d8;font-size:14px;line-height:1.55">Masuk ke portal, bikin key baru (<span class="mono text-bone-white">sk-gw-...</span>). Bisa dikasih batas token (juta) dan masa aktif (hari).</p>
       </div>
-      <div class="panel mb-0">
+      <div class="panel mb-0" style="background:rgba(10,10,14,0.92)">
         <div class="text-[12px] font-semibold uppercase tracking-[0.05em] text-saffron-spark mb-6">02 · Set Base URL</div>
         <h3 class="text-[18px] font-normal text-bone-white m-0 mb-6">Arahkan ke endpoint MAG</h3>
-        <p class="mut m-0">Pilih provider <b class=text-bone-white>OpenAI Compatible</b>, lalu isi Base URL ke <span class="mono text-bone-white">https://router.fhaive.online/v1</span>.</p>
+        <p style="margin:0;color:#d4d4d8;font-size:14px;line-height:1.55">Pilih provider <b class=text-bone-white>OpenAI Compatible</b>, lalu isi Base URL ke <span class="mono text-bone-white">https://router.fhaive.online/v1</span>.</p>
       </div>
-      <div class="panel mb-0">
+      <div class="panel mb-0" style="background:rgba(10,10,14,0.92)">
         <div class="text-[12px] font-semibold uppercase tracking-[0.05em] text-saffron-spark mb-6">03 · Pilih model</div>
         <h3 class="text-[18px] font-normal text-bone-white m-0 mb-6">Tempel model &amp; langsung gas</h3>
-        <p class="mut m-0">Masukkan nama model atau alias dari paket lo. Snippet siap-copas buat semua tools udah ada di dalam portal.</p>
+        <p style="margin:0;color:#d4d4d8;font-size:14px;line-height:1.55">Masukkan nama model atau alias dari paket lo. Snippet siap-copas buat semua tools udah ada di dalam portal.</p>
       </div>
     </div>
 
-    <div class="panel mb-0 flex items-center justify-between gap-18 flex-wrap">
-      <div class="flex items-center gap-6 flex-wrap" aria-label="Endpoint yang didukung">
-        <span class="mut" style="font-size:12px;margin-right:4px">Endpoint:</span>
+    <div class="panel mb-0" style="background:rgba(10,10,14,0.92);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap" aria-label="Endpoint yang didukung">
+        <span style="color:#d4d4d8;font-size:12px;margin-right:4px">Endpoint:</span>
         <span class="tag on mono" style="font-size:11px">/v1/models</span>
         <span class="tag on mono" style="font-size:11px">/v1/chat/completions</span>
         <span class="tag mono" style="font-size:11px">/v1/completions</span>
@@ -170,8 +170,11 @@
     </div>
   </section>
 
-  <footer data-reveal class="relative z-10 max-w-[1280px] w-full mx-auto px-24 py-60 flex items-center justify-between gap-18 flex-wrap text-[13px] text-ash-gray">
-    <span>MAG · My AI Guah</span>
+  <footer data-reveal class="relative z-10 max-w-[1280px] w-full mx-auto px-24 flex items-center justify-between gap-18 flex-wrap text-[13px] text-ash-gray" style="padding-top:32px;padding-bottom:44px">
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <span>MAG · My AI Guah</span>
+      <a class="nav-ghost" href="/status">Status sistem</a>
+    </div>
     <div class="flex items-center gap-12 flex-wrap">
       <span>Butuh akses workspace?</span>
       <a class="text-saffron-spark hover:text-bone-white no-underline font-semibold" href="https://fhaive.online" target=_blank rel="noopener noreferrer">fhaive.online →</a>
@@ -239,14 +242,14 @@
         <div class=panel-head>
           <h2 id=qs-h class=panel-title>Konek cepat</h2>
           <div class="seg flex-wrap" role=group aria-label="Preset bahasa dan tools coding">
-            <button type=button class="inline-flex items-center gap-6" aria-pressed=true onclick="setLang('curl',this)"><svg width=13 height=13 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><polyline points="4 17 10 11 4 5"/><line x1=12 y1=19 x2=20 y2=19/></svg>cURL</button>
-            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('py',this)"><svg width=13 height=13 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M12 2c-3 0-4 1.5-4 4v2h8v1H6c-2.5 0-4 1.5-4 4s1.5 4 4 4h2v-2c0-2 1.5-3 3-3h4c1.5 0 3-1 3-3V6c0-2.5-1.5-4-6-4z"/><circle cx=10 cy=5.5 r=1 fill=currentColor stroke=none/></svg>Python</button>
-            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('js',this)"><svg width=13 height=13 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><path d="M12 8v8"/></svg>Node</button>
-            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('cursor',this)"><svg width=13 height=13 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>Cursor</button>
-            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('cline',this)"><svg width=13 height=13 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><rect x=4 y=6 width=16 height=12 rx=3/><circle cx=9 cy=12 r=1.5 fill=currentColor stroke=none/><circle cx=15 cy=12 r=1.5 fill=currentColor stroke=none/><path d="M12 6V3"/></svg>Roo / Cline</button>
-            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('opencode',this)"><svg width=13 height=13 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>OpenCode</button>
-            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('9router',this)"><svg width=13 height=13 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><circle cx=18 cy=5 r=2.5/><circle cx=6 cy=12 r=2.5/><circle cx=18 cy=19 r=2.5/><line x1=8.5 y1=11 x2=15.5 y2=6.2/><line x1=8.5 y1=13 x2=15.5 y2=17.8/></svg>9Router</button>
-            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('env',this)"><svg width=13 height=13 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><rect x=3 y=5 width=18 height=14 rx=2/><path d="M7 10h4M7 14h10"/></svg>Env</button>
+            <button type=button class="inline-flex items-center gap-6" aria-pressed=true onclick="setLang('curl',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>cURL</button>
+            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('py',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c-3 0-4 1.5-4 4v2h8v1H6c-2.5 0-4 1.5-4 4s1.5 4 4 4h2v-2c0-2 1.5-3 3-3h4c1.5 0 3-1 3-3V6c0-2.5-1.5-4-6-4z"></path><circle cx="10" cy="5.5" r="1" fill="currentColor" stroke="none"></circle></svg>Python</button>
+            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('js',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon><path d="M12 8v8"></path></svg>Node</button>
+            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('cursor',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l7 17 2.5-7.5L21 11z"></path></svg>Cursor</button>
+            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('cline',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="3"></rect><circle cx="9" cy="12" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none"></circle><path d="M12 6V3"></path></svg>Roo / Cline</button>
+            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('opencode',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>OpenCode</button>
+            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('9router',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><line x1="8.5" y1="11" x2="15.5" y2="6.2"></line><line x1="8.5" y1="13" x2="15.5" y2="17.8"></line></svg>9Router</button>
+            <button type=button class="inline-flex items-center gap-6" aria-pressed=false onclick="setLang('env',this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M7 10h4M7 14h10"></path></svg>Env</button>
           </div>
         </div>
         <div class=baseurl-bar>
