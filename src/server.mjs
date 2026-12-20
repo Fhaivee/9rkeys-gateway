@@ -244,6 +244,10 @@ const safeKey = (k) => ({
   tps: k.tps, rpm: k.rpm, note: k.note,
   allowed_models: modelsArray(k), user_id: k.user_id ?? null,
 });
+const safeUserKey = (k) => {
+  const u = usageFor(k.id, periodKey(k.quota_period));
+  return { ...safeKey(k), used_tokens: u.total_tokens, requests: u.requests };
+};
 const safeUser = (u) => ({
   id: u.id, email: u.email, username: u.username ?? null, name: u.name, picture: u.picture,
   has_google: Boolean(u.google_sub),
@@ -760,10 +764,10 @@ async function customerApi(req, res, url, s) {
       ...view,
       has_admin_session: Boolean(adminAuthority(req)),
       csrf: s.session.csrf_token,
-      keys: listUserKeys(s.user.id).map(safeKey),
+      keys: listUserKeys(s.user.id).map(safeUserKey),
     });
   }
-  if (p === "/api/keys" && method === "GET") return json(res, 200, listUserKeys(s.user.id).map(safeKey));
+  if (p === "/api/keys" && method === "GET") return json(res, 200, listUserKeys(s.user.id).map(safeUserKey));
 
   if (p === "/api/keys" && method === "POST") {
     if (s.user.status !== "active") return json(res, 403, { error: statusCopy(s.user.status) || "account is not active" });
@@ -792,6 +796,7 @@ async function customerApi(req, res, url, s) {
       cycles: listUserCycles(s.user.id, 24).map(cycleView),
       plan_history: listPlanHistory(s.user.id, 30),
       logs: recentLogs(50, s.user.id),
+      daily: dailySeries(7, s.user.id),
     });
   }
   if (p === "/api/events" && method === "GET") return streamLiveEvents(req, res, { userId: s.user.id, admin: false });

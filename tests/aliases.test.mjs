@@ -321,7 +321,8 @@ test("immediate plan change updates active cycle and preserves plan history", as
   });
   assert.equal(okB.status, 200);
 
-  // Customer portal /api/usage exposes plan_history + cycle plan_name
+  // Customer portal /api/usage exposes plan_history + cycle plan_name + 7-day daily breakdown,
+  // and /api/me exposes per-key used_tokens + requests
   const usage = await request(base, "/api/usage", { jar: cust.jar });
   assert.equal(usage.status, 200);
   assert.equal(usage.json.cycles[0].plan_name, "pro");
@@ -330,6 +331,14 @@ test("immediate plan change updates active cycle and preserves plan history", as
   assert.equal(usage.json.plan_history[0].reason, "immediate");
   assert.equal(usage.json.plan_history[1].plan_name, "starter");
   assert.equal(usage.json.plan_history[1].reason, "approved");
+  assert.equal(usage.json.daily.length, 7);
+  assert.ok(usage.json.daily[6].tokens > 0, "expected today tokens in daily series");
+  assert.ok(usage.json.daily[6].requests >= 1, "expected today requests in daily series");
+
+  const meRes = await request(base, "/api/me", { jar: cust.jar });
+  assert.equal(meRes.status, 200);
+  assert.ok(meRes.json.keys[0].used_tokens > 0, "expected per-key used_tokens in /api/me");
+  assert.ok(meRes.json.keys[0].requests >= 1, "expected per-key requests in /api/me");
 
   // Immediate switch with reset_usage clears tokens used in current cycle and logs immediate_reset
   const sw2 = await a.post(`/admin/api/users/${userId}/plan`, { plan_id: starter.id, immediate: true, reset_usage: true });

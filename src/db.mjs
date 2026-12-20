@@ -155,13 +155,21 @@ export const recentLogs = (limit = 50, userId = null) => userId
        LEFT JOIN api_keys k ON k.id = l.key_id LEFT JOIN users u ON u.id = l.user_id
        ORDER BY l.id DESC LIMIT ?`).all(limit);
 
-export const dailySeries = (days = 14) => {
-  const rows = q(`
-    SELECT substr(ts,1,10) AS day, sum(total_tokens) AS tokens, count(*) AS requests,
-           sum(CASE WHEN status >= 400 THEN 1 ELSE 0 END) AS errors
-    FROM request_log
-    WHERE ts >= strftime('%Y-%m-%dT%H:%M:%fZ','now', ?)
-    GROUP BY day ORDER BY day`).all(`-${days} days`);
+export const dailySeries = (days = 14, userId = null) => {
+  const since = `-${days} days`;
+  const rows = userId
+    ? q(`
+      SELECT substr(ts,1,10) AS day, sum(total_tokens) AS tokens, count(*) AS requests,
+             sum(CASE WHEN status >= 400 THEN 1 ELSE 0 END) AS errors
+      FROM request_log
+      WHERE user_id = ? AND ts >= strftime('%Y-%m-%dT%H:%M:%fZ','now', ?)
+      GROUP BY day ORDER BY day`).all(userId, since)
+    : q(`
+      SELECT substr(ts,1,10) AS day, sum(total_tokens) AS tokens, count(*) AS requests,
+             sum(CASE WHEN status >= 400 THEN 1 ELSE 0 END) AS errors
+      FROM request_log
+      WHERE ts >= strftime('%Y-%m-%dT%H:%M:%fZ','now', ?)
+      GROUP BY day ORDER BY day`).all(since);
   const byDay = new Map(rows.map((r) => [r.day, r]));
   const out = [];
   for (let i = days - 1; i >= 0; i--) {

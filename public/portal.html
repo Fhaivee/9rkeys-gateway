@@ -224,7 +224,7 @@
           <button type=button class="primary btn-stable" onclick="copyText($('#newkeyval').textContent,this)">Salin key</button>
         </div>
       </div>
-      <table class=min><thead><tr><th>Key</th><th>Dibikin</th><th>Status</th><th></th></tr></thead><tbody id=keys></tbody></table>
+      <table class=min><thead><tr><th>Key</th><th>Pemakaian</th><th>Dibikin</th><th>Status</th><th></th></tr></thead><tbody id=keys></tbody></table>
     </section>
 
     <section class=panel aria-labelledby=logs-h>
@@ -618,7 +618,16 @@ async function load(btn,{throwOnErr=false}={}){
         const histLink=(hist.length||cycList.length)
           ? `<div class="mt-12"><button type=button class="sm" onclick="setPortalTab('history')">Lihat riwayat paket (${hist.length}) →</button></div>`
           : '';
-        $('#usagebody').innerHTML=`<p class=mut style="margin:0">Semua key di akun lo pakai satu kuota siklus yang sama.</p>${nextNote}${histLink}`;
+        const daily=usage.daily||[];
+        const dailyHtml=daily.length
+          ? `<div class="mt-18 pt-12" style="border-top:1px solid var(--border)">
+              <div class="flex items-center justify-between gap-8 mb-6"><span class="mut">Pemakaian 7 hari terakhir</span><span class="mut mono">${tok(daily.reduce((s,d)=>s+(d.tokens||0),0))}</span></div>
+              <div class=chart-wrap><div id=pChartTip class=chart-tip aria-hidden=true></div><div class=chart id=pChart role=img aria-label="pemakaian token 7 hari terakhir"></div></div>
+              <div class=chart-x id=pChartX aria-hidden=true></div>
+            </div>`
+          : '';
+        $('#usagebody').innerHTML=`<p class=mut style="margin:0">Semua key di akun lo pakai satu kuota siklus yang sama.</p>${nextNote}${histLink}${dailyHtml}`;
+        if(daily.length)renderDailyChart(daily);
       }else{
         $('#planbody').innerHTML='<p class=mut style="margin:0">Belum ada paket aktif. Nanti admin bakal pilih paket pas ACC akun lo.</p>';
         $('#usagebody').innerHTML='<p class=mut style="margin:0">Statistik pemakaian muncul begitu akun lo di-ACC.</p>';
@@ -739,13 +748,41 @@ function openCredsModal(btn){
   });
 }
 
+function renderDailyChart(series){
+  const el=$('#pChart'), tip=$('#pChartTip'), xEl=$('#pChartX');
+  if(!el)return;
+  const mx=Math.max(...series.map(s=>s.tokens||0),1), today=new Date().toISOString().slice(0,10);
+  el.setAttribute('aria-label',`pemakaian token 7 hari terakhir. tertinggi ${n(mx)} token.`);
+  el.innerHTML=series.map((s,i)=>`<i class="${s.day===today?'today':''}" style="--i:${i};height:${Math.max(4,(s.tokens||0)/mx*98)}px" data-day="${esc(s.day)}" data-tok="${tok(s.tokens||0)}" data-req="${n(s.requests||0)}" title="${s.day}: ${n(s.tokens||0)} token, ${n(s.requests||0)} req"></i>`).join('');
+  if(tip&&!el.dataset.tipBound){
+    el.dataset.tipBound='1';
+    el.addEventListener('pointerover',e=>{
+      const bar=e.target.closest('i[data-day]');
+      if(!bar)return;
+      tip.innerHTML=`<b>${esc(bar.dataset.day)}</b><br>${esc(bar.dataset.tok)} tok · ${esc(bar.dataset.req)} req`;
+      tip.style.left=(bar.offsetLeft+bar.offsetWidth*0.5)+'px';
+      tip.dataset.show='true';
+    });
+    el.addEventListener('pointerleave',()=>{tip.dataset.show='false'});
+  }
+  if(xEl)xEl.innerHTML=series.map(s=>`<span>${esc(s.day.slice(5))}</span>`).join('');
+}
+
 function renderKeys(list){
-  $('#keys').innerHTML=list.map(k=>`<tr>
-    <td><b>${esc(k.name)}</b><div class="mut mono">${esc(k.prefix)}</div></td>
-    <td class="num mono" data-l=Dibikin>${esc(dt(k.created_at))}</td>
-    <td data-l=Status><span class="tag ${k.active?'on':'off'}">${k.active?'aktif':'dicabut'}</span></td>
-    <td style="text-align:right">${k.active?`<button class="danger sm" aria-label="Cabut key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Cabut</button>`:''}</td>
-  </tr>`).join('')||'<tr><td colspan=4 class=mut>Belum ada key, bikin satu di atas.</td></tr>';
+  const maxTok=Math.max(...list.map(k=>k.used_tokens||0),1);
+  $('#keys').innerHTML=list.map(k=>{
+    const u=k.used_tokens||0, r=k.requests||0, pct=u?Math.max(4,Math.round(u/maxTok*100)):0;
+    return `<tr>
+      <td><b>${esc(k.name)}</b><div class="mut mono">${esc(k.prefix)}</div></td>
+      <td class=num data-l=Pemakaian>
+        <div class="mono">${tok(u)} <span class=mut>· ${n(r)} req</span></div>
+        <div class=track style="height:4px;margin-top:4px;max-width:140px"><div class=bar style="width:${pct}%"></div></div>
+      </td>
+      <td class="num mono" data-l=Dibikin>${esc(dt(k.created_at))}</td>
+      <td data-l=Status><span class="tag ${k.active?'on':'off'}">${k.active?'aktif':'dicabut'}</span></td>
+      <td style="text-align:right">${k.active?`<button class="danger sm" aria-label="Cabut key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Cabut</button>`:''}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan=5 class=mut>Belum ada key, bikin satu di atas.</td></tr>';
 }
 
 function renderLogs(){
