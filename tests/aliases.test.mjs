@@ -374,6 +374,19 @@ test("immediate plan change updates active cycle and preserves plan history", as
   });
   assert.equal(expiredCall.status, 403);
 
+  const byDays = await request(base, "/api/keys", {
+    method: "POST", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+    body: { name: "seven-days", quota_tokens: 1_100_000, expires_in_days: 7 },
+  });
+  assert.equal(byDays.status, 201);
+  assert.equal(byDays.json.quota_tokens, 1_100_000);
+  assert.ok(Date.parse(byDays.json.expires_at) > Date.now() + 6 * 86400_000);
+  const badDays = await request(base, "/api/keys", {
+    method: "POST", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+    body: { name: "bad-days", expires_in_days: 0 },
+  });
+  assert.equal(badDays.status, 400);
+
   // Immediate switch with reset_usage clears tokens used in current cycle and logs immediate_reset
   const sw2 = await a.post(`/admin/api/users/${userId}/plan`, { plan_id: starter.id, immediate: true, reset_usage: true });
   assert.equal(sw2.status, 200);

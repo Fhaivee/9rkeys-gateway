@@ -274,8 +274,8 @@
       <div class=panel-head><h2 id=keys-h class=panel-title>API Key lo</h2></div>
       <div class="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr_1fr_auto] gap-12 mb-18 items-end">
         <div><label for=keyname>Label key baru</label><input id=keyname placeholder="mis. laptop, cursor, openclaw" autocapitalize=none autocorrect=off enterkeyhint=done></div>
-        <div><label for=keycap>Batas token (opsional)</label><input id=keycap type=number min=1 step=1 placeholder="tanpa batas" inputmode=numeric></div>
-        <div><label for=keyexp>Kedaluwarsa (opsional)</label><input id=keyexp type=date></div>
+        <div><label for=keycap>Batas token (juta)</label><input id=keycap type=text placeholder="mis. 1,1 (opsional)" inputmode=decimal></div>
+        <div><label for=keyexp>Aktif (hari)</label><input id=keyexp type=number min=1 max=3650 step=1 placeholder="mis. 7 (opsional)" inputmode=numeric></div>
         <div><button class="primary btn-stable" id=mintbtn onclick="mint(this)">Bikin key</button></div>
       </div>
       <div id=newkey class="hide reveal">
@@ -849,8 +849,10 @@ function renderKeys(list){
     const u=k.used_tokens||0, r=k.requests||0, cap=k.quota_tokens;
     const pct=cap?Math.min(100,Math.round(u/cap*100)):(u?Math.max(4,Math.round(u/maxTok*100)):0);
     const barCls=cap&&pct>=95?'bad':cap&&pct>=75?'warn':'';
-    const isExp=Boolean(k.expires_at&&Date.parse(k.expires_at)<now);
-    const expTxt=k.expires_at?`<div class="mut mono">exp ${esc(k.expires_at.slice(0,10))}</div>`:'';
+    const expMs=k.expires_at?Date.parse(k.expires_at):0;
+    const isExp=Boolean(k.expires_at&&expMs<now);
+    const daysLeft=k.expires_at&&!isExp?Math.max(1,Math.ceil((expMs-now)/86400000)):0;
+    const expTxt=k.expires_at?`<div class="mut mono">exp ${esc(k.expires_at.slice(0,10))}${isExp?'':` (sisa ${daysLeft}h)`}</div>`:'';
     const statusTag=!k.active?'<span class="tag off">dicabut</span>':isExp?'<span class="tag warn">kedaluwarsa</span>':'<span class="tag on">aktif</span>';
     return `<tr>
       <td><b>${esc(k.name)}</b><div class="mut mono">${esc(k.prefix)}</div>${expTxt}</td>
@@ -878,8 +880,12 @@ async function mint(btn){
   const capRaw=$('#keycap').value.trim();
   const expRaw=$('#keyexp').value.trim();
   const body={name};
-  if(capRaw)body.quota_tokens=Number(capRaw);
-  if(expRaw)body.expires_at=expRaw;
+  if(capRaw){
+    const m=Number(capRaw.replace(',','.'));
+    if(!Number.isFinite(m)||m<=0){announce('Batas token harus angka positif (contoh: 1,1 = 1,1 juta)','err');return}
+    body.quota_tokens=Math.round(m*1_000_000);
+  }
+  if(expRaw)body.expires_in_days=Number(expRaw);
   await withBusy(btn,'Bikin key…',async()=>{
     try{
       const r=await api('/api/keys',{method:'POST',body:JSON.stringify(body)});

@@ -794,7 +794,13 @@ async function customerApi(req, res, url, s) {
       quotaTokens = qn;
     }
     let expiresAt = null;
-    if (payload.expires_at !== undefined && payload.expires_at !== null && String(payload.expires_at).trim() !== "") {
+    if (payload.expires_in_days !== undefined && payload.expires_in_days !== null && payload.expires_in_days !== "") {
+      const days = Number(payload.expires_in_days);
+      if (!Number.isSafeInteger(days) || days < 1 || days > 3650) {
+        return json(res, 400, { error: "Masa aktif harus 1 sampai 3650 hari." });
+      }
+      expiresAt = new Date(Date.now() + days * 86400_000).toISOString();
+    } else if (payload.expires_at !== undefined && payload.expires_at !== null && String(payload.expires_at).trim() !== "") {
       const rawExp = String(payload.expires_at).trim();
       const iso = /^\d{4}-\d{2}-\d{2}$/.test(rawExp) ? `${rawExp}T23:59:59.999Z` : rawExp;
       const ms = Date.parse(iso);
