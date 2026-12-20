@@ -900,7 +900,7 @@ function renderKeys(list){
 function exportLogsCsv(){
   const list=logFilter==='ok'?logsCache.filter(l=>l.status<400):logFilter==='err'?logsCache.filter(l=>l.status>=400):logsCache;
   if(!list.length){announce('Belum ada log buat di-export','err');return}
-  const csvCell=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const csvCell=v=>{const s=String(v??'');return `"${(/^[=+\-@\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')}"`};
   const rows=[['ts','key_name','model','input_tokens','output_tokens','total_tokens','status','latency_ms'].join(',')];
   for(const l of list){
     rows.push([l.ts,l.key_name||'',l.model||'',l.input_tokens??0,l.output_tokens??0,l.total_tokens??0,l.status??'',l.latency_ms??''].map(csvCell).join(','));

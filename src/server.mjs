@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 
 import {
   getKeyByHash, getKeyById, listKeys, listUserKeys, insertKey, updateKey,
-  deleteKey, revokeUserKey, usageFor, periodKey, recentLogs, dailySeries, modelBreakdown,
+  deleteKey, revokeUserKey, rotateUserKey, usageFor, periodKey, recentLogs, dailySeries, modelBreakdown,
   allowedSet, modelsArray, pruneLog, pruneOAuthTransactions,
   getUserById, getUserByUsername, listUsers, setUserStatus, upsertGoogleUser,
   normalizeUsername, createPasswordUser, setUserPasswordCredentials, linkGoogleToUser, adminUpdateUser,
@@ -835,27 +835,16 @@ async function customerApi(req, res, url, s) {
   const krot = p.match(/^\/api\/keys\/([\w-]+)\/rotate$/);
   if (krot && method === "POST") {
     if (s.user.status !== "active") return json(res, 403, { error: statusCopy(s.user.status) || "account is not active" });
-    const oldKey = getKeyById(krot[1]);
-    if (!oldKey || oldKey.user_id !== s.user.id || !oldKey.active) {
-      return json(res, 404, { error: "key not found" });
-    }
-    revokeUserKey(oldKey.id, s.user.id);
-    buckets.drop(oldKey.id); windows.drop(oldKey.id);
     const { raw, hash, prefix } = auth.mintKey();
-    const nk = {
-      id: randomUUID(), name: oldKey.name,
-      key_hash: hash, key_prefix: prefix, active: true, created_at: new Date().toISOString(),
-      expires_at: oldKey.expires_at ?? null, quota_tokens: oldKey.quota_tokens ?? null,
-      quota_period: oldKey.quota_period || "lifetime",
-      tps: oldKey.tps ?? null, rpm: oldKey.rpm ?? null,
-      note: oldKey.note ?? null, allowed_models: oldKey.allowed_models ?? null,
-      user_id: s.user.id,
-    };
-    insertKey(nk);
+    const nk = rotateUserKey(krot[1], s.user.id, {
+      id: randomUUID(), key_hash: hash, key_prefix: prefix, created_at: new Date().toISOString(),
+    });
+    if (!nk) return json(res, 404, { error: "key not found" });
+    buckets.drop(krot[1]); windows.drop(krot[1]);
     return json(res, 201, {
       id: nk.id, name: nk.name, key: raw, prefix,
       quota_tokens: nk.quota_tokens, expires_at: nk.expires_at,
-      rotated_from: oldKey.id,
+      rotated_from: krot[1],
     });
   }
 
@@ -1189,7 +1178,7 @@ const server = createServer(async (req, res) => {
     if (p === "/status" || p === "/status/") return serveStatic(req, res, "status.html", "text/html; charset=utf-8");
     if (p === "/api/status" && (req.method === "GET" || req.method === "HEAD")) {
       const t0 = Date.now();
-      const up = await fetchUpstreamModels({ force: false });
+      const up = await fetchUpstreamModels({ force: false, staleOk: true });
       const upMs = Date.now() - t0;
       const upstreamOk = up.length > 0;
       return json(res, 200, {
@@ -1340,14 +1329,17 @@ const server = createServer(async (req, res) => {
         const out = await proxyRequest(req, res, gate, bodyBuf);
         const usedNow = out?.usage?.total_tokens || 0;
         learnCost(gate.owner, usedNow);
-        alerts.check({
-          userId: gate.userId ?? null,
-          userEmail: gate.userEmail ?? null,
-          cycle: gate.cycle ?? null,
-          totalTokens: gate.cycle ? (gate.cycle.total_tokens || 0) + usedNow : null,
-          status: out?.status ?? 200,
-          model: gate.requestedModel || parsed?.model || null,
-        });
+        if (alerts.configured()) {
+          const freshCycle = gate.userId ? getLatestCycle(gate.userId) : null;
+          alerts.check({
+            userId: gate.userId ?? null,
+            userEmail: gate.userEmail ?? null,
+            cycle: freshCycle ?? gate.cycle ?? null,
+            totalTokens: freshCycle ? freshCycle.total_tokens : null,
+            status: out?.status ?? 200,
+            model: gate.requestedModel || parsed?.model || null,
+          });
+        }
       } catch (err) {
         if (!res.headersSent) oaiError(res, 500, "gateway error", "server_error");
         else res.end();

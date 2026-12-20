@@ -117,6 +117,32 @@ export const updateKey = (id, f) => q(`
   f.quota_period, f.tps ?? null, f.rpm ?? null, f.allowed_models ?? null, f.note ?? null, id);
 export const revokeUserKey = (id, userId) =>
   q("UPDATE api_keys SET active=0 WHERE id=? AND user_id=?").run(id, userId);
+
+export function rotateUserKey(oldKeyId, userId, { id, key_hash, key_prefix, created_at }) {
+  return transaction(() => {
+    const oldKey = q("SELECT * FROM api_keys WHERE id=? AND user_id=? AND active=1").get(oldKeyId, userId);
+    if (!oldKey) return null;
+    const out = q("UPDATE api_keys SET active=0 WHERE id=? AND user_id=? AND active=1").run(oldKeyId, userId);
+    if (!out.changes) return null;
+    let nextQuota = oldKey.quota_tokens ?? null;
+    if (nextQuota != null) {
+      const u = usageFor(oldKey.id, periodKey(oldKey.quota_period || "lifetime"));
+      nextQuota = Math.max(1, nextQuota - (u.total_tokens || 0));
+    }
+    const nk = {
+      id, name: oldKey.name,
+      key_hash, key_prefix, active: true, created_at,
+      expires_at: oldKey.expires_at ?? null,
+      quota_tokens: nextQuota,
+      quota_period: oldKey.quota_period || "lifetime",
+      tps: oldKey.tps ?? null, rpm: oldKey.rpm ?? null,
+      note: oldKey.note ?? null, allowed_models: oldKey.allowed_models ?? null,
+      user_id: userId,
+    };
+    insertKey(nk);
+    return nk;
+  });
+}
 export const deleteKey = (id) => q("DELETE FROM api_keys WHERE id = ?").run(id);
 
 // ── usage ───────────────────────────────────────────────────────────────────

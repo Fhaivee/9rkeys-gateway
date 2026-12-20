@@ -389,14 +389,23 @@ test("immediate plan change updates active cycle and preserves plan history", as
   });
   assert.equal(badDays.status, 400);
 
-  // Rotate API key preserves name & quota_tokens and revokes old key immediately
+  // Rotate API key preserves name & remaining quota_tokens and revokes old key immediately
+  const usedBeforeRot = await request(base, "/v1/chat/completions", {
+    method: "POST", headers: { authorization: `Bearer ${byDays.json.key}` },
+    body: { model: "model-b", max_tokens: 8, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(usedBeforeRot.status, 200);
   const rotated = await request(base, `/api/keys/${byDays.json.id}/rotate`, {
     method: "POST", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
   });
   assert.equal(rotated.status, 201, rotated.text);
   assert.equal(rotated.json.name, "seven-days");
-  assert.equal(rotated.json.quota_tokens, 1_100_000);
+  assert.ok(rotated.json.quota_tokens < 1_100_000, "expected rotate to deduct already-used tokens from cap");
   assert.equal(rotated.json.rotated_from, byDays.json.id);
+  const rotateAgain = await request(base, `/api/keys/${byDays.json.id}/rotate`, {
+    method: "POST", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+  });
+  assert.equal(rotateAgain.status, 404);
   const oldCheck = await request(base, "/v1/models", { headers: { authorization: `Bearer ${byDays.json.key}` } });
   assert.equal(oldCheck.status, 403);
   const newCheck = await request(base, "/v1/models", { headers: { authorization: `Bearer ${rotated.json.key}` } });
