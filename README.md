@@ -21,8 +21,16 @@ client ──sk-gw-...──▶ Caddy ──▶ gateway ──master key──�
   - Shared monthly anniversary quota (`Asia/Jakarta` default, drift-free 31st-of-month clamping) across all keys under an account.
   - Immutable `plan_versions`, auditable `plan_history`, scheduled next-cycle changes, and **immediate mid-cycle plan switching** (with optional usage reset).
 - **Model access control & custom aliases:**
-  - Two-layer ceiling: `MASTER_ALLOWED_MODELS` env ceiling plus per-plan / per-key `allowed_models` checkboxes populated live from 9router.
-  - Custom client-facing model aliases (`model_aliases`) that rewrite client model names to allowed 9router upstream IDs before forwarding.
+  - Two-layer ceiling: `MASTER_ALLOWED_MODELS` env ceiling plus per-plan / per-key `allowed_models` checkboxes populated live from 9router (removed upstream models drop automatically when 9router is online).
+  - Custom client-facing model aliases (`model_aliases`) that rewrite client model names to allowed 9router upstream IDs before forwarding and **echo the requested alias back in `response.model`** (both non-streaming JSON and SSE chunks).
+- **Portal analytics, key controls & alerts:**
+  - 7-day daily usage bar chart, per-key token/request breakdown, **model usage breakdown** and **CSV log export** in `Riwayat`.
+  - Optional per-key token cap (million-token decimals, e.g. `1,1` = `1.1M`), duration-based expiry (`expires_in_days`), and **1-click API key rotation** (`POST /api/keys/:id/rotate`).
+  - Admin **token top-up** (`POST /admin/api/users/:id/topup`) to add bonus tokens to a user's active cycle without changing plans or resetting usage.
+  - Optional fire-and-forget **Webhook / Telegram alerts** (`src/alerts.mjs`) for 80%/95% quota thresholds and upstream `429`/`5xx` error bursts.
+- **Public status page & onboarding:**
+  - Lightweight public status page (`/status`, `GET /api/status`) showing gateway/upstream health, check latency, and 24h request/error summary without exposing private data.
+  - Homepage `#sec-connect` section (supported tools, 3-step setup guide, `/v1/*` endpoint list) plus inline SVG tool icons and setup hints in `Konek cepat` (`cURL`, `Python`, `Node`, `Cursor`, `Roo / Cline`, `OpenCode`, `9Router`, `Env`).
 - **Obsidian & Prism UI (`MAG · My AI Guah`):**
   - Interactive cursor-tracking 3D triangular prism centerpiece (`public/prism.js`) with scroll morphing, animated dashboards, live quota/risk cards, inline quickstart snippets (`cURL`, `Python`, `Node`), and gradient prism browser favicon (`public/favicon.svg`).
 
@@ -35,18 +43,20 @@ src/auth.mjs         admin sessions, Google OIDC/PKCE, scrypt password hashing, 
 src/ratelimit.mjs    token bucket (TPS) + fixed window (RPM)
 src/estimate.mjs     request input/output token bounding and usage-less 2xx estimation
 src/net.mjs          trusted proxy CIDR matching and client IP extraction
-src/proxy.mjs        SSE-safe upstream proxy, usage capture, atomic settlement
+src/proxy.mjs        SSE-safe upstream proxy, alias response echo, usage capture, atomic settlement
+src/alerts.mjs       optional fire-and-forget webhook / Telegram notifications with cooldowns
 src/server.mjs       HTTP routing, gates, auth, admin & customer APIs, static ETag serving
 src/app.css          Tailwind v4 source stylesheet
 public/portal.html   MAG customer portal & homepage
 public/index.html    MAG Admin Console
+public/status.html   public gateway & upstream status page
 public/app.css       minified compiled stylesheet
 public/prism.js      interactive 3D prism & ambient canvas renderer
 public/favicon.svg   gradient prism browser tab icon
 schema.sql           SQLite tables and indexes
 Caddyfile            SSE-safe reverse proxy (split /v1/* uncompressed vs compressible UI)
 docker-compose.yml   gateway + caddy stack
-tests/*.test.mjs     deterministic automated test suite (72 tests)
+tests/*.test.mjs     deterministic automated test suite (73 tests)
 ```
 
 ## Endpoints
@@ -54,12 +64,12 @@ tests/*.test.mjs     deterministic automated test suite (72 tests)
 | Route | Who | Purpose |
 |---|---|---|
 | `POST /v1/chat/completions` (and `/v1/*`) | API key holder | Proxied to 9router with quota, alias & whitelist enforcement |
-| `GET /health` | Anyone | Liveness check |
+| `GET /health`, `GET /status`, `GET /api/status` | Anyone | Liveness check, public status page, and sanitized 24h health/latency summary |
 | `GET /`, `GET /portal` | Browser | MAG homepage, sign-in/register, plan, sync, keys & logs |
 | `GET /auth/google/start`, `/auth/google/callback` | Browser | Google OIDC + PKCE sign-in and account linking |
 | `POST /auth/register`, `POST /auth/login` | Browser | Local username + password registration (`pending`) & login |
-| `GET /api/me`, `GET /api/usage` | Customer session | Account state, `has_admin_session`, cycle usage, plan history, keys & logs |
-| `POST /api/keys`, `DELETE /api/keys/:id` | Customer session | Mint (shown once) / revoke own API key |
+| `GET /api/me`, `GET /api/usage` | Customer session | Account state, `has_admin_session`, cycle usage, 7-day `daily`, `models` breakdown, plan history, keys & logs |
+| `POST /api/keys`, `POST /api/keys/:id/rotate`, `DELETE /api/keys/:id` | Customer session | Mint (optional `quota_tokens`, `expires_in_days` / `expires_at`), 1-click rotate, or revoke own API key |
 | `POST /api/account/credentials` | Customer session | Add or update local username + password on current account |
 | `POST /api/account/link-google` | Customer session | Start server-bound OAuth flow to link Google to current account |
 | `POST /api/logout` | Customer session | Revoke portal `gw_user` session |
@@ -70,7 +80,7 @@ tests/*.test.mjs     deterministic automated test suite (72 tests)
 | `GET/POST /admin/api/aliases`, `PATCH/DELETE /admin/api/aliases/:alias` | Admin session | Custom client model alias mapping to allowed upstream targets |
 | `GET/POST /admin/api/plans`, `PATCH/DELETE /admin/api/plans/:id` | Admin session | Plan CRUD; edits create a new immutable version |
 | `GET /admin/api/users`, `GET /admin/api/users/:id` | Admin session | Accounts, cycle usage, plan history, keys |
-| `POST /admin/api/users/:id/{approve,reject,suspend,unsuspend,expire,plan}` | Admin session | Approval, lifecycle status, scheduled or immediate (`immediate: true`, `reset_usage`) plan changes |
+| `POST /admin/api/users/:id/{approve,reject,suspend,unsuspend,expire,plan,topup,logout}` | Admin session | Approval, lifecycle status, scheduled/immediate plan changes, bonus token top-up, and force logout |
 
 ### Admin authority & sessions
 
@@ -108,7 +118,7 @@ Disallowed models on `/v1/{chat/completions,completions,responses,embeddings}` a
 ## Tests
 
 ```bash
-npm test                               # 72 deterministic tests (isolated SQLite + mock upstream + mock OIDC)
+npm test                               # 73 deterministic tests (isolated SQLite + mock upstream + mock OIDC)
 node tests/compose-config-check.mjs    # validates docker-compose IPs/subnets
 ./tests/compose-smoke.sh               # isolated compose cold-start smoke test
 bash -n tests/uat.sh
@@ -142,6 +152,8 @@ Key environment variables:
 | `ADMIN_GOOGLE_TTL_MS` | Admin session lifetime for Google/DB admin logins (default `43200000` / 12h) |
 | `CYCLE_TIMEZONE` | `Asia/Jakarta` (default) or `UTC` |
 | `LOG_RETENTION_DAYS` | Days to retain `request_log` before daily pruning (default `90`) |
+| `ALERT_WEBHOOK_URL` | Optional Discord/Slack/JSON webhook URL for quota (80%/95%) and upstream `429`/`5xx` burst alerts |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional Telegram Bot API credentials for the same alerts |
 | `TRUST_PROXY_CIDRS` | Trusted proxy peer CIDRs allowed to set `X-9Rkeys-Client-IP` |
 | `CADDY_TAILSCALE_BIND`, `CADDY_TAILSCALE_PORT`, `CADDY_TAILSCALE_SITE`, `CADDY_PUBLIC_SITE` | Optional Caddy TLS / Tailscale / public site overrides |
 | `NINEKEYS_SUBNET`, `NINEKEYS_CADDY_IP`, `NINEKEYS_GATEWAY_IP` | Pinned Compose network addresses |
