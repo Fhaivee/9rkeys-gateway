@@ -196,6 +196,7 @@
             <button type=button aria-pressed=false onclick="setLang('cursor',this)">Cursor</button>
             <button type=button aria-pressed=false onclick="setLang('cline',this)">Roo / Cline</button>
             <button type=button aria-pressed=false onclick="setLang('opencode',this)">OpenCode</button>
+            <button type=button aria-pressed=false onclick="setLang('9router',this)">9Router</button>
             <button type=button aria-pressed=false onclick="setLang('env',this)">Env</button>
           </div>
         </div>
@@ -203,6 +204,14 @@
           <span class="mut shrink-0">Base URL</span>
           <span id=baseurl class=baseurl-val></span>
           <button type=button class="sm btn-stable" onclick="copyText($('#baseurl').textContent,this)">Salin URL</button>
+        </div>
+        <div class="flex items-center gap-6 flex-wrap mt-6 mb-12" aria-label="Endpoint OpenAI-compatible yang didukung">
+          <span class="mut" style="font-size:11px">Kompatibel:</span>
+          <span class="tag mono" style="font-size:10px">/v1/models</span>
+          <span class="tag mono" style="font-size:10px">/v1/chat/completions</span>
+          <span class="tag mono" style="font-size:10px">/v1/completions</span>
+          <span class="tag mono" style="font-size:10px">/v1/responses</span>
+          <span class="tag mono" style="font-size:10px">/v1/embeddings</span>
         </div>
         <pre id=qscode class=code-pre></pre>
         <div class="flex justify-end mt-12">
@@ -384,6 +393,8 @@ function renderQuickstart(){
       },
       model: `mag/${model}`,
     }, null, 2);
+  }else if(snippetLang==='9router'){
+    $('#qscode').textContent=`# 9Router -> Providers -> Add OpenAI Compatible\nName     : MAG\nPrefix   : mag\nAPI Type : Chat Completions\nBase URL : ${base}\nAPI Key  : ${key}\nModel ID : ${model}`;
   }else if(snippetLang==='env'){
     $('#qscode').textContent=`export OPENAI_BASE_URL="${base}"\nexport OPENAI_API_KEY="${key}"\nexport OPENAI_MODEL="${model}"`;
   }else{
