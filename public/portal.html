@@ -213,8 +213,10 @@
 
     <section class="panel mt-24" id=keypanel aria-labelledby=keys-h>
       <div class=panel-head><h2 id=keys-h class=panel-title>API Key lo</h2></div>
-      <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-18 mb-18 items-end">
+      <div class="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr_1fr_auto] gap-12 mb-18 items-end">
         <div><label for=keyname>Label key baru</label><input id=keyname placeholder="mis. laptop, cursor, openclaw" autocapitalize=none autocorrect=off enterkeyhint=done></div>
+        <div><label for=keycap>Batas token (opsional)</label><input id=keycap type=number min=1 step=1 placeholder="tanpa batas" inputmode=numeric></div>
+        <div><label for=keyexp>Kedaluwarsa (opsional)</label><input id=keyexp type=date></div>
         <div><button class="primary btn-stable" id=mintbtn onclick="mint(this)">Bikin key</button></div>
       </div>
       <div id=newkey class="hide reveal">
@@ -770,16 +772,22 @@ function renderDailyChart(series){
 
 function renderKeys(list){
   const maxTok=Math.max(...list.map(k=>k.used_tokens||0),1);
+  const now=Date.now();
   $('#keys').innerHTML=list.map(k=>{
-    const u=k.used_tokens||0, r=k.requests||0, pct=u?Math.max(4,Math.round(u/maxTok*100)):0;
+    const u=k.used_tokens||0, r=k.requests||0, cap=k.quota_tokens;
+    const pct=cap?Math.min(100,Math.round(u/cap*100)):(u?Math.max(4,Math.round(u/maxTok*100)):0);
+    const barCls=cap&&pct>=95?'bad':cap&&pct>=75?'warn':'';
+    const isExp=Boolean(k.expires_at&&Date.parse(k.expires_at)<now);
+    const expTxt=k.expires_at?`<div class="mut mono">exp ${esc(k.expires_at.slice(0,10))}</div>`:'';
+    const statusTag=!k.active?'<span class="tag off">dicabut</span>':isExp?'<span class="tag warn">kedaluwarsa</span>':'<span class="tag on">aktif</span>';
     return `<tr>
-      <td><b>${esc(k.name)}</b><div class="mut mono">${esc(k.prefix)}</div></td>
+      <td><b>${esc(k.name)}</b><div class="mut mono">${esc(k.prefix)}</div>${expTxt}</td>
       <td class=num data-l=Pemakaian>
-        <div class="mono">${tok(u)} <span class=mut>· ${n(r)} req</span></div>
-        <div class=track style="height:4px;margin-top:4px;max-width:140px"><div class=bar style="width:${pct}%"></div></div>
+        <div class="mono">${tok(u)}${cap?' / '+tok(cap):''} <span class=mut>· ${n(r)} req</span></div>
+        <div class=track style="height:4px;margin-top:4px;max-width:140px"><div class="bar ${barCls}" style="width:${pct}%"></div></div>
       </td>
       <td class="num mono" data-l=Dibikin>${esc(dt(k.created_at))}</td>
-      <td data-l=Status><span class="tag ${k.active?'on':'off'}">${k.active?'aktif':'dicabut'}</span></td>
+      <td data-l=Status>${statusTag}</td>
       <td style="text-align:right">${k.active?`<button class="danger sm" aria-label="Cabut key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Cabut</button>`:''}</td>
     </tr>`;
   }).join('')||'<tr><td colspan=5 class=mut>Belum ada key, bikin satu di atas.</td></tr>';
@@ -795,11 +803,17 @@ function renderLogs(){
 
 async function mint(btn){
   const name=$('#keyname').value.trim()||'key-guah';
+  const capRaw=$('#keycap').value.trim();
+  const expRaw=$('#keyexp').value.trim();
+  const body={name};
+  if(capRaw)body.quota_tokens=Number(capRaw);
+  if(expRaw)body.expires_at=expRaw;
   await withBusy(btn,'Bikin key…',async()=>{
     try{
-      const r=await api('/api/keys',{method:'POST',body:JSON.stringify({name})});
+      const r=await api('/api/keys',{method:'POST',body:JSON.stringify(body)});
       lastKey=r.key||'';
-      $('#newkey').classList.remove('hide');$('#newkeyval').textContent=r.key;$('#keyname').value='';
+      $('#newkey').classList.remove('hide');$('#newkeyval').textContent=r.key;
+      $('#keyname').value='';$('#keycap').value='';$('#keyexp').value='';
       if(window.pulsePrism)window.pulsePrism();
       announce('Key jadi: '+name,'ok');await load();
     }catch(e){announce(e.message,'err')}

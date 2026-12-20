@@ -371,6 +371,21 @@ function admit(prepared, estimate) {
       headers: { "retry-after": "1", "x-ratelimit-remaining": "0" } } };
   }
 
+  if (key.quota_tokens != null) {
+    // shortcut: account per-key cap checks settled usage without a separate per-key hold map; add one if concurrent bursts overshoot tight caps.
+    const ku = usageFor(key.id, periodKey(key.quota_period));
+    if (ku.total_tokens >= key.quota_tokens) {
+      return { error: { status: 429,
+        message: `API key token cap exhausted: ${ku.total_tokens}/${key.quota_tokens} tokens used.`,
+        headers: { "x-quota-limit": String(key.quota_tokens), "x-quota-used": String(ku.total_tokens) } } };
+    }
+    if (ku.total_tokens + est > key.quota_tokens) {
+      return { error: { status: 429,
+        message: `API key token cap would be exceeded by this request (${ku.total_tokens + est}/${key.quota_tokens} projected).`,
+        headers: { "x-quota-limit": String(key.quota_tokens), "x-quota-used": String(ku.total_tokens) } } };
+    }
+  }
+
   const used = cycle.total_tokens;
   const allowance = cycle.monthly_token_allowance;
   const hold = Math.max(0, importedReserved(owner));
@@ -772,15 +787,29 @@ async function customerApi(req, res, url, s) {
   if (p === "/api/keys" && method === "POST") {
     if (s.user.status !== "active") return json(res, 403, { error: statusCopy(s.user.status) || "account is not active" });
     const payload = await readJson(req);
+    let quotaTokens = null;
+    if (payload.quota_tokens !== undefined && payload.quota_tokens !== null && payload.quota_tokens !== "") {
+      const qn = Number(payload.quota_tokens);
+      if (!Number.isSafeInteger(qn) || qn < 1) return json(res, 400, { error: "Batas token harus angka bulat positif." });
+      quotaTokens = qn;
+    }
+    let expiresAt = null;
+    if (payload.expires_at !== undefined && payload.expires_at !== null && String(payload.expires_at).trim() !== "") {
+      const rawExp = String(payload.expires_at).trim();
+      const iso = /^\d{4}-\d{2}-\d{2}$/.test(rawExp) ? `${rawExp}T23:59:59.999Z` : rawExp;
+      const ms = Date.parse(iso);
+      if (!Number.isFinite(ms)) return json(res, 400, { error: "Tanggal kedaluwarsa tidak valid." });
+      expiresAt = new Date(ms).toISOString();
+    }
     const { raw, hash, prefix } = auth.mintKey();
     const k = {
       id: randomUUID(), name: String(payload.name || "my-key").slice(0, 120),
       key_hash: hash, key_prefix: prefix, active: true, created_at: new Date().toISOString(),
-      expires_at: null, quota_tokens: null, quota_period: "lifetime",
+      expires_at: expiresAt, quota_tokens: quotaTokens, quota_period: "lifetime",
       tps: null, rpm: null, note: null, allowed_models: null, user_id: s.user.id,
     };
     insertKey(k);
-    return json(res, 201, { id: k.id, name: k.name, key: raw, prefix });
+    return json(res, 201, { id: k.id, name: k.name, key: raw, prefix, quota_tokens: quotaTokens, expires_at: expiresAt });
   }
 
   const km = p.match(/^\/api\/keys\/([\w-]+)$/);

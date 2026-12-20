@@ -340,6 +340,40 @@ test("immediate plan change updates active cycle and preserves plan history", as
   assert.ok(meRes.json.keys[0].used_tokens > 0, "expected per-key used_tokens in /api/me");
   assert.ok(meRes.json.keys[0].requests >= 1, "expected per-key requests in /api/me");
 
+  // Per-key cap & expiry validation + enforcement on customer keys
+  const badCap = await request(base, "/api/keys", {
+    method: "POST", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+    body: { name: "bad-cap", quota_tokens: 0 },
+  });
+  assert.equal(badCap.status, 400);
+  const badExp = await request(base, "/api/keys", {
+    method: "POST", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+    body: { name: "bad-exp", expires_at: "not-a-date" },
+  });
+  assert.equal(badExp.status, 400);
+
+  const capped = await request(base, "/api/keys", {
+    method: "POST", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+    body: { name: "capped", quota_tokens: 1 },
+  });
+  assert.equal(capped.status, 201);
+  const cappedCall = await request(base, "/v1/chat/completions", {
+    method: "POST", headers: { authorization: `Bearer ${capped.json.key}` },
+    body: { model: "model-b", max_tokens: 8, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(cappedCall.status, 429);
+
+  const expired = await request(base, "/api/keys", {
+    method: "POST", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+    body: { name: "expired", expires_at: "2020-01-01" },
+  });
+  assert.equal(expired.status, 201);
+  const expiredCall = await request(base, "/v1/chat/completions", {
+    method: "POST", headers: { authorization: `Bearer ${expired.json.key}` },
+    body: { model: "model-b", max_tokens: 8, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(expiredCall.status, 403);
+
   // Immediate switch with reset_usage clears tokens used in current cycle and logs immediate_reset
   const sw2 = await a.post(`/admin/api/users/${userId}/plan`, { plan_id: starter.id, immediate: true, reset_usage: true });
   assert.equal(sw2.status, 200);
