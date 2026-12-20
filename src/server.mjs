@@ -20,7 +20,7 @@ import {
   getUserById, getUserByUsername, listUsers, setUserStatus, upsertGoogleUser,
   normalizeUsername, createPasswordUser, setUserPasswordCredentials, linkGoogleToUser, adminUpdateUser,
   getPlan, listPlans, createPlan, updatePlan,
-  approveUser, ensureCurrentCycle, schedulePlan, changePlanNow, listUserCycles, getLatestCycle, listPlanHistory,
+  approveUser, ensureCurrentCycle, schedulePlan, changePlanNow, topUpCycle, statusSummary24h, listUserCycles, getLatestCycle, listPlanHistory,
   createSession, getSession, revokeSession, revokeUserSessions, hashToken,
   createOAuthTransaction, takeOAuthTransaction,
   listModelAliases, upsertModelAlias, updateModelAlias, deleteModelAlias, resolveModelAlias,
@@ -665,7 +665,7 @@ async function adminApi(req, res, url, session) {
     return json(res, 200, { ok: true, ...accountView(updated, { roll: updated.status === "active" }) });
   }
 
-  const ua = p.match(/^\/admin\/api\/users\/([\w-]+)\/(approve|reject|suspend|unsuspend|expire|plan|logout)$/);
+  const ua = p.match(/^\/admin\/api\/users\/([\w-]+)\/(approve|reject|suspend|unsuspend|expire|plan|topup|logout)$/);
   if (ua && method === "POST") {
     const user = getUserById(ua[1]);
     if (!user) return json(res, 404, { error: "user not found" });
@@ -701,6 +701,17 @@ async function adminApi(req, res, url, session) {
       }
       const updated = schedulePlan(user.id, payload.plan_id);
       return json(res, 200, { ok: true, immediate: false, next_plan_id: updated.next_plan_id });
+    }
+    if (action === "topup") {
+      const addTokens = Number(payload.tokens);
+      if (!Number.isSafeInteger(addTokens) || addTokens < 1 || addTokens > 1_000_000_000) {
+        return json(res, 400, { error: "Bonus token harus angka bulat positif." });
+      }
+      if (user.status !== "active") return json(res, 409, { error: "account is not active" });
+      const cycle = ensureCurrentCycle(user);
+      if (!cycle) return json(res, 409, { error: "account has no active cycle" });
+      topUpCycle(cycle.id, addTokens);
+      return json(res, 200, { ok: true, added_tokens: addTokens, ...accountView(user) });
     }
     if (action === "logout") {
       const revoked = revokeUserSessions(user.id);
@@ -819,6 +830,33 @@ async function customerApi(req, res, url, s) {
     };
     insertKey(k);
     return json(res, 201, { id: k.id, name: k.name, key: raw, prefix, quota_tokens: quotaTokens, expires_at: expiresAt });
+  }
+
+  const krot = p.match(/^\/api\/keys\/([\w-]+)\/rotate$/);
+  if (krot && method === "POST") {
+    if (s.user.status !== "active") return json(res, 403, { error: statusCopy(s.user.status) || "account is not active" });
+    const oldKey = getKeyById(krot[1]);
+    if (!oldKey || oldKey.user_id !== s.user.id || !oldKey.active) {
+      return json(res, 404, { error: "key not found" });
+    }
+    revokeUserKey(oldKey.id, s.user.id);
+    buckets.drop(oldKey.id); windows.drop(oldKey.id);
+    const { raw, hash, prefix } = auth.mintKey();
+    const nk = {
+      id: randomUUID(), name: oldKey.name,
+      key_hash: hash, key_prefix: prefix, active: true, created_at: new Date().toISOString(),
+      expires_at: oldKey.expires_at ?? null, quota_tokens: oldKey.quota_tokens ?? null,
+      quota_period: oldKey.quota_period || "lifetime",
+      tps: oldKey.tps ?? null, rpm: oldKey.rpm ?? null,
+      note: oldKey.note ?? null, allowed_models: oldKey.allowed_models ?? null,
+      user_id: s.user.id,
+    };
+    insertKey(nk);
+    return json(res, 201, {
+      id: nk.id, name: nk.name, key: raw, prefix,
+      quota_tokens: nk.quota_tokens, expires_at: nk.expires_at,
+      rotated_from: oldKey.id,
+    });
   }
 
   const km = p.match(/^\/api\/keys\/([\w-]+)$/);
@@ -1146,6 +1184,22 @@ const server = createServer(async (req, res) => {
       const authority = adminAuthority(req);
       if (!authority) return json(res, 401, { error: "not signed in" });
       return await adminApi(req, res, url, authority);
+    }
+
+    if (p === "/status" || p === "/status/") return serveStatic(req, res, "status.html", "text/html; charset=utf-8");
+    if (p === "/api/status" && (req.method === "GET" || req.method === "HEAD")) {
+      const t0 = Date.now();
+      const up = await fetchUpstreamModels({ force: false });
+      const upMs = Date.now() - t0;
+      const upstreamOk = up.length > 0;
+      return json(res, 200, {
+        ok: upstreamOk,
+        gateway: "up",
+        upstream: upstreamOk ? "up" : "degraded",
+        upstream_latency_ms: upMs,
+        stats_24h: statusSummary24h(),
+        checked_at: new Date().toISOString(),
+      });
     }
 
     if (p.startsWith("/api/")) {

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Status · MAG</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="bg-void text-bone-white min-h-dvh">
+<main class="max-w-[760px] mx-auto px-24 py-60">
+  <header class="flex items-center justify-between gap-18 flex-wrap mb-30">
+    <a class="inline-flex items-center gap-12 text-bone-white no-underline text-[16px] tracking-[-0.02em]" href="/">
+      <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triS x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,20 2,20" fill="none" stroke="url(#triS)" stroke-width="2.2" stroke-linejoin="round"/><polygon points="12,8 17,18 7,18" fill="url(#triS)" opacity="0.35"/></svg>
+      <span>MAG Status</span>
+    </a>
+    <div class="flex items-center gap-12">
+      <button type=button class="sm btn-stable" onclick="loadStatus(this)">Refresh</button>
+      <a href="/portal" class="nav-ghost">Portal →</a>
+    </div>
+  </header>
+
+  <section class="panel mb-24">
+    <div class="flex items-center justify-between gap-12 flex-wrap mb-18">
+      <h1 class="text-[22px] font-normal m-0" id=overallTitle>Ngecek status sistem...</h1>
+      <span id=overallPill class=tag>loading</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-18">
+      <div class=kpi>
+        <div class=lab>Gateway API</div>
+        <div class=val id=gwState style="font-size:20px">-</div>
+      </div>
+      <div class=kpi>
+        <div class=lab>Upstream 9Router</div>
+        <div class=val id=upState style="font-size:20px">-</div>
+        <div class="mut mono" id=upLat style="font-size:12px;margin-top:4px">-</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel mb-24">
+    <div class=panel-head>
+      <h2 class=panel-title>Ringkasan 24 Jam Terakhir</h2>
+      <span class="mut mono" id=checkedAt style="font-size:11px">-</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-18">
+      <div class=kpi><div class=lab>Total Request</div><div class=val id=stReq>-</div></div>
+      <div class=kpi><div class=lab>Rata-rata Latency</div><div class=val id=stLat>-</div></div>
+      <div class=kpi><div class=lab>Error Rate</div><div class=val id=stErr>-</div></div>
+    </div>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const n=v=>Number(v||0).toLocaleString();
+async function loadStatus(btn){
+  if(btn)btn.disabled=true;
+  try{
+    const r=await fetch('/api/status',{cache:'no-store'});
+    const d=await r.json();
+    const ok=Boolean(d.ok);
+    $('#overallTitle').textContent=ok?'Semua sistem jalan normal':'Sebagian layanan lagi terganggu';
+    $('#overallPill').textContent=ok?'operational':'degraded';
+    $('#overallPill').className=ok?'tag on':'tag warn';
+    $('#gwState').textContent=d.gateway==='up'?'Online':'Down';
+    $('#upState').textContent=d.upstream==='up'?'Online':'Degraded';
+    $('#upLat').textContent=`check ${n(d.upstream_latency_ms)} ms`;
+    const s=d.stats_24h||{};
+    $('#stReq').textContent=n(s.requests);
+    $('#stLat').textContent=s.avg_latency_ms!=null?`${n(s.avg_latency_ms)} ms`:'-';
+    $('#stErr').textContent=`${s.error_rate_pct??0}%`;
+    $('#checkedAt').textContent=new Date(d.checked_at||Date.now()).toLocaleTimeString();
+  }catch{
+    $('#overallTitle').textContent='Gagal ngecek status gateway';
+    $('#overallPill').textContent='offline';
+    $('#overallPill').className='tag off';
+  }finally{
+    if(btn)btn.disabled=false;
+  }
+}
+loadStatus();
+</script>
+</body>
+</html>

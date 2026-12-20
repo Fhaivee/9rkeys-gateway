@@ -389,6 +389,32 @@ test("immediate plan change updates active cycle and preserves plan history", as
   });
   assert.equal(badDays.status, 400);
 
+  // Rotate API key preserves name & quota_tokens and revokes old key immediately
+  const rotated = await request(base, `/api/keys/${byDays.json.id}/rotate`, {
+    method: "POST", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+  });
+  assert.equal(rotated.status, 201, rotated.text);
+  assert.equal(rotated.json.name, "seven-days");
+  assert.equal(rotated.json.quota_tokens, 1_100_000);
+  assert.equal(rotated.json.rotated_from, byDays.json.id);
+  const oldCheck = await request(base, "/v1/models", { headers: { authorization: `Bearer ${byDays.json.key}` } });
+  assert.equal(oldCheck.status, 403);
+  const newCheck = await request(base, "/v1/models", { headers: { authorization: `Bearer ${rotated.json.key}` } });
+  assert.equal(newCheck.status, 200);
+
+  // Admin top-up adds bonus tokens to active cycle without resetting usage
+  const beforeTopup = (await a.get(`/admin/api/users/${userId}`)).json.cycle.monthly_token_allowance;
+  const topup = await a.post(`/admin/api/users/${userId}/topup`, { tokens: 250_000 });
+  assert.equal(topup.status, 200, topup.text);
+  assert.equal(topup.json.cycle.monthly_token_allowance, beforeTopup + 250_000);
+
+  // Public status endpoint returns gateway + upstream health without auth
+  const st = await request(base, "/api/status");
+  assert.equal(st.status, 200, st.text);
+  assert.equal(st.json.gateway, "up");
+  assert.equal(st.json.upstream, "up");
+  assert.ok(st.json.stats_24h.requests >= 1);
+
   // Immediate switch with reset_usage clears tokens used in current cycle and logs immediate_reset
   const sw2 = await a.post(`/admin/api/users/${userId}/plan`, { plan_id: starter.id, immediate: true, reset_usage: true });
   assert.equal(sw2.status, 200);

@@ -889,7 +889,7 @@ function renderKeys(list){
       </td>
       <td class="num mono" data-l=Dibikin>${esc(dt(k.created_at))}</td>
       <td data-l=Status>${statusTag}</td>
-      <td style="text-align:right">${k.active?`<button class="danger sm" aria-label="Cabut key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Cabut</button>`:''}</td>
+      <td style="text-align:right;white-space:nowrap">${k.active?`<button class="sm" aria-label="Rotate key ${esc(k.name)}" onclick="rotate('${k.id}',this)">Rotate</button> <button class="danger sm" aria-label="Cabut key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Cabut</button>`:''}</td>
     </tr>`;
   }).join('')||'<tr><td colspan=5 class=mut>Belum ada key, bikin satu di atas.</td></tr>';
 }
@@ -939,6 +939,25 @@ async function mint(btn){
       if(window.pulsePrism)window.pulsePrism();
       announce('Key jadi: '+name,'ok');await load();
     }catch(e){announce(e.message,'err')}
+  });
+}
+function rotate(id,btn){
+  const k=(me?.keys||[]).find(x=>x.id===id);
+  const name=k?k.name:'key ini';
+  openModal({
+    title:'Rotate API key',
+    triggerEl:btn,
+    confirmLabel:'Rotate key',
+    bodyHtml:`<p style="margin:0">Key lama <b>${esc(name)}</b> bakal langsung dicabut dan diganti key baru dengan label, batas token, dan sisa masa aktif yang sama.</p>`,
+    onConfirm:async()=>{
+      try{
+        const r=await api('/api/keys/'+id+'/rotate',{method:'POST'});
+        lastKey=r.key||'';
+        $('#newkey').classList.remove('hide');$('#newkeyval').textContent=r.key;
+        closeModal();if(window.pulsePrism)window.pulsePrism();
+        announce('Key '+name+' udah di-rotate','ok');await load();
+      }catch(e){announce(e.message,'err')}
+    }
   });
 }
 function revoke(id,btn){

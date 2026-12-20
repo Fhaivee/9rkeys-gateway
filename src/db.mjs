@@ -762,6 +762,32 @@ export function resolveModelAlias(model) {
   return { requested: model, target: row.target, aliased: true };
 }
 
+export const topUpCycle = (cycleId, addTokens) => {
+  const n = Number(addTokens);
+  if (!Number.isSafeInteger(n) || n < 1) {
+    throw Object.assign(new Error("addTokens must be a positive integer"), { status: 400 });
+  }
+  q("UPDATE usage_cycles SET monthly_token_allowance = monthly_token_allowance + ? WHERE id = ?").run(n, cycleId);
+  return q("SELECT * FROM usage_cycles WHERE id = ?").get(cycleId);
+};
+
+export const statusSummary24h = () => {
+  const row = q(`
+    SELECT count(*) AS requests,
+           sum(CASE WHEN status >= 400 THEN 1 ELSE 0 END) AS errors,
+           avg(CASE WHEN latency_ms IS NOT NULL THEN latency_ms END) AS avg_latency_ms
+    FROM request_log
+    WHERE ts >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day')`).get() || {};
+  const requests = Number(row.requests || 0);
+  const errors = Number(row.errors || 0);
+  return {
+    requests,
+    errors,
+    avg_latency_ms: row.avg_latency_ms != null ? Math.round(row.avg_latency_ms) : null,
+    error_rate_pct: requests > 0 ? Math.round((errors / requests) * 1000) / 10 : 0,
+  };
+};
+
 // ── retention ───────────────────────────────────────────────────────────────
 export const pruneLog = (days = 90) => {
   const r = q(`DELETE FROM request_log WHERE ts < strftime('%Y-%m-%dT%H:%M:%fZ','now', ?)`).run(`-${days} days`);
