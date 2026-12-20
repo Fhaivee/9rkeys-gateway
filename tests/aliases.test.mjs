@@ -411,6 +411,28 @@ test("immediate plan change updates active cycle and preserves plan history", as
   const newCheck = await request(base, "/v1/models", { headers: { authorization: `Bearer ${rotated.json.key}` } });
   assert.equal(newCheck.status, 200);
 
+  // PATCH /api/keys/:id edits name, cap, and expiry in place (and clears when null)
+  const patchedKey = await request(base, `/api/keys/${rotated.json.id}`, {
+    method: "PATCH", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+    body: { name: "renamed-key", quota_tokens: 2_500_000, expires_in_days: 30 },
+  });
+  assert.equal(patchedKey.status, 200, patchedKey.text);
+  assert.equal(patchedKey.json.name, "renamed-key");
+  assert.equal(patchedKey.json.quota_tokens, 2_500_000);
+  assert.ok(Date.parse(patchedKey.json.expires_at) > Date.now() + 29 * 86400_000);
+  const clearedKey = await request(base, `/api/keys/${rotated.json.id}`, {
+    method: "PATCH", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+    body: { quota_tokens: null, expires_in_days: null },
+  });
+  assert.equal(clearedKey.status, 200);
+  assert.equal(clearedKey.json.quota_tokens, null);
+  assert.equal(clearedKey.json.expires_at, null);
+  const badPatch = await request(base, `/api/keys/${rotated.json.id}`, {
+    method: "PATCH", jar: cust.jar, headers: { "x-csrf-token": custMe.csrf },
+    body: { quota_tokens: -10 },
+  });
+  assert.equal(badPatch.status, 400);
+
   // Admin top-up adds bonus tokens to active cycle without resetting usage
   const beforeTopup = (await a.get(`/admin/api/users/${userId}`)).json.cycle.monthly_token_allowance;
   const topup = await a.post(`/admin/api/users/${userId}/topup`, { tokens: 250_000 });

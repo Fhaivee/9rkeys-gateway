@@ -798,38 +798,56 @@ async function customerApi(req, res, url, s) {
   }
   if (p === "/api/keys" && method === "GET") return json(res, 200, listUserKeys(s.user.id).map(safeUserKey));
 
+  const parseKeyLimits = (payload, current = {}) => {
+    let quotaTokens = current.quota_tokens ?? null;
+    if (payload.quota_tokens !== undefined) {
+      if (payload.quota_tokens === null || payload.quota_tokens === "") {
+        quotaTokens = null;
+      } else {
+        const qn = Number(payload.quota_tokens);
+        if (!Number.isSafeInteger(qn) || qn < 1) return { error: "Batas token harus angka bulat positif." };
+        quotaTokens = qn;
+      }
+    }
+    let expiresAt = current.expires_at ?? null;
+    if (payload.expires_in_days !== undefined) {
+      if (payload.expires_in_days === null || payload.expires_in_days === "") {
+        expiresAt = null;
+      } else {
+        const days = Number(payload.expires_in_days);
+        if (!Number.isSafeInteger(days) || days < 1 || days > 3650) {
+          return { error: "Masa aktif harus 1 sampai 3650 hari." };
+        }
+        expiresAt = new Date(Date.now() + days * 86400_000).toISOString();
+      }
+    } else if (payload.expires_at !== undefined) {
+      if (payload.expires_at === null || String(payload.expires_at).trim() === "") {
+        expiresAt = null;
+      } else {
+        const rawExp = String(payload.expires_at).trim();
+        const iso = /^\d{4}-\d{2}-\d{2}$/.test(rawExp) ? `${rawExp}T23:59:59.999Z` : rawExp;
+        const ms = Date.parse(iso);
+        if (!Number.isFinite(ms)) return { error: "Tanggal kedaluwarsa tidak valid." };
+        expiresAt = new Date(ms).toISOString();
+      }
+    }
+    return { quotaTokens, expiresAt };
+  };
+
   if (p === "/api/keys" && method === "POST") {
     if (s.user.status !== "active") return json(res, 403, { error: statusCopy(s.user.status) || "account is not active" });
     const payload = await readJson(req);
-    let quotaTokens = null;
-    if (payload.quota_tokens !== undefined && payload.quota_tokens !== null && payload.quota_tokens !== "") {
-      const qn = Number(payload.quota_tokens);
-      if (!Number.isSafeInteger(qn) || qn < 1) return json(res, 400, { error: "Batas token harus angka bulat positif." });
-      quotaTokens = qn;
-    }
-    let expiresAt = null;
-    if (payload.expires_in_days !== undefined && payload.expires_in_days !== null && payload.expires_in_days !== "") {
-      const days = Number(payload.expires_in_days);
-      if (!Number.isSafeInteger(days) || days < 1 || days > 3650) {
-        return json(res, 400, { error: "Masa aktif harus 1 sampai 3650 hari." });
-      }
-      expiresAt = new Date(Date.now() + days * 86400_000).toISOString();
-    } else if (payload.expires_at !== undefined && payload.expires_at !== null && String(payload.expires_at).trim() !== "") {
-      const rawExp = String(payload.expires_at).trim();
-      const iso = /^\d{4}-\d{2}-\d{2}$/.test(rawExp) ? `${rawExp}T23:59:59.999Z` : rawExp;
-      const ms = Date.parse(iso);
-      if (!Number.isFinite(ms)) return json(res, 400, { error: "Tanggal kedaluwarsa tidak valid." });
-      expiresAt = new Date(ms).toISOString();
-    }
+    const limits = parseKeyLimits(payload);
+    if (limits.error) return json(res, 400, { error: limits.error });
     const { raw, hash, prefix } = auth.mintKey();
     const k = {
       id: randomUUID(), name: String(payload.name || "my-key").slice(0, 120),
       key_hash: hash, key_prefix: prefix, active: true, created_at: new Date().toISOString(),
-      expires_at: expiresAt, quota_tokens: quotaTokens, quota_period: "lifetime",
+      expires_at: limits.expiresAt, quota_tokens: limits.quotaTokens, quota_period: "lifetime",
       tps: null, rpm: null, note: null, allowed_models: null, user_id: s.user.id,
     };
     insertKey(k);
-    return json(res, 201, { id: k.id, name: k.name, key: raw, prefix, quota_tokens: quotaTokens, expires_at: expiresAt });
+    return json(res, 201, { id: k.id, name: k.name, key: raw, prefix, quota_tokens: limits.quotaTokens, expires_at: limits.expiresAt });
   }
 
   const krot = p.match(/^\/api\/keys\/([\w-]+)\/rotate$/);
@@ -849,6 +867,24 @@ async function customerApi(req, res, url, s) {
   }
 
   const km = p.match(/^\/api\/keys\/([\w-]+)$/);
+  if (km && method === "PATCH") {
+    if (s.user.status !== "active") return json(res, 403, { error: statusCopy(s.user.status) || "account is not active" });
+    const existing = getKeyById(km[1]);
+    if (!existing || existing.user_id !== s.user.id || !existing.active) {
+      return json(res, 404, { error: "key not found" });
+    }
+    const payload = await readJson(req);
+    const limits = parseKeyLimits(payload, existing);
+    if (limits.error) return json(res, 400, { error: limits.error });
+    const nextName = payload.name !== undefined ? String(payload.name || "").trim().slice(0, 120) || existing.name : existing.name;
+    updateKey(existing.id, {
+      ...existing,
+      name: nextName,
+      expires_at: limits.expiresAt,
+      quota_tokens: limits.quotaTokens,
+    });
+    return json(res, 200, safeUserKey(getKeyById(existing.id)));
+  }
   if (km && method === "DELETE") {
     const out = revokeUserKey(km[1], s.user.id);
     if (!out.changes) return json(res, 404, { error: "key not found" });

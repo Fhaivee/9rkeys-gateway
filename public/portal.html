@@ -892,7 +892,7 @@ function renderKeys(list){
       </td>
       <td class="num mono" data-l=Dibikin>${esc(dt(k.created_at))}</td>
       <td data-l=Status>${statusTag}</td>
-      <td style="text-align:right;white-space:nowrap">${k.active?`<button class="sm" aria-label="Rotate key ${esc(k.name)}" onclick="rotate('${k.id}',this)">Rotate</button> <button class="danger sm" aria-label="Cabut key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Cabut</button>`:''}</td>
+      <td style="text-align:right;white-space:nowrap">${k.active?`<button class="sm" aria-label="Edit key ${esc(k.name)}" onclick="editKey('${k.id}',this)">Edit</button> <button class="sm" aria-label="Rotate key ${esc(k.name)}" onclick="rotate('${k.id}',this)">Rotate</button> <button class="danger sm" aria-label="Cabut key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Cabut</button>`:''}</td>
     </tr>`;
   }).join('')||'<tr><td colspan=5 class=mut>Belum ada key, bikin satu di atas.</td></tr>';
 }
@@ -942,6 +942,43 @@ async function mint(btn){
       if(window.pulsePrism)window.pulsePrism();
       announce('Key jadi: '+name,'ok');await load();
     }catch(e){announce(e.message,'err')}
+  });
+}
+function editKey(id,btn){
+  const k=(me?.keys||[]).find(x=>x.id===id);
+  if(!k)return;
+  const capVal=k.quota_tokens?String(k.quota_tokens/1_000_000).replace('.',','):'';
+  const curExp=k.expires_at?k.expires_at.slice(0,10):'tanpa batas waktu';
+  openModal({
+    title:`Edit key · ${k.name}`,
+    triggerEl:btn,
+    confirmLabel:'Simpan',
+    bodyHtml:`<div class=mb-18><label for=ekName>Label key</label><input id=ekName value="${esc(k.name)}" maxlength=120></div>
+      <div class=mb-18><label for=ekCap>Batas token (juta, kosong = tanpa batas)</label><input id=ekCap type=text inputmode=decimal value="${esc(capVal)}" placeholder="mis. 1,5"></div>
+      <div class=mb-18><label for=ekDays>Aktif (hari dari sekarang, kosong = tetap ${esc(curExp)})</label><input id=ekDays type=number min=1 max=3650 step=1 inputmode=numeric placeholder="mis. 30"></div>
+      <label class="inline-flex items-center gap-6 normal-case tracking-normal font-normal text-ash-gray cursor-pointer m-0"><input id=ekClearExp type=checkbox style="width:auto"> Hapus kedaluwarsa (aktif selamanya)</label>`,
+    onConfirm:async()=>{
+      const body={name:($('#ekName')?.value||'').trim()||k.name};
+      const capRaw=($('#ekCap')?.value||'').trim();
+      if(!capRaw){
+        body.quota_tokens=null;
+      }else{
+        const m=Number(capRaw.replace(',','.'));
+        if(!Number.isFinite(m)||m<=0){announce('Batas token harus angka positif (contoh: 1,5 = 1,5 juta)','err');return}
+        body.quota_tokens=Math.round(m*1_000_000);
+      }
+      if($('#ekClearExp')?.checked){
+        body.expires_in_days=null;
+      }else{
+        const dRaw=($('#ekDays')?.value||'').trim();
+        if(dRaw)body.expires_in_days=Number(dRaw);
+      }
+      try{
+        await api('/api/keys/'+id,{method:'PATCH',body:JSON.stringify(body)});
+        closeModal();if(window.pulsePrism)window.pulsePrism();
+        announce('Key '+body.name+' udah diupdate','ok');await load();
+      }catch(e){announce(e.message,'err')}
+    }
   });
 }
 function rotate(id,btn){
