@@ -179,6 +179,17 @@ export const dailySeries = (days = 14, userId = null) => {
   return out;
 };
 
+export const modelBreakdown = (userId, limit = 20) => q(`
+  SELECT COALESCE(NULLIF(model, ''), 'unknown') AS model,
+         count(*) AS requests,
+         sum(total_tokens) AS tokens,
+         sum(CASE WHEN status >= 400 THEN 1 ELSE 0 END) AS errors
+  FROM request_log
+  WHERE user_id = ?
+  GROUP BY COALESCE(NULLIF(model, ''), 'unknown')
+  ORDER BY tokens DESC
+  LIMIT ?`).all(userId, limit);
+
 // allowed_models is stored as a JSON array string (or NULL). Absent means
 // unrestricted; malformed or empty means deny-all (fail closed).
 export const allowedSet = (row) => {

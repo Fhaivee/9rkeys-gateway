@@ -334,6 +334,8 @@ test("immediate plan change updates active cycle and preserves plan history", as
   assert.equal(usage.json.daily.length, 7);
   assert.ok(usage.json.daily[6].tokens > 0, "expected today tokens in daily series");
   assert.ok(usage.json.daily[6].requests >= 1, "expected today requests in daily series");
+  assert.ok(Array.isArray(usage.json.models) && usage.json.models.length >= 1, "expected model breakdown in /api/usage");
+  assert.ok(usage.json.models[0].tokens > 0, "expected tokens in model breakdown");
 
   const meRes = await request(base, "/api/me", { jar: cust.jar });
   assert.equal(meRes.status, 200);

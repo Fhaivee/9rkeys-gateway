@@ -291,10 +291,13 @@
     <section class=panel aria-labelledby=logs-h>
       <div class=panel-head>
         <h2 id=logs-h class=panel-title>Request terbaru</h2>
-        <div class=seg role=group aria-label="Filter status request">
-          <button type=button aria-pressed=true onclick="setLogFilter('all',this)">Semua</button>
-          <button type=button aria-pressed=false onclick="setLogFilter('ok',this)">2xx</button>
-          <button type=button aria-pressed=false onclick="setLogFilter('err',this)">4xx/5xx</button>
+        <div class="flex items-center gap-12 flex-wrap">
+          <div class=seg role=group aria-label="Filter status request">
+            <button type=button aria-pressed=true onclick="setLogFilter('all',this)">Semua</button>
+            <button type=button aria-pressed=false onclick="setLogFilter('ok',this)">2xx</button>
+            <button type=button aria-pressed=false onclick="setLogFilter('err',this)">4xx/5xx</button>
+          </div>
+          <button type=button class="sm btn-stable" onclick="exportLogsCsv()">Export CSV</button>
         </div>
       </div>
       <table class=min><thead><tr><th>Waktu</th><th>Key</th><th>Model</th><th>Token</th><th>Status</th></tr></thead><tbody id=logs></tbody></table>
@@ -302,6 +305,17 @@
     </div>
 
     <div id=psec-history class=hide>
+      <section class=panel aria-labelledby=hist-mod-h>
+        <div class=panel-head>
+          <h2 id=hist-mod-h class=panel-title>Pemakaian per Model</h2>
+          <span id=histModCount class=tag>0 model</span>
+        </div>
+        <table class=min>
+          <thead><tr><th>Model</th><th>Token</th><th class=r>Request</th><th class=r>Error</th></tr></thead>
+          <tbody id=histModBody></tbody>
+        </table>
+      </section>
+
       <section class=panel aria-labelledby=hist-plan-h>
         <div class=panel-head>
           <h2 id=hist-plan-h class=panel-title>Riwayat Paket</h2>
@@ -707,7 +721,7 @@ async function load(btn,{throwOnErr=false}={}){
         $('#usagebody').innerHTML='<p class=mut style="margin:0">Statistik pemakaian muncul begitu akun lo di-ACC.</p>';
       }
 
-      renderHistory(usage.plan_history||[], usage.cycles||[]);
+      renderHistory(usage.plan_history||[], usage.cycles||[], usage.models||[]);
       renderQuickstart();
       renderSync(u);
       renderKeys(me.keys||[]);
@@ -721,9 +735,22 @@ async function load(btn,{throwOnErr=false}={}){
   });
 }
 
-function renderHistory(hist, cycList){
+function renderHistory(hist, cycList, models=[]){
   const reasonLab={approved:'Aktif pertama',immediate:'Ganti langsung',immediate_reset:'Ganti + reset kuota',scheduled:'Dijadwalkan',rollover:'Perpanjangan siklus',cycle:'Siklus'};
   if($('#tabHistCount'))$('#tabHistCount').textContent=hist.length?`(${hist.length})`:'';
+  if($('#histModCount'))$('#histModCount').textContent=`${models.length} model`;
+  if($('#histModBody')){
+    const maxM=Math.max(...models.map(m=>m.tokens||0),1);
+    $('#histModBody').innerHTML=models.map(m=>{
+      const pct=m.tokens?Math.max(4,Math.round(m.tokens/maxM*100)):0;
+      return `<tr>
+        <td class=mono data-l=Model>${esc(m.model||'unknown')}</td>
+        <td class=num data-l=Token><div class=mono>${tok(m.tokens||0)}</div><div class=track style="height:4px;margin-top:4px;max-width:140px"><div class=bar style="width:${pct}%"></div></div></td>
+        <td class="r num mono" data-l=Request>${n(m.requests||0)}</td>
+        <td class="r num mono" data-l=Error>${m.errors?`<span class="tag off">${n(m.errors)}</span>`:'0'}</td>
+      </tr>`;
+    }).join('')||'<tr><td colspan=4 class=mut>Belum ada data pemakaian model.</td></tr>';
+  }
   if($('#histPlanCount'))$('#histPlanCount').textContent=`${hist.length} catatan`;
   if($('#histCycCount'))$('#histCycCount').textContent=`${cycList.length} siklus`;
   $('#histPlanBody').innerHTML=hist.map(h=>`<tr>
@@ -865,6 +892,23 @@ function renderKeys(list){
       <td style="text-align:right">${k.active?`<button class="danger sm" aria-label="Cabut key ${esc(k.name)}" onclick="revoke('${k.id}',this)">Cabut</button>`:''}</td>
     </tr>`;
   }).join('')||'<tr><td colspan=5 class=mut>Belum ada key, bikin satu di atas.</td></tr>';
+}
+
+function exportLogsCsv(){
+  const list=logFilter==='ok'?logsCache.filter(l=>l.status<400):logFilter==='err'?logsCache.filter(l=>l.status>=400):logsCache;
+  if(!list.length){announce('Belum ada log buat di-export','err');return}
+  const csvCell=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const rows=[['ts','key_name','model','input_tokens','output_tokens','total_tokens','status','latency_ms'].join(',')];
+  for(const l of list){
+    rows.push([l.ts,l.key_name||'',l.model||'',l.input_tokens??0,l.output_tokens??0,l.total_tokens??0,l.status??'',l.latency_ms??''].map(csvCell).join(','));
+  }
+  const blob=new Blob([rows.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`mag-logs-${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+  announce(`Export ${list.length} log ke CSV`,'ok');
 }
 
 function renderLogs(){

@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 
 import {
   getKeyByHash, getKeyById, listKeys, listUserKeys, insertKey, updateKey,
-  deleteKey, revokeUserKey, usageFor, periodKey, recentLogs, dailySeries,
+  deleteKey, revokeUserKey, usageFor, periodKey, recentLogs, dailySeries, modelBreakdown,
   allowedSet, modelsArray, pruneLog, pruneOAuthTransactions,
   getUserById, getUserByUsername, listUsers, setUserStatus, upsertGoogleUser,
   normalizeUsername, createPasswordUser, setUserPasswordCredentials, linkGoogleToUser, adminUpdateUser,
@@ -29,7 +29,10 @@ import { buckets, windows, WindowCounter } from "./ratelimit.mjs";
 import { proxyRequest, reserved as importedReserved, reserve, release, liveBus, snapshotLive, sanitizeLiveFor } from "./proxy.mjs";
 import { estimateRequest } from "./estimate.mjs";
 import { clientIp, parseTrustedProxies } from "./net.mjs";
+import { createAlertManager } from "./alerts.mjs";
 import * as auth from "./auth.mjs";
+
+const alerts = createAlertManager();
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 9100);
@@ -832,6 +835,7 @@ async function customerApi(req, res, url, s) {
       plan_history: listPlanHistory(s.user.id, 30),
       logs: recentLogs(50, s.user.id),
       daily: dailySeries(7, s.user.id),
+      models: modelBreakdown(s.user.id),
     });
   }
   if (p === "/api/events" && method === "GET") return streamLiveEvents(req, res, { userId: s.user.id, admin: false });
@@ -1280,7 +1284,16 @@ const server = createServer(async (req, res) => {
 
       try {
         const out = await proxyRequest(req, res, gate, bodyBuf);
-        learnCost(gate.owner, out?.usage?.total_tokens || 0);
+        const usedNow = out?.usage?.total_tokens || 0;
+        learnCost(gate.owner, usedNow);
+        alerts.check({
+          userId: gate.userId ?? null,
+          userEmail: gate.userEmail ?? null,
+          cycle: gate.cycle ?? null,
+          totalTokens: gate.cycle ? (gate.cycle.total_tokens || 0) + usedNow : null,
+          status: out?.status ?? 200,
+          model: gate.requestedModel || parsed?.model || null,
+        });
       } catch (err) {
         if (!res.headersSent) oaiError(res, 500, "gateway error", "server_error");
         else res.end();
