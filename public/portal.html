@@ -20,17 +20,17 @@
     <canvas id=heroCanvasDesk class="w-full h-full block"></canvas>
   </div>
 
-  <header class="relative z-20 max-w-[1280px] w-full mx-auto px-24 py-24 flex items-center justify-between gap-18 flex-wrap">
-    <a class="inline-flex items-center gap-12 text-bone-white no-underline text-[15px] tracking-[-0.02em]" href="/">
-      <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=triG1 x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#15846e"/></linearGradient></defs><polygon points="12,2 22,12 12,22 2,12" fill="url(#triG1)" opacity="0.25"/><polygon points="12,2 22,19 2,19" fill="none" stroke="url(#triG1)" stroke-width="2" stroke-linejoin="round"/><polygon points="12,7 17,17 7,17" fill="url(#triG1)" opacity="0.65"/></svg>
+  <header class="relative z-20 max-w-[1280px] w-full mx-auto px-24 flex items-center justify-between gap-12" style="padding-top:16px;padding-bottom:16px;flex-wrap:wrap">
+    <a class="inline-flex items-center gap-12 text-bone-white no-underline text-[15px] tracking-[-0.02em] shrink-0" href="/">
+      <svg class="w-24 h-24 shrink-0 block" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="triG1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8052ff"></stop><stop offset="55%" stop-color="#38bdf8"></stop><stop offset="100%" stop-color="#15846e"></stop></linearGradient></defs><polygon points="12,2 22,12 12,22 2,12" fill="url(#triG1)" opacity="0.25"></polygon><polygon points="12,2 22,19 2,19" fill="none" stroke="url(#triG1)" stroke-width="2" stroke-linejoin="round"></polygon><polygon points="12,7 17,17 7,17" fill="url(#triG1)" opacity="0.65"></polygon></svg>
       <span>MAG</span>
     </a>
-    <nav class="flex items-center gap-18 flex-wrap" aria-label="Navigasi utama">
+    <nav aria-label="Navigasi utama" style="display:flex;align-items:center;gap:14px;overflow-x:auto;max-width:100%;white-space:nowrap;scrollbar-width:none">
       <a class=nav-ghost href="#models">Model</a>
       <a class=nav-ghost href="#quotas">Kuota</a>
       <a class=nav-ghost href="#sec-connect">Kompatibel</a>
-      <a class="nav-ghost" href="/status">Status</a>
-      <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="btn-link primary sm">Minta akses</a>
+      <a class=nav-ghost href="/status">Status</a>
+      <a href="https://fhaive.online" target=_blank rel="noopener noreferrer" class="btn-link primary sm shrink-0">Minta akses</a>
     </nav>
   </header>
 
@@ -297,8 +297,8 @@
         <div class="flex items-center gap-12 flex-wrap">
           <div class=seg role=group aria-label="Filter status request">
             <button type=button aria-pressed=true onclick="setLogFilter('all',this)">Semua</button>
-            <button type=button aria-pressed=false onclick="setLogFilter('ok',this)">2xx</button>
-            <button type=button aria-pressed=false onclick="setLogFilter('err',this)">4xx/5xx</button>
+            <button type=button aria-pressed=false onclick="setLogFilter('ok',this)">Sukses</button>
+            <button type=button aria-pressed=false onclick="setLogFilter('err',this)">Error</button>
           </div>
           <button type=button class="sm btn-stable" onclick="exportLogsCsv()">Export CSV</button>
         </div>
