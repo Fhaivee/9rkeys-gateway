@@ -10,6 +10,7 @@
 
 import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
+import { StringDecoder } from "node:string_decoder";
 import { settleUsage } from "./db.mjs";
 import { buckets } from "./ratelimit.mjs";
 import { estimateCompletionTokens } from "./estimate.mjs";
@@ -135,7 +136,8 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
   const { url, init, parsed } = buildUpstreamRequest(req, bodyBuf, gate.parsedBody, gate.upstreamPath);
   const isStream = parsed?.stream === true;
   const model = parsed?.model ?? null;
-  const displayModel = gate.requestedModel || model || "unknown";
+  const echoModel = gate.requestedModel || model || null;
+  const displayModel = echoModel || "unknown";
   const reservedInput = Math.max(1, gate.inputTokens || 1);
   const extraTake = Math.max(0, reservedInput - (gate.tpsPreTaken || 0));
   const preTps = buckets.take(key.id, key.tps, extraTake);
@@ -214,7 +216,17 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
   if (upstream.status >= 400 || !isStream || !upstream.body) {
     const text = await upstream.text();
     let parsedOut = null;
+    let strippedDone = false;
     try { parsedOut = JSON.parse(text); } catch { /* not json */ }
+    if (!parsedOut && !isStream && upstream.status < 400) {
+      const stripped = text.replace(/\s*data:\s*\[DONE\]\s*$/i, "");
+      if (stripped !== text) {
+        try {
+          parsedOut = JSON.parse(stripped);
+          strippedDone = true;
+        } catch { /* not json */ }
+      }
+    }
     if (parsedOut?.usage && hasTokenUsage(parsedOut.usage)) usage = parsedOut.usage;
     if (upstream.status >= 400) {
       const msg = sanitizeMessage(parsedOut?.error?.message || text, "Upstream request failed.");
@@ -227,25 +239,32 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
       res.end(clean);
       return { status: upstream.status, usage, latency: Date.now() - started };
     }
+    let outText = text;
+    if (parsedOut && typeof parsedOut === "object") {
+      const changedModel = Boolean(echoModel && "model" in parsedOut && parsedOut.model !== echoModel);
+      if (changedModel) parsedOut.model = echoModel;
+      if (changedModel || strippedDone) outText = JSON.stringify(parsedOut);
+    }
     if (!usage) {
       // A successful completion without usage is still billable work. Never
       // record zero: estimate the prompt from the admitted request bound and the
       // completion from the response text, and mark the row estimated.
       const prompt = Math.max(1, gate.inputTokens || reservedInput);
-      const completion = estimateCompletionTokens(text);
+      const completion = estimateCompletionTokens(outText);
       usage = { prompt_tokens: prompt, completion_tokens: completion,
                 total_tokens: prompt + completion, estimated: true };
     }
     // settle BEFORE the client is told we are done: a crash here cannot lose tokens
     settle(usage, { status: upstream.status, estimated: !!usage.estimated });
     res.writeHead(upstream.status, headers);
-    res.end(text);
+    res.end(outText);
     return { status: upstream.status, usage, latency: Date.now() - started };
   }
 
   // streaming success
   res.writeHead(upstream.status, headers);
   const reader = upstream.body.getReader();
+  const decoder = new StringDecoder("utf8");
   let tail = "";
   let sseBuf = "";
   let outChars = 0;
@@ -253,16 +272,21 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
   let hasEmitted = false;
   let aborted = false;
   let clientGone = false;
-  const scanSseLine = (line) => {
+  const processSseLine = (line) => {
     const t = line.trim();
-    if (!t.startsWith("data:")) return;
+    if (!t.startsWith("data:")) return line;
     const p = t.slice(5).trim();
-    if (p === "[DONE]") return;
+    if (!p || p === "[DONE]") return line;
     try {
       const j = JSON.parse(p);
       const c = j?.choices?.[0]?.delta?.content;
       if (typeof c === "string") outChars += c.length;
+      if (echoModel && j && typeof j === "object" && "model" in j && j.model !== echoModel) {
+        j.model = echoModel;
+        return "data: " + JSON.stringify(j) + (line.endsWith("\r") ? "\r" : "");
+      }
     } catch { /* partial */ }
+    return line;
   };
   const maybeEmitProgress = () => {
     const now = Date.now();
@@ -288,15 +312,16 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
       if (clientGone || res.destroyed || res.socket?.destroyed) {
         throw Object.assign(new Error("client disconnected"), { clientGone: true });
       }
-      const buf = Buffer.from(value);
-      if (!res.write(buf)) { /* backpressure; chunks are small */ }
-      const txt = buf.toString("utf8");
+      const txt = decoder.write(Buffer.from(value));
       if (txt.length) hasEmitted = true;
-      tail = (tail + txt).slice(-8192);
       sseBuf += txt;
       const lines = sseBuf.split("\n");
       sseBuf = lines.pop();
-      for (const line of lines) scanSseLine(line);
+      for (const line of lines) {
+        const outLine = processSseLine(line) + "\n";
+        if (!res.write(outLine)) { /* backpressure; chunks are small */ }
+        tail = (tail + outLine).slice(-8192);
+      }
       maybeEmitProgress();
     }
   } catch {
@@ -306,7 +331,13 @@ export async function proxyRequest(req, res, gate, bodyBuf) {
 
   res.off("close", onClose);
   res.off("error", onClose);
-  if (sseBuf) scanSseLine(sseBuf);
+  const rem = decoder.end();
+  if (rem) sseBuf += rem;
+  if (sseBuf) {
+    const outLine = processSseLine(sseBuf);
+    if (!aborted && !clientGone && !res.writableEnded) res.write(outLine);
+    tail = (tail + outLine).slice(-8192);
+  }
   if (clientGone) aborted = true;
   usage = sseUsage(tail);
   if (usage && !hasTokenUsage(usage)) usage = null;

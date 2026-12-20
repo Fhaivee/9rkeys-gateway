@@ -59,7 +59,7 @@ export async function startMockUpstream({ host = "127.0.0.1" } = {}) {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
       for (let i = 0; i < state.stream_chunks; i++) {
         if (res.destroyed) return;
-        res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: "word " } }] })}\n\n`);
+        res.write(`data: ${JSON.stringify({ model: body.model, choices: [{ delta: { content: "word " } }] })}\n\n`);
         await sleep(state.stream_delay_ms);
       }
       if (state.delay_ms) await sleep(state.delay_ms);

@@ -98,6 +98,22 @@ test("model aliases, live upstream meta options, and whitelist enforcement", asy
   });
   assert.equal(aliasCall.status, 200, aliasCall.text);
   assert.equal(upstream.state.last_body.model, "model-a");
+  assert.equal(aliasCall.json?.model, "fast-a");
+
+  const aliasStream = await request(base, "/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${keyAliasOnly.json.key}` },
+    body: { model: "fast-a", stream: true, max_tokens: 16, messages: [{ role: "user", content: "hi" }] },
+  });
+  assert.equal(aliasStream.status, 200, aliasStream.text);
+  const sseModels = aliasStream.text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith("data:") && !l.endsWith("[DONE]"))
+    .map((l) => JSON.parse(l.slice(5).trim()).model)
+    .filter((m) => m !== undefined);
+  assert.ok(sseModels.length > 0, "expected SSE data chunks with model");
+  assert.ok(sseModels.every((m) => m === "fast-a"), `expected all SSE chunks to echo fast-a, got: ${sseModels}`);
   const rawBlocked = await request(base, "/v1/chat/completions", {
     method: "POST",
     headers: { authorization: `Bearer ${keyAliasOnly.json.key}` },
