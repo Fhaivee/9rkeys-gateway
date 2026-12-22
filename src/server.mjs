@@ -1014,6 +1014,7 @@ const server = createServer(async (req, res) => {
     }
     const p = url.pathname;
     if (p === "/admin/login" && req.method === "POST") {
+      if (!auth.sameOrigin(req)) return json(res, 403, { error: "cross-site request blocked" });
       const ip = clientIp(req, TRUSTED_PROXIES);
       const rl = loginWindows.hit(`login:${ip}`, ADMIN_LOGIN_RPM);
       if (!rl.ok) {
