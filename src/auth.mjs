@@ -21,6 +21,9 @@ const TTL_MS = 12 * 3600_000;
 if (!ADMIN_PASS) {
   console.error("[auth] ADMIN_PASS is empty — the dashboard will refuse all logins. Set it in .env");
 }
+if (!process.env.SESSION_SECRET) {
+  console.error("[auth] SESSION_SECRET is empty - using a random secret; legacy admin sessions will reset on restart. Set it in .env");
+}
 
 // constant-time string compare that also hides length
 export function safeEqual(a, b) {
